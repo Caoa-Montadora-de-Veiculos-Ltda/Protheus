@@ -23,3 +23,4 @@ Local cFiltro
    	 	SET FILTER TO &cFiltro        
 	Endif 
 Return Nil
+

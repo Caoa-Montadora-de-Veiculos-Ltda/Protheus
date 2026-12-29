@@ -56,8 +56,8 @@ Local _cChave		:= "ZPECF008_ONDA"
 Local _lSemaforo	:= SuperGetMV( "CMV_PEC052" ,, .F. )
 Local _nPos
 Local _lRet
-Local _cAntEmp      := cEmpAnt
-Local _cAntFil      := cFilAnt
+//Local _cAntEmp      := cEmpAnt
+//Local _cAntFil      := cFilAnt
 
 Private _aItens		:= {}
 Private _cErro		:= ""
@@ -195,9 +195,34 @@ ENDIF
 
 If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
 
+	/* #Virada-2510 - INICIO
+
+	- A partir do release 12.1.2510, a função RpcSetEnv vai gerar exceção caso seja usada em REST ou SOAP 
+	  Nas requisições é necessário passar a empresa e filial separados por vírgula no tenantId (header).
+	  Comentado para manter historico
+
+  	  Documentação: https://centraldeatendimento.totvs.com/hc/pt-br/articles/4410465974167-Cross-Segmento-TOTVS-Backoffice-Linha-Protheus-ADVPL-Abertura-de-ambiente-em-Web-Service
+
    	RpcClearEnv() 
    	RPCSetType(3) 
    	RpcSetEnv(_cEmpresa,_cFilAtu,,,,GetEnvServer(),{ })
+
+	#Virada-2510 - FIM 
+	*/
+
+	// #Virada-2510 - INICIO - Tratamento a seguir para filial enviada diferente da filial corrente.
+
+	_cErro := "A Empresa/Filial enviada na integracao esta divergente do ambiente protheus, verifique a chave PrepareIn da seção URI "+;
+	          "e indicar no campo tenantId a empresa e filial que devem ser processados no HEADER da requisição ! "
+
+	ZWSR012Monitor("2",_cTab, _cDoc, _cErro, _dDataIni, _cHsIni, cJson, 400 /*_nErro*/ )	
+	//SetRestFault(400, _cErro)
+	oJsonRet['errorCode'] 		:= 400
+	oJsonRet['errorMessage']	:= AllTrim(_cErro)
+	::SetResponse( oJsonRet:ToJson() )
+	Return(.T.)
+
+	//#Virada-2510 - FIM
 
 EndIf
 
@@ -388,6 +413,12 @@ If _lSemaforo
 
 Endif 
 
+/* #Virada-2510 - INICIO
+
+- A partir do release 12.1.2510, a função RpcSetEnv vai gerar exceção caso seja usada em REST ou SOAP 
+  Nas requisições é necessário passar a empresa e filial separados por vírgula no tenantId (header). 
+  Comentado para manter historico.
+
 //Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
 cEmpAnt := _cAntEmp
 cFilAnt := _cAntFil
@@ -395,6 +426,8 @@ cFilAnt := _cAntFil
 RpcClearEnv() 
 RPCSetType(3) 
 RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
+#Virada-2510 - FIM */
 
 Return .T.
 

@@ -98,3 +98,4 @@ Static Function zAtW2()
 	(cQr)->(DbCloseArea())
 
 Return 
+

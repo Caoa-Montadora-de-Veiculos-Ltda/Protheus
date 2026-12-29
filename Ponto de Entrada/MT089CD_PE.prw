@@ -18,7 +18,7 @@ Historico:
 			Posicione('SYD' ,1 ,xFilial('SYD') + _cNCM ,'YD_XUFPROT' )
 		Para
 			Posicione('SYD' ,1 ,xFilial('SYD') + SB1->B1_POSIPI ,'YD_XUFPROT')
-		Neste Ponto a SB1 já está aberta e posicionada no prdouto, assim evitando pegar o NCM errado.
+		Neste Ponto a SB1 já está aberta e posicionada no produto, assim evitando pegar o NCM errado.
 		e Trazendo a TES correta.
 
 ===============================================================================================
@@ -43,7 +43,9 @@ Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
         //Retorna os valores padrões quando Barueri
         //_aRet := {PARAMIXB[1],PARAMIXB[2],PARAMIXB[3],PARAMIXB[4],PARAMIXB[6]}
 		_aRet := zFBarueri()
-    EndIf
+	Else
+		_aRet := {PARAMIXB[1],PARAMIXB[2],PARAMIXB[3],PARAMIXB[4],PARAMIXB[6]}    
+	EndIf
 
 Return(_aRet)
 

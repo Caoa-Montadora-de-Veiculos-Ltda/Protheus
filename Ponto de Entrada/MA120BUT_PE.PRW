@@ -33,10 +33,19 @@ USER FUNCTION MA120BUT
     // ** ************************************************************ ** //
     // ** GERACAO APENAS MODO VISUALIZACAO
 	If FindFunction("U_ZCOMR001") .AND. ("VISUALIZAR" $ Upper(cCadastro))
-		Aadd( aBotao, { "BTNPRTPC", {|| U_ZCOMR001(Nil, Nil, Nil, Nil, Nil, Nil, Nil, Nil ,Nil,Nil,Nil,Nil,.T.)}, "Impr.PC.CAOA"} )
+		Aadd( aBotao, { "BTNPRTPC", {|| U_ZCOMR001(/*cAlias*/,/*nReg*/,/*nOpcx*/,/*oReport*/,/*oSetup*/,/*lIsLoja*/,;
+            /*lServer*/,/*aEmails*/,/*nRecJob*/,/*_aMatriz*/,/*cFun*/,/*lJob*/,.T.)}, "Emissão PC. Caoa"} )
 	EndIf
     //Aadd( aBotao, { "BTNPRTPC", {|| U_ZCOMF022()}, "Trilha Segurança"} )
     Aadd( aBotao, { "BTNPRTPC", {|| U_ZCOMF015("PC" /*DoC*/, nOpcX /*Novo Registro inclusao*/, .T./*indica se devve mostrar somente a tela*/,/*indica que esta sendo copiado*/)}, "Trilha Segurança"} )
 
+    //Id 202 - Não alterar o Comprador/Criador (C7_USER) do PC 
+    If nOpcX == 4
+        cA120User := SC7->C7_USER
+    EndIf
+    //Id 239 - Legenda Item PC
+    If FindFunction("U_F0123901")
+        AAdd(aBotao, {"BTNPRTP4", {|| A120Legend()}, "Legenda Item PC"} ) //ID 239 - MIT031
+    EndIf
 
 RETURN(aBotao)

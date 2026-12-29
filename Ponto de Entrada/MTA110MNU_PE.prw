@@ -26,21 +26,45 @@ Adicionado Botão "Recusa de SC"               , {|| U_ZCOMF32("SC" )}
 Adicionado Botão "Estorno da Recusa"          , {|| U_ZCOMF33("SC" )}
 Adicionado Botão "Consulta Recusa"            , {|| U_ZCOMF42("SC" )} 
 =====================================================================================
-*/
- 
+*/ 
 User Function MTA110MNU()
-	aAdd(aRotina, {'Hist.Alterações'       ,"U_HISTSC1"   , 0 , 2, 0, nil})	
-	aAdd(aRotina, {'Gerar C.Parceria'      ,"U_GERCPAR"   , 0 , 2, 0, nil})	
-	aAdd(aRotina, {'Importação CSV'        ,"U_IMPCSV"    , 0 , 3, 0, nil})
-	aAdd(aRotina, {'Impressão SC EIC'      ,"U_RELIMPSC"  , 0 , 2, 0, nil})
-	aAdd(aRotina, {'Importação SC Protheus',"U_ZCOMF043"  , 0 , 3, 0, nil})
-	aAdd(aRotina, {'Recusa  de SC'         ,"U_ZCOMF032"  , 0 , 3, 0, nil})
-	aAdd(aRotina, {'Estorno da Recusa'     ,"U_ZCOMF033"  , 0 , 2, 0, nil})
-    aAdd(aRotina, {'Consulta Recusa '      ,"U_ZCOMF042"  , 0 , 2, 0, nil})
+
+	Local aRotSC      := AClone(aRotina) //Ajuste referente ao GAP097
+	Local nx          := 0
+	Local cQuery      := ""
+	Local lSolicit    := .F.
+
+	If !IsBlind()
+		cQuery := "SELECT COUNT(0) SOLIC "
+		cQuery += " FROM " + RetSQLName("SAI")
+		cQuery += " WHERE AI_FILIAL = ? AND "
+		cQuery +=       " AI_USER = ? AND "
+		cQuery +=       " D_E_L_E_T_ = ?"
+
+		lSolicit := MpSysExecScalar(cQuery, "SOLIC", {FwXFilial("SAI"), RetCodUsr(), " "}) > 0
+
+		aRotina := {}
+		For nx := 1 To Len(aRotSC)
+			If !Upper(AllTrim(aRotSC[nx,2])) $ "A110INCLUI/A110ALTERA/A110DELETA/A110COPIA/A110CANCELA" .Or. lSolicit
+				AAdd(aRotina,aRotSC[nx])
+			EndIf
+		Next nx
+	EndIf
+
+	AAdd(aRotina, {'Trilha Alterações',			"U_HISTSC1",												0,	2,	0,	Nil})	
+	aAdd(aRotina, {'Gerar C.Parceria',			"U_GERCPAR", 												0,  2,  0,  nil})	
+	AAdd(aRotina, {'*Audit Trail',				"U_ZGENAUDIT('SC1', SC1->(RECNO()))",						0,	2,	0,	Nil})	
+	AAdd(aRotina, {'Importação CSV',			"U_IMPCSV",													0,	3,	0,	Nil})
+	AAdd(aRotina, {'Impressão SC EIC',			"U_RELIMPSC",												0,	2,	0,	Nil})
+	AAdd(aRotina, {'Importação SC Protheus',	"U_ZCOMF043",												0,	3,	0,	Nil})
+	AAdd(aRotina, {'Recusa  de SC',				"U_ZCOMF032",												0,	3,	0,	Nil})
+	AAdd(aRotina, {'Estorno da Recusa',			"U_ZCOMF033",												0,	2,	0,	Nil})
+	//AAdd(aRotina, {'Consulta Recusa',			"U_ZCOMF042",												0,	2,	0,	Nil})
+	AAdd(aRotina, {'Histórico SC ',				{|| U_ZHIST032(SC1->C1_NUM, SC1->C1_ITEM, SC1->C1_FILIAL)},	0,	2,	0,	Nil})
 
 	//18/07/2019 - CAOA - Evandro A Mariano dos Santos - Adicionado Botão
 	If FindFunction("U_ZCOMF001")
-	   Aadd( aRotina, { "Audit.Doc.CAOA", {|| U_ZCOMF001("SC")}, 0, 0 } )
+		AAdd(aRotina, {"Audit.Doc.CAOA", {|| U_ZCOMF001("SC")}, 0, 0})
 	EndIf
 
-Return nil
+Return Nil

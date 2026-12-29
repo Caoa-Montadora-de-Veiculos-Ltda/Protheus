@@ -123,9 +123,9 @@ Begin Sequence
 	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
 
     	RpcClearEnv() 
-    	RPCSetType(3) 
+    	//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 
-    	If !RpcSetEnv( _cEmpresa , _cFilAtu , , , , GetEnvServer() , { } )
+    	If !RpcSetEnv( _cEmpresa , _cFilAtu) // , , , , GetEnvServer() , { } )
 
 			U_ZRETMsgJson( "ambiente" , "Nao foi possivel acessar ambiente" )
         	Break

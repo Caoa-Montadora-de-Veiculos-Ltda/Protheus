@@ -52,8 +52,8 @@ User Function ZPECF036(_aOrcs, _cPicking, _cEmpresa, _cFilial, _lEnviaEmail, _lT
 			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
 				Conout("ZPECF036 - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
 				RpcClearEnv()
-				RPCSetType(3)
-				RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
+				//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+				RpcSetEnv(_cEmpresa,_cFilial) //,,,,GetEnvServer(),{ })
 			Endif
 		Endif
 		If Len(_aOrcs) == 0

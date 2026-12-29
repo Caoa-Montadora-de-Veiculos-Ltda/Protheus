@@ -26,4 +26,17 @@ user function MT120TEL()
 
 	EndIf
 
+	If FindFunction("U_F0123902")
+		U_F0123902(nOpcx, lCop)
+	EndIf
+
+	If lCop .And. FindFunction("U_F0103508")
+		U_F0103508()
+	EndIf
+
+	//Id 448 - Atualiza campo Status "Em elaboração" para sim
+	If lCop .And. FindFunction("U_F0144804")
+		U_F0144804()
+	EndIf
+
 Return (_lRet)

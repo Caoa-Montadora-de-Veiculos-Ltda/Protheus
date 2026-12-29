@@ -11,6 +11,8 @@ Doc. Origem:            GAP
 Solicitante:            Cliente
 Uso......:              CAOA Montadora de Veiculos - GAP EIC004
 Obs......:              - U_CMVEIC02() - Gravação de Lotes e informações adicionais
+Alteracao:              08/11/2026 Joni - EIC03: EXEC_ESTORNO_A recusa excluir embarque com titulo INV
+                        bloqueado na P55 (U_F0121610); chaveado so avisa
 =====================================================================================
 */
 User Function EICDI500()
@@ -19,6 +21,7 @@ Local cParam 	:= IIF(Type("PARAMIXB") == "A", PARAMIXB[1], IIF(Type("PARAMIXB") 
 Local lRet 		:= .T.
 Local aAreaWORK := ''
 Local cIntFin   := ""
+Local aAreaW6   := {}
 
 
 MV_PAR60 += TIME() + " " + cParam + " " + Char(13) + Char(10)
@@ -52,6 +55,22 @@ ElseIf cParam == "POS_GRAVA_TUDO"
 	If FindFunction("U_CMVEIC02")
 		lRet := U_CMVEIC02()
 	Endif
+ElseIf cParam == "EXEC_ESTORNO_A"
+	//EIC07: embarque com parcela de câmbio vinculada a Contrato FINIMP não é excluído
+	If !Empty(cIntFin := U_F0108310(M->W6_HAWB))
+		Help(Nil, Nil, "Contrato FINIMP", Nil, "Embarque com parcela de câmbio vinculada ao Contrato FINIMP " + cIntFin + ".",;
+			1, 0, Nil, Nil, Nil, Nil, Nil, {"Desvincule as parcelas do contrato antes de excluir o embarque."})
+		lSair := .T.
+	EndIf
+	//EIC03: embarque com titulo INV bloqueado nao e excluido; chaveado so avisa (08/11/2026)
+	If Type("lSair") == "L" .And. !lSair .And. FindFunction("U_F0121610") .And. Type("M->W6_HAWB") == "C" .And. !Empty(M->W6_HAWB)
+		aAreaW6 := SW6->(GetArea())
+		SW6->(DbSetOrder(1))
+		If SW6->(DbSeek(xFilial("SW6") + M->W6_HAWB)) .And. !U_F0121610()
+			lSair := .T.
+		EndIf
+		RestArea(aAreaW6)
+	EndIf
 ElseIf cParam == "VALID_OK_PEDIDO_PLI"
     	lValidPOPLI := .T.
 ElseIf cParam == "BROWSE_SELECIONA"
@@ -183,13 +202,368 @@ ElseIf cParam == "TELA_TOTAIS_DESP"
 
 	TRB->(DbGoTop())
 
-ElseIf cParam == "INV_CARREGA_SW8
+ElseIf cParam == "INV_CARREGA_SW8"
 	Work_SW8->W8_XCASE:= SW8->W8_XCASE
 	Work_SW8->W8_XLOTE:= SW8->W8_XLOTE
 	Work_SW8->W8_XCONT:= SW8->W8_XCONT
+
+ElseIf cParam == "MANUT_SW9"
+	If Type("nTipoW9Manut") == "N"
+		If nTipoW9Manut == 2 .Or. nTipoW9Manut == 3
+			If FwIsInCallStack("EICDI501") .Or. FwIsInCallStack("EICDI502")
+				If FindFunction("U_F0121610") .And. !U_F0121610()
+					lSair := .T.
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+
+ElseIf cParam == "ENCHOICE_ITENS"
+	If Type("oMark") == "O"
+		If FwIsInCallStack("EICDI501") .Or. FwIsInCallStack("EICDI502")
+			oMark:bAval := {|x| EIC500Mark(x)}
+		EndIf
+	EndIf
 EndIf
 
 Return lRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} EIC500Mark
+Executa o desmarque padrao do item. Se o usuario confirmar a invoice
+e a P55 bloquear, devolve a work ao estado anterior.
+
+@type static function
+@author Pedro Henrique
+@since 30/10/2026
+@version 1.0.0
+@param x, variant, foco recebido pelo browse
+@return nil
+/*/
+//-------------------------------------------------------------------
+Static Function EIC500Mark(x)
+	Local oFoco
+	Local lMarc := .F.
+	Local lInv := .F.
+	Local lMsg := .F.
+	Local lTemMsg := .F.
+	Local nRecW := 0
+	Local nPeso := 0
+	Local nLenD := 0
+	Local nOrd7 := 0
+	Local nRec7 := 0
+	Local nOrd8 := 0
+	Local nRec8 := 0
+	Local nOrd9 := 0
+	Local nRec9 := 0
+	Local cFil8 := ""
+	Local cFil9 := ""
+	Local cAdic := ""
+	Local aCpoW := {}
+	Local aSw8 := {}
+	Local aSw9 := {}
+	Local aFoto := {}
+
+	oFoco := GetFocus()
+
+	If Select("WORK") > 0
+		If FwIsInCallStack("EICDI501") .Or. FwIsInCallStack("EICDI502")
+			lMarc := Work->WKFLAG
+			lInv := (Work->WKDISPINV # Work->WKQTDE)
+		EndIf
+	EndIf
+
+	If lMarc .And. lInv
+		nRecW := Work->(RecNo())
+		aCpoW := EIC500Cpo("WORK")
+		If Type("W6_PESOL") == "N"
+			nPeso := M->W6_PESOL
+		EndIf
+		If Type("W6_ADICAOK") == "C"
+			cAdic := M->W6_ADICAOK
+		EndIf
+		If Type("aDesmarc") == "A"
+			nLenD := Len(aDesmarc)
+		EndIf
+		lTemMsg := (Type("lMsgEnv") == "L")
+		If lTemMsg
+			lMsg := lMsgEnv
+		EndIf
+		If Select("SW7") > 0
+			nOrd7 := SW7->(IndexOrd())
+			nRec7 := SW7->(RecNo())
+		EndIf
+		aFoto := EIC500Cap()
+		aSw8 := aFoto[1]
+		aSw9 := aFoto[2]
+		If Select("WORK_SW8") > 0
+			cFil8 := Work_SW8->(DbFilter())
+			nOrd8 := Work_SW8->(IndexOrd())
+			nRec8 := Work_SW8->(RecNo())
+		EndIf
+		If Select("WORK_SW9") > 0
+			cFil9 := Work_SW9->(DbFilter())
+			nOrd9 := Work_SW9->(IndexOrd())
+			nRec9 := Work_SW9->(RecNo())
+		EndIf
+	EndIf
+
+	DI500MarkItem()
+
+	If lMarc .And. lInv .And. nRecW > 0 .And. Select("WORK") > 0
+		DbSelectArea("WORK")
+		Work->(DbGoTo(nRecW))
+		If Work->(RecNo()) == nRecW .And. !Work->WKFLAG
+			If FindFunction("U_F0121610") .And. !U_F0121610()
+				EIC500Put("WORK", nRecW, .F., aCpoW)
+				EIC500Res("WORK_SW8", aSw8)
+				EIC500Res("WORK_SW9", aSw9)
+				If Type("W6_PESOL") == "N"
+					M->W6_PESOL := nPeso
+				EndIf
+				If Type("W6_ADICAOK") == "C"
+					M->W6_ADICAOK := cAdic
+				EndIf
+				If Type("aDesmarc") == "A"
+					If Len(aDesmarc) > nLenD
+						aSize(aDesmarc, nLenD)
+					EndIf
+				EndIf
+				If lTemMsg
+					lMsgEnv := lMsg
+				EndIf
+				If nOrd7 > 0 .And. Select("SW7") > 0
+					SW7->(DbSetOrder(nOrd7))
+					SW7->(DbGoTo(nRec7))
+				EndIf
+				If Select("WORK_SW8") > 0
+					EIC500Fil("WORK_SW8", cFil8, nOrd8, nRec8)
+				EndIf
+				If Select("WORK_SW9") > 0
+					EIC500Fil("WORK_SW9", cFil9, nOrd9, nRec9)
+				EndIf
+				Work->(DbGoTo(nRecW))
+				If Type("oMark") == "O"
+					oMark:oBrowse:Refresh()
+				EndIf
+			EndIf
+		EndIf
+	EndIf
+
+	aCpoW := aSize(aCpoW, 0)
+	aSw8 := aSize(aSw8, 0)
+	aSw9 := aSize(aSw9, 0)
+	aFoto := aSize(aFoto, 0)
+
+	If ValType(oFoco) == "O"
+		SetFocus(oFoco)
+	EndIf
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} EIC500Cap
+Copia as linhas da work da invoice ligadas ao item posicionado.
+
+@type static function
+@author Pedro Henrique
+@since 30/10/2026
+@version 1.0.0
+@return array, linhas da SW8 e da SW9
+/*/
+//-------------------------------------------------------------------
+Static Function EIC500Cap()
+	Local aArea := GetArea()
+	Local aSw8 := {}
+	Local aSw9 := {}
+	Local cForn := ""
+	Local cLoja := ""
+	Local cPo := ""
+	Local cPos := ""
+	Local cPgi := ""
+	Local cInv := ""
+	Local cChave := ""
+	Local cFil8 := ""
+	Local nOrd8 := 0
+	Local nRec8 := 0
+	Local nOrd9 := 0
+	Local nRec9 := 0
+	Local nI := 0
+
+	If Select("WORK") == 0
+		RestArea(aArea)
+		Return {aSw8, aSw9}
+	EndIf
+
+	cForn := Work->WKFORN
+	cLoja := Work->W7_FORLOJ
+	cPo := Work->WKPO_NUM
+	cPos := Work->WKPOSICAO
+	cPgi := Work->WKPGI_NUM
+
+	If Select("WORK_SW8") > 0
+		cFil8 := Work_SW8->(DbFilter())
+		nOrd8 := Work_SW8->(IndexOrd())
+		nRec8 := Work_SW8->(RecNo())
+		Work_SW8->(DbClearFilter())
+		Work_SW8->(DbGoTop())
+		While Work_SW8->(!Eof())
+			If Work_SW8->WKFORN == cForn .And. Work_SW8->W8_FORLOJ == cLoja .And. ;
+				Work_SW8->WKPO_NUM == cPo .And. Work_SW8->WKPOSICAO == cPos .And. ;
+				Work_SW8->WKPGI_NUM == cPgi
+				aAdd(aSw8, { Work_SW8->(RecNo()), Work_SW8->(Deleted()), EIC500Cpo("WORK_SW8"), Work_SW8->WKINVOICE })
+			EndIf
+			Work_SW8->(DbSkip())
+		EndDo
+		EIC500Fil("WORK_SW8", cFil8, nOrd8, nRec8)
+	EndIf
+
+	If Select("WORK_SW9") > 0 .And. Len(aSw8) > 0
+		nOrd9 := Work_SW9->(IndexOrd())
+		nRec9 := Work_SW9->(RecNo())
+		Work_SW9->(DbSetOrder(1))
+		For nI := 1 To Len(aSw8)
+			cInv := aSw8[nI][4]
+			cChave := cInv + cForn + cLoja
+			If Type("W6_HAWB") == "C"
+				cChave += M->W6_HAWB
+			EndIf
+			If Work_SW9->(MsSeek(cChave))
+				If aScan(aSw9, {|x| x[1] == Work_SW9->(RecNo()) }) == 0
+					aAdd(aSw9, { Work_SW9->(RecNo()), Work_SW9->(Deleted()), EIC500Cpo("WORK_SW9") })
+				EndIf
+			EndIf
+		Next
+		Work_SW9->(DbSetOrder(nOrd9))
+		Work_SW9->(DbGoTo(nRec9))
+	EndIf
+
+	RestArea(aArea)
+
+Return {aSw8, aSw9}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} EIC500Res
+Devolve as linhas copiadas para a work.
+
+@type static function
+@author Pedro Henrique
+@since 30/10/2026
+@version 1.0.0
+@param cAlias, character, work que recebe a copia
+@param aLinhas, array, copia com recno, deletado e campos
+/*/
+//-------------------------------------------------------------------
+Static Function EIC500Res(cAlias, aLinhas)
+	Local nI := 0
+
+	For nI := 1 To Len(aLinhas)
+		If Len(aLinhas[nI]) >= 3
+			EIC500Put(cAlias, aLinhas[nI][1], aLinhas[nI][2], aLinhas[nI][3])
+		EndIf
+	Next
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} EIC500Cpo
+Le os campos do alias posicionado.
+
+@type static function
+@author Pedro Henrique
+@since 30/10/2026
+@version 1.0.0
+@param cAlias, character, alias aberto
+@return array, valores dos campos
+/*/
+//-------------------------------------------------------------------
+Static Function EIC500Cpo(cAlias)
+	Local aCpo := {}
+	Local nI := 0
+	Local nQtd := 0
+
+	If Select(cAlias) == 0
+		Return aCpo
+	EndIf
+
+	nQtd := (cAlias)->(FCount())
+	For nI := 1 To nQtd
+		aAdd(aCpo, (cAlias)->(FieldGet(nI)))
+	Next
+
+Return aCpo
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} EIC500Put
+Grava a copia de volta no registro.
+
+@type static function
+@author Pedro Henrique
+@since 30/10/2026
+@version 1.0.0
+@param cAlias, character, alias aberto
+@param nRec, numeric, recno da linha
+@param lDel, logical, registro estava deletado
+@param aCpo, array, valores dos campos
+/*/
+//-------------------------------------------------------------------
+Static Function EIC500Put(cAlias, nRec, lDel, aCpo)
+	Local nI := 0
+
+	If Select(cAlias) == 0 .Or. nRec <= 0
+		Return Nil
+	EndIf
+
+	DbSelectArea(cAlias)
+	(cAlias)->(DbGoTo(nRec))
+	If (cAlias)->(RecNo()) <> nRec
+		Return Nil
+	EndIf
+	If (cAlias)->(Deleted()) .And. !lDel
+		(cAlias)->(DbRecall())
+	EndIf
+	For nI := 1 To Len(aCpo)
+		If nI <= (cAlias)->(FCount())
+			(cAlias)->(FieldPut(nI, aCpo[nI]))
+		EndIf
+	Next
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} EIC500Fil
+Restaura ordem, filtro e registro da work.
+
+@type static function
+@author Pedro Henrique
+@since 30/10/2026
+@version 1.0.0
+@param cAlias, character, alias aberto
+@param cFil, character, filtro anterior
+@param nOrd, numeric, ordem anterior
+@param nRec, numeric, recno anterior
+/*/
+//-------------------------------------------------------------------
+Static Function EIC500Fil(cAlias, cFil, nOrd, nRec)
+	Local bFil
+
+	If Select(cAlias) == 0
+		Return Nil
+	EndIf
+
+	DbSelectArea(cAlias)
+	(cAlias)->(DbSetOrder(nOrd))
+	If Empty(cFil)
+		(cAlias)->(DbClearFilter())
+	Else
+		bFil := &("{|| " + cFil + "}")
+		(cAlias)->(DbSetFilter(bFil, cFil))
+	EndIf
+	If nRec > 0
+		(cAlias)->(DbGoTo(nRec))
+	EndIf
+
+Return Nil
 
 
 Static Function Ret_Dados(nTipo)
@@ -330,3 +704,4 @@ Static Function zRemoveDesp()
 
 	TRB->(DbGoTop())
 Return
+

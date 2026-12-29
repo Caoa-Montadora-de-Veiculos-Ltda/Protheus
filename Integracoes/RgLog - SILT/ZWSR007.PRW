@@ -50,8 +50,8 @@ Begin Sequence
 		If Type("cFilAnt") <> "C"
 			Conout("ZWSR007 - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
 			RpcClearEnv() 
-			RPCSetType(3) 
-			RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
+			//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963 
+			RpcSetEnv(_cEmpresa,_cFilial) //,,,,GetEnvServer(),{ })
 		EndIf
 
 		_lRet := ZWSR007PRC(_cAglutina, _cPicking, _lDataEnv , _oSay, _lJob)

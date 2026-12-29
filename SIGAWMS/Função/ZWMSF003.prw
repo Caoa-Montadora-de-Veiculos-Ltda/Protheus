@@ -207,7 +207,7 @@ Static Function ZWMSProces( lJob )
 	Conout("ZWMSProces | SMO Antes da abertura | " + Time() )
 
 	If lJob
-		RpcSetType(3)
+		//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 		RpcSetEnv( '01', '2010022001' )
 		Conout("ZWMSProces | Abre empresa, execucao via Job | " + Time() )
 		//RpcClearEnv()
@@ -1973,7 +1973,7 @@ User Function ZWMS3Job()
 
 	Conout("ZWMS3Job | SMO Antes da abertura | " + Time() )
 	
-	RpcSetType(3)
+	//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 	RpcSetEnv( '01', '2010022001' )
 
 	Conout("ZWMS3Job | SMO após abertura | " + Time() )

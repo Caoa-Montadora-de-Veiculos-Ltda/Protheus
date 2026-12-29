@@ -25,7 +25,7 @@ User Function ZFATF027(_cDoc, _cSerie, _aEmpFil)
 //  Default _aEmpFil  := {"02","2020012001"}
 
     If lIsBlind 
-        RpcSetType(3)
+        //RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
         RpcSetEnv(_aEmpFil[1],_aEmpFil[2])
                 
         MV_PAR01 := dDataBase-3  

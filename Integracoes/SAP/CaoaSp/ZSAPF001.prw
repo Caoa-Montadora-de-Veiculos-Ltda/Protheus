@@ -52,7 +52,7 @@ user function ZSAPF001( aParam )
 	Endif		 
 	
 	IF lIsBlind
-		RpcSetType(3)
+		//RpcSetType(3)  ==> PCCRFO - 13/11/2026 - Chamado 000963
 		RpcSetEnv( cEmpJob , cFilJob )
 
 			IF nRecRep == 0
@@ -718,12 +718,12 @@ user function ZSAPF001( aParam )
 		endif
 		(cAliasQry)->(dbSkip())
 	EndDo
-	
 	If Select(cAliasQry) > 0
 		(cAliasQry)->(DbCloseArea())
 	EndIf
+	
 	IF lIsBlind
-		Conout("Conexão finalizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
+	Conout("Conexão finalizada com sucesso : CMVSAP01 " + DTOC(dDATABASE) + " - " + TIME() )
 		RpcClearEnv()
 	Endif	
 	

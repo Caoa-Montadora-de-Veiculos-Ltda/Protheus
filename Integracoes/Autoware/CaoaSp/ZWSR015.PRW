@@ -47,8 +47,8 @@ WSMETHOD POST WSSERVICE ZWSR015
     Local   oParseJSON  := Nil
     Local   _cUsuario   := ""
     Local   _cSenha     := ""
-    Local   _cAntEmp    := cEmpAnt
-    Local   _cAntFil    := cFilAnt
+    //Local   _cAntEmp    := cEmpAnt
+    //Local   _cAntFil    := cFilAnt
     Local   _cFilFRocha := AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
 
     Private aAuto	    := {}
@@ -72,6 +72,14 @@ WSMETHOD POST WSSERVICE ZWSR015
 		Return .T.
 	EndIf
 
+    /* #Virada-2510 - INICIO
+
+	- A partir do release 12.1.2510, a função RpcSetEnv vai gerar exceção caso seja usada em REST ou SOAP 
+	  Nas requisições é necessário passar a empresa e filial separados por vírgula no tenantId (header). 
+	  Comentado para manter historico.
+
+   	  Documentação: https://centraldeatendimento.totvs.com/hc/pt-br/articles/4410465974167-Cross-Segmento-TOTVS-Backoffice-Linha-Protheus-ADVPL-Abertura-de-ambiente-em-Web-Service
+
 	//-- Tratar abertura da empresa conforme enviado no parametro
 	If cEmpAnt <> AllTrim(oParseJSON:cdEmpresa) .or. cFilAnt <> AllTrim(oParseJSON:cdFilial)
     	RpcClearEnv() 
@@ -82,6 +90,19 @@ WSMETHOD POST WSSERVICE ZWSR015
             Return .T.
         EndIf
 	EndIf
+
+    #Virada-2510 - FIM 
+    */
+
+    // #Virada-2510 - INICIO - Tratamento a seguir para filial enviada diferente da filial corrente.
+    If cEmpAnt <> AllTrim(oParseJSON:cdEmpresa) .or. cFilAnt <> AllTrim(oParseJSON:cdFilial)
+
+        cErro := "A Empresa/Filial enviada na integracao esta divergente do ambiente protheus, verifique a chave PrepareIn da seção URI "+;
+	             "e indicar no campo tenantId a empresa e filial que devem ser processados no HEADER da requisição ! "
+        SetRestFault(400, cErro)
+        Return .T.
+    EndIf
+    //#Virada-2510 - FIM
 
     _cDoc     := oParseJSON:cdDocumento
     _cSerie   := oParseJSON:cdSerie
@@ -149,6 +170,14 @@ WSMETHOD POST WSSERVICE ZWSR015
     EndIF
 
     Conout("ZWSR015 - Integracao XML de NF Autoware POST - Final "+DtoC(date())+" "+Time())
+    
+    /* #Virada-2510 - INICIO
+
+    - A partir do release 12.1.2510, a função RpcSetEnv vai gerar exceção caso seja usada em REST ou SOAP 
+    Nas requisições é necessário passar a empresa e filial separados por vírgula no tenantId (header). 
+    Comentado para manter historico.
+
+    Documentação: https://centraldeatendimento.totvs.com/hc/pt-br/articles/4410465974167-Cross-Segmento-TOTVS-Backoffice-Linha-Protheus-ADVPL-Abertura-de-ambiente-em-Web-Service
 
 	//Retorna empresa e filial original da abertura  - Cintia Araujo 02/04/2025 - INC0133368
 	cEmpAnt := _cAntEmp
@@ -157,6 +186,8 @@ WSMETHOD POST WSSERVICE ZWSR015
 	RpcClearEnv() 
 	RPCSetType(3) 
 	RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
+    #Virada-2510 - FIM */
 
 Return .T.
 

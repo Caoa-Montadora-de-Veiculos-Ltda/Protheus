@@ -17,6 +17,8 @@ Local _aRotina      := _aParam                                          As Array
 If ValType(_aRotina)  <> "A"
     _aRotina      := {}
 Else
-	ADD OPTION _aRotina TITLE 'Audit Trail'    	ACTION 'U_ZGENAUDIT("SN1",SN1->(Recno()))'	OPERATION 6 ACCESS 0
+// Trecho descontinuado BSO MigCli
+//    ADD OPTION _aRotina TITLE 'Audit Trail'        ACTION 'U_ZGENAUDIT("SN1",SN1->(Recno()))'    OPERATION 6 ACCESS 0
+    aAdd(_aRotina, {'Audit Trail', 'U_ZGENAUDIT("SN1",SN1->(Recno()))', 0, 6, 0, .F.})
 Endif
 Return _aRotina

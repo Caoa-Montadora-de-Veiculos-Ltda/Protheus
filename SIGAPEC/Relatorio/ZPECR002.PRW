@@ -208,7 +208,7 @@ Else
 	cIndB2 := 'B2_COD + B2_FILIAL + B2_LOCAL'
 EndIf
 
-cNomArqB2 := Left(CriaTrab('',.F.),7) + 'a'
+cNomArqB2 := Left(GetNextAlias(),7) + 'a'
 
 IndRegua('SB2',cNomArqB2,cIndB2,,cFiltroB2,STR0017)  //Selecionando Registros...
 nIndB2 := RetIndex('SB2')
@@ -254,7 +254,7 @@ Else
 	cCampo := .T.
 Endif
 
-cNomArqB1 := Left(CriaTrab('',.F.),7) + 'b'
+cNomArqB1 := Left(GetNextAlias(),7) + 'b'
 
 IndRegua('SB1',cNomArqB1,cIndB1,,cFiltroB1,STR0017) //Selecionando Registros...
 nIndB1 := RetIndex('SB1')
@@ -862,7 +862,7 @@ Else
 	cIndB2 := 'B2_COD + B2_FILIAL + B2_LOCAL'
 EndIf
 
-cNomArqB2 := Left(CriaTrab('',.F.),7) + 'a'
+cNomArqB2 := Left(GetNextAlias(),7) + 'a'
 
 IndRegua('SB2',cNomArqB2,cIndB2,,cFiltroB2,STR0017) //Selecionando Registros...
 nIndB2 := RetIndex('SB2')
@@ -899,7 +899,7 @@ Else
 	cCampo := .T.
 Endif
 
-cNomArqB1 := Left(CriaTrab('',.F.),7) + 'b'
+cNomArqB1 := Left(GetNextAlias(),7) + 'b'
 
 IndRegua('SB1',cNomArqB1,cIndB1,,cFiltroB1,STR0017) //Selecionando Registros...
 nIndB1 := RetIndex('SB1')

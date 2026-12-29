@@ -11,6 +11,7 @@ Solicitante:
 Uso......:              CAOA Montadora de Veiculos.
 Obs......:
 Historico:              GAP351 - Fontes com código da Empresa fixos 
+                        16/12/2026 - Joni - Merge com o projeto: volta o texto da mensagem de usuário sem acesso
 =====================================================================================
 */
 User Function ZGENUSER(cParam01, cParam02, lParam01, lParam02)
@@ -124,7 +125,7 @@ Default lParam02    := .F.
     	Else
             _cMsg   := "Usuário não possui acesso para utilizar essa rotina.( " + cRotina + " )"+ CRLF + CRLF + "Verifique o motivo da falta de acesso e entre em contato com seu superior."
     		If lMsg
-    			ApMsgStop(,"ZGENUSER")
+    			ApMsgStop(_cMsg,"ZGENUSER")
     		EndIf
             U_ZGenConOut( _cMsg, "ZGENUSER")        
     		lRet := .F.

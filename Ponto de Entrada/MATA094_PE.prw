@@ -80,7 +80,7 @@ Uso......:              EICPO400_MVC
 ===================================================================================== */
 Static Function zVerObsPC()
 Local cMsg  := ""                                       As Character
-Local aArea	:= GetArea()								As Array
+Local aArea	:= FWGetArea()								As Array
 
     DbSelectArea("SW2")
     SW2->(DbSetOrder(1))
@@ -110,11 +110,14 @@ Local aArea	:= GetArea()								As Array
             cMsg += CRLF + SC7->C7_XOBSCOM
         EndIf
     Endif    
-    If Vazio (cMsg) == .F.
+
+    If !(Vazio (cMsg))
         EecView(cMsg, "Observações do PC" + SC7->C7_NUM)
     EndIf
-RestArea(aArea)
-Return Nil
+
+    FWRestArea(aArea)
+
+Return
 
 
 /*=====================================================================================

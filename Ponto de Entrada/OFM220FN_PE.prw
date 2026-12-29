@@ -104,7 +104,7 @@ Local _lCancela := .F.
 Local _cObs		:= ""
 Local _cObsAux  := ""
 Local _cObsGrv  := {}
-
+Local cCodUsr	:= RetCodUsr()
 Begin Sequence
 	BeginSql Alias _cAlias
 		SELECT 	VS1.R_E_C_N_O_ NREGVS1
@@ -186,7 +186,7 @@ Begin Sequence
 			_cObs += "- Orçamento "+ VS1->VS1_NUMORC+" voltado status "+VS1->VS1_STATUS+" Inicial " 	+ CRLF
 		Endif
 		_cObsAux += _cObs
-		_cObsGrv := "NOTA FISCAL " +cNota+ " - " +cSerie+ " CANCELADA EM "+ DtoC(Date()) + " Usuário " + Upper(FwGetUserName(RetCodUsr())) + CRLF
+		_cObsGrv := "NOTA FISCAL " +cNota+ " - " +cSerie+ " CANCELADA EM "+ DtoC(Date()) + " Usuário " + Upper(fGetName(cCodUsr)) + CRLF
 		_cObsGrv += _cObs	
 
 		VS1->VS1_XAGLU 	:= ""
@@ -223,6 +223,8 @@ Endif
 MsgInfo(_cObs,"Atenção") 
 Return _lRet
 
+Static Function fGetName(cCodUsr)
+Return FwGetUserName(cCodUsr)
 
 //Voltar os status do orçamento para A Faturarno cancalamento de Fatura
 Static Function	XOFM220FLIB()
@@ -319,7 +321,7 @@ Begin Sequence
 		//Caso esteja deletado tenho que recuperar
 		If !VM5->(DbSeek(XFilial("VM5")+ _cNumOrc ) )
 			If !XFM220RVM5(_cNumOrc)
-				_cObsAux += "Não foi possivel localizar carregamento do orçamento "+_cNumOrc+" com Status "+VS1.VS1_STATUS+" !"
+				_cObsAux += "Não foi possivel localizar carregamento do orçamento "+_cNumOrc+" com Status "+VS1->VS1_STATUS+" !"
 				_lRet := .F.
 				//Break
 			EndIf	

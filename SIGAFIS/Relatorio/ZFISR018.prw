@@ -10,7 +10,7 @@ Descricao / Objetivo:   Relatório de Cabeçalho NF de Entrada
 Doc. Origem:            
 Solicitante:            Micaellen Pereira Leal
 Uso......:              
-Obs......:              Criado SFT p/ 2 CFOPs do DIFAL 2407, 2556
+Obs......:              Criado SFT p/ 2 CFOPs do DIFAL 2407, 2556.
 =====================================================================================
 */
 

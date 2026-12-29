@@ -1,0 +1,897 @@
+#include "totvs.ch"
+#include "protheus.ch"
+
+Namespace F0110910.monitor.Utils
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} tamSx3Campo
+Tamanho do campo no dicionario com fallback.
+
+@type function
+@author Pedro Oliveira
+@since 13/08/2026
+@version 1.0.0
+@param cCampo, character, Campo SX3
+@param nPadrao, numeric, Tamanho padrao
+@return numeric, Tamanho
+/*/
+//-------------------------------------------------------------------
+User Function tamSx3Campo(cCampo as character, nPadrao as numeric) as numeric
+    Local nTam := 0 as numeric
+
+    nTam := GetSX3Cache(cCampo, "X3_TAMANHO")
+    If ValType(nTam) <> "N" .or. nTam <= 0
+        nTam := nPadrao
+    EndIf
+
+Return nTam
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} picSx3Campo
+Picture do campo no dicionario com fallback.
+
+@type function
+@author Pedro Oliveira
+@since 13/08/2026
+@version 1.0.0
+@param cCampo, character, Campo SX3
+@param cPadrao, character, Picture padrao
+@return character, Picture
+/*/
+//-------------------------------------------------------------------
+User Function picSx3Campo(cCampo as character, cPadrao as character) as character
+    Local cPic := "" as character
+
+    cPic := GetSX3Cache(cCampo, "X3_PICTURE")
+    If ValType(cPic) <> "C" .or. Empty(cPic)
+        cPic := cPadrao
+    EndIf
+
+Return cPic
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} decSx3Campo
+Decimal do campo no dicionario com fallback.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@param cCampo, character, Campo SX3
+@return numeric, Decimais
+/*/
+//-------------------------------------------------------------------
+User Function decSx3Campo(cCampo as character) as numeric
+    Local nDec := 0 as numeric
+
+    nDec := GetSX3Cache(cCampo, "X3_DECIMAL")
+    If ValType(nDec) <> "N" .or. nDec < 0
+        nDec := 0
+    EndIf
+
+Return nDec
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} tipoSx3Campo
+Tipo do campo no dicionario com fallback.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@param cCampo, character, Campo SX3
+@param cPadrao, character, Tipo padrao
+@return character, Tipo
+/*/
+//-------------------------------------------------------------------
+User Function tipoSx3Campo(cCampo as character, cPadrao as character) as character
+    Local cTipo := "" as character
+
+    cTipo := GetSX3Cache(cCampo, "X3_TIPO")
+    If ValType(cTipo) <> "C" .or. Empty(cTipo)
+        cTipo := cPadrao
+    EndIf
+
+Return cTipo
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} tituloSx3Campo
+Titulo do campo no dicionario.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@param cCampo, character, Campo SX3
+@return character, Titulo
+/*/
+//-------------------------------------------------------------------
+User Function tituloSx3Campo(cCampo as character) as character
+    Local cTitulo := "" as character
+
+    cTitulo := FWX3Titulo(cCampo)
+    If ValType(cTitulo) <> "C" .or. Empty(cTitulo)
+        cTitulo := GetSX3Cache(cCampo, "X3_TITULO")
+    EndIf
+    If ValType(cTitulo) <> "C" .or. Empty(cTitulo)
+        cTitulo := cCampo
+    EndIf
+
+Return AllTrim(cTitulo)
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} carregarParamLoad
+Aplica ParamLoad nos parametros do ParamBox, ignorando tipo 9.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@param cParMnt, character, Perfil
+@param aPergs, array, Definicao ParamBox
+@param aParam, array, Valores
+@return array, aParam atualizado
+/*/
+//-------------------------------------------------------------------
+User Function carregarParamLoad(cParMnt as character, aPergs as array, aParam as array) as array
+    Local nI := 0 as numeric
+    Local xLoad := Nil
+
+    For nI := 1 To Len(aPergs)
+        If aPergs[nI][1] == 9
+            Loop
+        EndIf
+        xLoad := ParamLoad(cParMnt, aPergs, nI, aParam[nI])
+        If aPergs[nI][1] == 4
+            If ValType(xLoad) == "L"
+                aParam[nI] := xLoad
+            ElseIf ValType(xLoad) == "C"
+                aParam[nI] := (Upper(AllTrim(xLoad)) $ "T|.T.|S|1")
+            EndIf
+        ElseIf ValType(xLoad) == ValType(aParam[nI])
+            aParam[nI] := xLoad
+        EndIf
+        aPergs[nI][3] := aParam[nI]
+    Next
+
+Return aParam
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} valorMvPar
+Le MV_PARnn do ParamBox no bOk (aParam ainda nao foi atualizado).
+
+@type function
+@author Pedro Oliveira
+@since 11/09/2026
+@version 1.0.0
+@param nPos, numeric, Indice do parametro
+@return variant, Valor de MV_PARnn ou Nil
+/*/
+//-------------------------------------------------------------------
+Static Function valorMvPar(nPos as numeric)
+    Local cVar := "" as character
+    Local xVal := Nil
+
+    Default nPos := 0
+
+    If nPos <= 0
+        Return Nil
+    EndIf
+
+    cVar := "MV_PAR" + StrZero(nPos, 2)
+    If Type(cVar) == "U"
+        Return Nil
+    EndIf
+
+    xVal := &(cVar)
+
+Return xVal
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} validarDeAte
+Valida intervalo de/ate no ParamBox.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.1.0
+@param aParam, array, Respostas
+@param nDe, numeric, Indice DE
+@param nAte, numeric, Indice ATE
+@param cLabel, character, Nome do intervalo
+@return logical, .T. se valido
+/*/
+//-------------------------------------------------------------------
+User Function validarDeAte(aParam as array, nDe as numeric, nAte as numeric, cLabel as character) as logical
+    Local lRet := .T. as logical
+    Local xAte := Nil
+    Local xDe := Nil
+
+    Default aParam := {}
+    Default nDe := 0
+    Default nAte := 0
+    Default cLabel := "Periodo"
+
+    xDe := valorMvPar(nDe)
+    xAte := valorMvPar(nAte)
+    If xDe == Nil .or. xAte == Nil
+        Return .T.
+    EndIf
+
+    If xDe > xAte .and. !Empty(xAte)
+        lRet := .F.
+        Help(Nil, Nil, "FiltroNoOK", Nil, cLabel + " DE informado e maior que o ATE informado", 1, 0, Nil, Nil, Nil, Nil, Nil, {"Informe um valor valido"})
+    EndIf
+
+Return lRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} validarPeriodoObg
+Exige periodo DE/ATE preenchido e DE menor ou igual a ATE.
+
+@type function
+@author Pedro Oliveira
+@since 10/09/2026
+@version 1.1.0
+@param aParam, array, Respostas
+@param nDe, numeric, Indice DE
+@param nAte, numeric, Indice ATE
+@param cLabel, character, Nome do intervalo
+@return logical, .T. se valido
+/*/
+//-------------------------------------------------------------------
+User Function validarPeriodoObg(aParam as array, nDe as numeric, nAte as numeric, cLabel as character) as logical
+    Local lRet := .T. as logical
+    Local xAte := Nil
+    Local xDe := Nil
+
+    Default aParam := {}
+    Default nDe := 0
+    Default nAte := 0
+    Default cLabel := "Periodo"
+
+    xDe := valorMvPar(nDe)
+    xAte := valorMvPar(nAte)
+
+    If ValType(xDe) <> "D" .or. ValType(xAte) <> "D" .or. Empty(xDe) .or. Empty(xAte)
+        lRet := .F.
+        Help(Nil, Nil, "PeriodoObg", Nil, cLabel + " DE e ATE sao obrigatorios", 1, 0, Nil, Nil, Nil, Nil, Nil, {"Informe as duas datas do periodo"})
+    ElseIf xDe > xAte
+        lRet := .F.
+        Help(Nil, Nil, "FiltroNoOK", Nil, cLabel + " DE informado e maior que o ATE informado", 1, 0, Nil, Nil, Nil, Nil, Nil, {"Informe um valor valido"})
+    EndIf
+
+Return lRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} validarPeriodoMax
+Avisa se algum par DE/ATE de data ultrapassa o limite de dias (FS_F011091).
+
+@type function
+@author Pedro Oliveira
+@since 11/09/2026
+@version 1.1.0
+@param aParam, array, Respostas do ParamBox
+@param aPares, array, Pares {nDe, nAte, cLabel}
+@return logical, .T. se confirmou ou nao ultrapassou
+/*/
+//-------------------------------------------------------------------
+User Function validarPeriodoMax(aParam as array, aPares as array) as logical
+    Local aPar := {} as array
+    Local cLabel := "" as character
+    Local cMsg := "" as character
+    Local lRet := .T. as logical
+    Local nAte := 0 as numeric
+    Local nDe := 0 as numeric
+    Local nDias := 0 as numeric
+    Local nI := 0 as numeric
+    Local nMax := 0 as numeric
+    Local xAte := Nil
+    Local xDe := Nil
+
+    Default aParam := {}
+    Default aPares := {}
+
+    nMax := Val(cValToChar(SuperGetMV("FS_F011091", .F., 45)))
+    If nMax <= 0
+        nMax := 45
+    EndIf
+
+    For nI := 1 To Len(aPares)
+        aPar := aPares[nI]
+        If Len(aPar) < 3
+            Loop
+        EndIf
+        nDe := aPar[1]
+        nAte := aPar[2]
+        cLabel := aPar[3]
+        xDe := valorMvPar(nDe)
+        xAte := valorMvPar(nAte)
+        If ValType(xDe) <> "D" .or. ValType(xAte) <> "D"
+            Loop
+        EndIf
+        If Empty(xDe) .or. Empty(xAte)
+            //Loop
+            If !Empty(cMsg)
+                cMsg += CRLF
+            EndIf
+            cMsg += "- " + cLabel + ": Data DE ou ATE nao informada"
+            loop            
+        EndIf
+        nDias := xAte - xDe
+        If nDias > nMax
+            If !Empty(cMsg)
+                cMsg += CRLF
+            EndIf
+            cMsg += "- " + cLabel + ": " + cValToChar(nDias) + " dias"
+        EndIf
+    Next
+
+    If !Empty(cMsg)
+        lRet := MsgYesNo("Os periodos abaixo ultrapassaram o limite de " + cValToChar(nMax) + " dias (FS_F011091) ou nao foram informados:" + CRLF + cMsg + CRLF + "Deseja continuar?", "Monitor de Integracoes")
+    EndIf
+
+Return lRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} stampIso
+Literal ISO do F7I_STAMP (YYYY-MM-DD ou YYYY-MM-DD 23:59:59).
+
+@type function
+@author Pedro Oliveira
+@since 10/09/2026
+@version 1.0.0
+@param dData, date, Data
+@param lFimDia, logical, .T. inclui hora final
+@return character, Literal ISO ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function stampIso(dData as date, lFimDia as logical) as character
+    Local cRet := "" as character
+    Local cDtos := "" as character
+
+    Default dData := CToD("")
+    Default lFimDia := .F.
+
+    If Empty(dData)
+        Return ""
+    EndIf
+
+    cDtos := DToS(dData)
+    cRet := SubStr(cDtos, 1, 4) + "-" + SubStr(cDtos, 5, 2) + "-" + SubStr(cDtos, 7, 2)
+    If lFimDia
+        cRet += " 23:59:59"
+    EndIf
+
+Return cRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} periodoPadrao
+Periodo padrao: primeiro dia do mes anterior ate ultimo dia do mes corrente.
+
+@type function
+@author Pedro Oliveira
+@since 17/08/2026
+@version 1.0.0
+@return array, {dDe, dAte}
+/*/
+//-------------------------------------------------------------------
+User Function periodoPadrao() as array
+Return {FirstDate(MonthSub(dDataBase, 1)), LastDate(dDataBase)}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} filtroListaIn
+Monta clausula IN a partir de valores separados por ponto e virgula ou quebra de linha.
+
+@type function
+@author Pedro Oliveira
+@since 17/08/2026
+@version 2.0.0
+@param cCampo, character, Campo SQL
+@param cLista, character, Valores separados por ; ou CRLF
+@return character, Clausula AND ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function filtroListaIn(cCampo as character, cLista as character) as character
+    Local aItens := {} as array
+    Local cRet := "" as character
+    Local cNorm := "" as character
+    Local nI := 0 as numeric
+
+    Default cLista := ""
+
+    cNorm := AllTrim(cLista)
+    If Empty(cNorm)
+        Return ""
+    EndIf
+
+    cNorm := StrTran(cNorm, Chr(13) + Chr(10), ";")
+    cNorm := StrTran(cNorm, Chr(13), ";")
+    cNorm := StrTran(cNorm, Chr(10), ";")
+    aItens := StrTokArr(cNorm, ";")
+    cNorm := ""
+
+    For nI := 1 To Len(aItens)
+        If !Empty(AllTrim(aItens[nI]))
+            If !Empty(cNorm)
+                cNorm += ";"
+            EndIf
+            cNorm += AllTrim(aItens[nI])
+        EndIf
+    Next
+
+    If !Empty(cNorm)
+        cRet := " AND RTRIM(" + cCampo + ") IN " + FormatIn(cNorm, ";") + " " + CRLF
+    EndIf
+
+Return cRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} filtroGesplanFil
+Filtro Gesplan por EMPR||UNID||FILNEG a partir da lista do ParamBox.
+
+@type function
+@author Pedro Oliveira
+@since 10/09/2026
+@version 1.0.0
+@param cAlias, character, Alias F7I ou F7N
+@param cLista, character, Valores separados por ; ou CRLF
+@return character, Clausula AND ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function filtroGesplanFil(cAlias as character, cLista as character) as character
+    Local aItens := {} as array
+    Local cRet := "" as character
+    Local cNorm := "" as character
+    Local cExpr := "" as character
+    Local nI := 0 as numeric
+
+    Default cAlias := ""
+    Default cLista := ""
+
+    cAlias := AllTrim(cAlias)
+    cNorm := AllTrim(cLista)
+    If Empty(cAlias) .or. Empty(cNorm)
+        Return ""
+    EndIf
+
+    cNorm := StrTran(cNorm, Chr(13) + Chr(10), ";")
+    cNorm := StrTran(cNorm, Chr(13), ";")
+    cNorm := StrTran(cNorm, Chr(10), ";")
+    aItens := StrTokArr(cNorm, ";")
+    cNorm := ""
+
+    For nI := 1 To Len(aItens)
+        If !Empty(AllTrim(aItens[nI]))
+            If !Empty(cNorm)
+                cNorm += ";"
+            EndIf
+            cNorm += AllTrim(aItens[nI])
+        EndIf
+    Next
+
+    If !Empty(cNorm)
+        cExpr := "RTRIM(" + cAlias + "." + cAlias + "_EMPR)||RTRIM(" + cAlias + "." + cAlias + "_UNID)||RTRIM(" + cAlias + "." + cAlias + "_FILNEG)"
+        cRet := " AND " + cExpr + " IN " + FormatIn(cNorm, ";") + " " + CRLF
+    EndIf
+
+Return cRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} filtroLikeOr
+Monta clausula LIKE com OR entre campos (contem a expressao).
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param aCampos, array, Campos SQL
+@param cTexto, character, Expressao informada
+@return character, Clausula AND ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function filtroLikeOr(aCampos as array, cTexto as character) as character
+    Local cRet := "" as character
+    Local cEsc := "" as character
+    Local nI := 0 as numeric
+
+    Default aCampos := {}
+    Default cTexto := ""
+
+    If Empty(AllTrim(cTexto)) .or. Len(aCampos) == 0
+        Return ""
+    EndIf
+
+    cEsc := StrTran(AllTrim(cTexto), "'", "''")
+    cRet := " AND ( "
+    For nI := 1 To Len(aCampos)
+        If nI > 1
+            cRet += " OR "
+        EndIf
+        cRet += aCampos[nI] + " LIKE '%" + cEsc + "%' "
+    Next
+    cRet += " ) " + CRLF
+
+Return cRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} montarSelectBrowse
+Monta o SELECT apenas com campos browse + RECNO.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@param cAlias, character, Alias da tabela
+@param aCampos, array, Campos browse
+@return character, Lista do SELECT
+/*/
+//-------------------------------------------------------------------
+User Function montarSelectBrowse(cAlias as character, aCampos as array) as character
+    Local cSelect := "" as character
+    Local nI := 0 as numeric
+
+    For nI := 1 To Len(aCampos)
+        If nI > 1
+            cSelect += ", "
+        EndIf
+        cSelect += cAlias + "." + aCampos[nI][1]
+    Next
+
+    If !Empty(cSelect)
+        cSelect += ", "
+    EndIf
+    cSelect += cAlias + ".R_E_C_N_O_ AS TMP_RECNO"
+
+Return cSelect
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} parametrosStub
+ParamBox gancho para telas ainda sem consulta.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@param cTipo, character, Codigo da integracao
+@return array, {aPergs, aParam, bOk}
+/*/
+//-------------------------------------------------------------------
+User Function parametrosStub(cTipo as character) as array
+    Local aPergs := {} as array
+    Local aParam := {} as array
+
+    Default cTipo := ""
+
+    aParam := {"Integracao em desenvolvimento"}
+    aAdd(aPergs, {9, "Integracao ainda sem consulta. Os parametros desta tela serao definidos quando o alias for informado.", 400, 40, .T.})
+
+Return {aPergs, aParam, {|| .T.}}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} legendaFluxoEntrada
+Legenda de fluxo de entrada no Protheus (seta para a direita).
+
+@type function
+@author Pedro Oliveira
+@since 13/11/2026
+@version 1.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+User Function legendaFluxoEntrada(oBrowse as object) as logical
+    oBrowse:AddLegend("Alltrim( TMP_FLUXO ) == 'D'", "PMSSETADIR", "In-Bound para o Protheus", "003")
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aplicarLegendasPadrao
+Legendas In-Bound/Out-Bound padrao (1=sucesso, 9=falha).
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+User Function aplicarLegendasPadrao(oBrowse as object) as logical
+    u_legendaFluxoEntrada(oBrowse)
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == '1'", "GREEN", "In-Bound Sucesso", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == '9'", "RED", "In-Bound Falha", "001")
+    oBrowse:AddLegend("!(Alltrim( TMP_STAT1 ) $ '1|9')", "WHITE", "In-Bound Pendente", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) == '1'", "GREEN", "Out-Bound Sucesso", "002")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) == '9'", "RED", "Out-Bound Falha", "002")
+    oBrowse:AddLegend("!(Alltrim( TMP_STAT2 ) $ '1|9')", "WHITE", "Out-Bound Pendente", "002")
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aplicarLegendaDealernet
+Legendas Entrada/Retorno dos processos Dealernet.
+
+@type function
+@author Pedro Oliveira
+@since 11/11/2026
+@version 1.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@param cPerfil, character, PAGAR, RECEBER, CAIXA, CADASTRO ou XML
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+User Function aplicarLegendaDealernet(oBrowse as object, cPerfil as character) as logical
+    Local lOk := .T. as logical
+
+    Default cPerfil := ""
+
+    Do Case
+        Case cPerfil == "PAGAR"
+            lOk := legendaEntradaRetornoPagar(oBrowse)
+        Case cPerfil == "RECEBER"
+            lOk := legendaEntradaRetornoReceber(oBrowse)
+        Case cPerfil == "CAIXA"
+            lOk := legendaEntradaRetornoCaixa(oBrowse)
+        Case cPerfil == "CADASTRO"
+            lOk := legendaEntradaCadastro(oBrowse)
+        Case cPerfil == "XML"
+            lOk := legendaEntradaXml(oBrowse)
+        Otherwise
+            lOk := u_aplicarLegendasPadrao(oBrowse)
+    EndCase
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} legendaEntradaRetornoPagar
+Entrada pelo STAREC e saida pelo STATUS (P19/P10).
+
+@type function
+@author Pedro Oliveira
+@since 11/11/2026
+@version 1.2.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+Static Function legendaEntradaRetornoPagar(oBrowse as object) as logical
+    oBrowse:AddLegend("Alltrim( TMP_FLUXO ) == 'E'", "PMSSETAESQ", "Out-Bound Protheus para DealerNet", "003")
+    oBrowse:AddLegend("Alltrim( TMP_FLUXO ) == 'D'", "PMSSETADIR", "In-Bound DealerNet para Protheus", "003")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == '1'", "BR_VERDE", "Recebido com Sucesso", "001")
+    oBrowse:AddLegend("!(Alltrim( TMP_STAT1 ) == '1')", "BR_VERMELHO", "Falha no Recebimento", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) $ '015'", "BR_BRANCO", "Aguardando Processamento", "002")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) $ '23'", "BR_VERDE", "Enviado com Sucesso", "002")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) $ '49'", "BR_VERMELHO", "Falha no Envio DealerNet", "002")
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} legendaEntradaRetornoReceber
+Entrada pelo ZZT_STAREC e retorno pelo P45_STARET.
+
+@type function
+@author Pedro Oliveira
+@since 11/11/2026
+@version 1.1.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+Static Function legendaEntradaRetornoReceber(oBrowse as object) as logical
+    oBrowse:AddLegend("Alltrim( TMP_FLUXO ) == 'E'", "PMSSETAESQ", "Out-Bound baixa Protheus para DealerNet", "003")
+    oBrowse:AddLegend("Alltrim( TMP_FLUXO ) == 'D'", "PMSSETADIR", "In-Bound DealerNet para Protheus", "003")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == '1'", "BR_VERDE", "Recebido com sucesso", "001")
+    oBrowse:AddLegend("!(Alltrim( TMP_STAT1 ) == '1')", "BR_VERMELHO", "Falha no recebimento", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) == '1'", "BR_VERDE", "Retorno aceito pelo Dealernet", "002")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) == '9'", "BR_VERMELHO", "Falha no retorno ao Dealernet", "002")
+    oBrowse:AddLegend("!(Alltrim( TMP_STAT2 ) == '1' .Or. Alltrim( TMP_STAT2 ) == '9')", "BR_BRANCO", "Sem retorno ao Dealernet", "002")
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} legendaEntradaRetornoCaixa
+Entrada pelo status da P46 e retorno pelo P46_STARET.
+
+@type function
+@author Pedro Oliveira
+@since 11/11/2026
+@version 1.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+Static Function legendaEntradaRetornoCaixa(oBrowse as object) as logical
+    u_legendaFluxoEntrada(oBrowse)
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == 'F'", "BR_VERDE", "Integrado no Protheus", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == 'E'", "BR_VERMELHO", "Erro no processamento", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == '1' .Or. Alltrim( TMP_STAT1 ) == 'N'", "BR_BRANCO", "Nao processado", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == 'A'", "BR_AMARELO", "Anulado", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == '9'", "BR_VERMELHO", "Falha no recebimento", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) == 'S'", "BR_VERDE", "Retorno enviado ao Dealernet", "002")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) == 'E'", "BR_VERMELHO", "Falha no retorno", "002")
+    oBrowse:AddLegend("!(Alltrim( TMP_STAT2 ) == 'S' .Or. Alltrim( TMP_STAT2 ) == 'E')", "BR_BRANCO", "Pendente de retorno", "002")
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} legendaEntradaCadastro
+Entrada do cadastro sincrono e retorno sem movimento.
+
+@type function
+@author Pedro Oliveira
+@since 11/11/2026
+@version 1.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+Static Function legendaEntradaCadastro(oBrowse as object) as logical
+    u_legendaFluxoEntrada(oBrowse)
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == '1'", "BR_VERDE", "Cadastro integrado", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == '9'", "BR_VERMELHO", "Falha no cadastro", "001")
+    oBrowse:AddLegend("!(Alltrim( TMP_STAT1 ) == '1' .Or. Alltrim( TMP_STAT1 ) == '9')", "BR_BRANCO", "Pendente", "001")
+    oBrowse:AddLegend(".T.", "BR_BRANCO", "Sem retorno", "002")
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} legendaEntradaXml
+Entrada da nota e retorno sem movimento.
+
+@type function
+@author Pedro Oliveira
+@since 11/11/2026
+@version 1.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+Static Function legendaEntradaXml(oBrowse as object) as logical
+    u_legendaFluxoEntrada(oBrowse)
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == 'S'", "BR_VERDE", "Nota integrada", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == 'E'", "BR_VERMELHO", "Erro de integracao", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == 'P'", "BR_AMARELO", "Pendente de integracao", "001")
+    oBrowse:AddLegend(".T.", "BR_BRANCO", "Sem retorno", "002")
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} acaoNaoImplementada
+Alerta padrao para acao ainda nao implementada no monitor.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return logical, .F.
+/*/
+//-------------------------------------------------------------------
+User Function acaoNaoImplementada() as logical
+    MsgAlert("Acao ainda nao implementada para esta integracao.", "Monitor de Integracoes")
+Return .F.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} montarParamFiltro
+Monta ParamBox do botao Filtro a partir das colunas visiveis do browse.
+
+@type function
+@author Pedro Oliveira
+@since 26/08/2026
+@version 1.0.0
+@param aCampos, array, Campos browse da workarea
+@return array, {aPergs, aParam, aCamposFilt}
+/*/
+//-------------------------------------------------------------------
+User Function montarParamFiltro(aCampos as array) as array
+    Local aPergs := {} as array
+    Local aParam := {} as array
+    Local aCamposFilt := {} as array
+    Local nI := 0 as numeric
+    Local cTipo := "" as character
+    Local cTitulo := "" as character
+    Local cPic := "" as character
+    Local nTam := 0 as numeric
+
+    Default aCampos := {}
+
+    aAdd(aCamposFilt, {"TMP_STAT1", "C", 2, 0, "Entrada", "@!"})
+    aAdd(aCamposFilt, {"TMP_STAT2", "C", 2, 0, "Retorno", "@!"})
+
+    For nI := 1 To Len(aCampos)
+        aAdd(aCamposFilt, aClone(aCampos[nI]))
+    Next
+
+    For nI := 1 To Len(aCamposFilt)
+        cTipo := aCamposFilt[nI][2]
+        nTam := aCamposFilt[nI][3]
+        cTitulo := aCamposFilt[nI][5]
+        cPic := aCamposFilt[nI][6]
+        If Empty(cPic)
+            cPic := "@!"
+        EndIf
+
+        If cTipo == "D"
+            aAdd(aParam, CToD(""))
+            aAdd(aPergs, {1, cTitulo, aParam[Len(aParam)], "@D", ".T.", "", ".T.", 70, .F.})
+        ElseIf cTipo == "N"
+            aAdd(aParam, 0)
+            aAdd(aPergs, {1, cTitulo, aParam[Len(aParam)], cPic, ".T.", "", ".T.", Max(nTam, 50), .F.})
+        Else
+            aAdd(aParam, "")
+            aAdd(aPergs, {11, cTitulo, aParam[Len(aParam)], ".T.", ".T.", .F.})
+        EndIf
+    Next
+
+Return {aPergs, aParam, aCamposFilt}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} expFiltroCampos
+Monta expressao AdvPL do filtro TMP. Caracter usa contem por linha.
+
+@type function
+@author Pedro Oliveira
+@since 26/08/2026
+@version 1.0.0
+@param aCampos, array, Campos do ParamBox de filtro
+@param aParam, array, Valores informados
+@return character, Expressao AdvPL
+/*/
+//-------------------------------------------------------------------
+User Function expFiltroCampos(aCampos as array, aParam as array) as character
+    Local aLinhas := {} as array
+    Local cExp := "" as character
+    Local cParte := "" as character
+    Local cOr := "" as character
+    Local cCampo := "" as character
+    Local cTipo := "" as character
+    Local cLinha := "" as character
+    Local nI := 0 as numeric
+    Local nL := 0 as numeric
+    Local xVal := Nil
+
+    Default aCampos := {}
+    Default aParam := {}
+
+    For nI := 1 To Min(Len(aCampos), Len(aParam))
+        cCampo := aCampos[nI][1]
+        cTipo := aCampos[nI][2]
+        xVal := aParam[nI]
+        cParte := ""
+
+        If cTipo == "D"
+            If ValType(xVal) == "D" .and. !Empty(xVal)
+                cParte := "DTOS(" + cCampo + ") == '" + DToS(xVal) + "'"
+            EndIf
+        ElseIf cTipo == "N"
+            If ValType(xVal) == "N" .and. !Empty(xVal)
+                cParte := cCampo + " == " + cValToChar(xVal)
+            EndIf
+        ElseIf ValType(xVal) == "C" .and. !Empty(AllTrim(xVal))
+            cOr := ""
+            aLinhas := StrTokArr(StrTran(StrTran(xVal, Chr(13) + Chr(10), Chr(10)), Chr(13), Chr(10)), Chr(10))
+            For nL := 1 To Len(aLinhas)
+                cLinha := StrTran(AllTrim(aLinhas[nL]), "'", "")
+                If !Empty(cLinha)
+                    If !Empty(cOr)
+                        cOr += " .Or. "
+                    EndIf
+                    cOr += "'" + cLinha + "' $ AllTrim(" + cCampo + ")"
+                EndIf
+            Next
+            If !Empty(cOr)
+                If At(".Or.", cOr) > 0
+                    cParte := "(" + cOr + ")"
+                Else
+                    cParte := cOr
+                EndIf
+            EndIf
+        EndIf
+
+        If !Empty(cParte)
+            If !Empty(cExp)
+                cExp += " .And. "
+            EndIf
+            cExp += cParte
+        EndIf
+    Next
+
+    If Empty(cExp)
+        cExp := ".T."
+    EndIf
+
+Return cExp
+

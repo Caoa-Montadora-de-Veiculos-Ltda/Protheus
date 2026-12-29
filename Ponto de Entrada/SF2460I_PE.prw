@@ -24,7 +24,7 @@ User Function SF2460I()
 		//U_CMVFAT01()
 //	Endif
 //EndIf
-
+		
 //RestArea(aArea)
 
 Return() 	

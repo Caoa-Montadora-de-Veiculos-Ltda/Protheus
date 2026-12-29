@@ -1,0 +1,369 @@
+#include "totvs.ch"
+#include "protheus.ch"
+
+Namespace F0110910.monitor.Gesplan.GestaoCaixaRealizado
+Using Namespace F0110910.monitor.Utils
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} codigo
+Codigo da integracao Gesplan Gestao de Caixa (Realizado).
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@return character, Codigo GP_RL
+/*/
+//-------------------------------------------------------------------
+User Function codigo() as character
+Return "GP_RL"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aliasTabela
+Alias SX2 da integracao Gesplan Realizado.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@return character, Alias F7N
+/*/
+//-------------------------------------------------------------------
+User Function aliasTabela() as character
+Return "F7N"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} titulo
+Titulo da integracao para ParamBox e painel.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@return character, Titulo
+/*/
+//-------------------------------------------------------------------
+User Function titulo() as character
+Return "Protheus x Gesplan - Realizado"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} perfil
+Nome do perfil ParamBox.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@return character, Perfil F11GPRL
+/*/
+//-------------------------------------------------------------------
+User Function perfil() as character
+Return "F11GPRL"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} parametros
+ParamBox exclusivo Gesplan Realizado (F7N).
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@return array, {aPergs, aParam, bOk}
+/*/
+//-------------------------------------------------------------------
+User Function parametros() as array
+    Local aPergs := {} as array
+    Local aParam := {} as array
+    Local aPeriodo := {} as array
+
+    aPeriodo := u_periodoPadrao()
+    aParam := {.T., .T., aPeriodo[1], aPeriodo[2], CToD(""), CToD(""), 0, 0, "", "", "", "", "", "", "", ""}
+
+    aAdd(aPergs, {4, "Saida", aParam[01], "Saida", 90, "", .F.})
+    aAdd(aPergs, {4, "Entrada", aParam[02], "Entrada", 90, "", .F.})
+    aAdd(aPergs, {1, "Data Movimento de", aParam[03], u_picSx3Campo("F7N_DATA", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Movimento ate", aParam[04], u_picSx3Campo("F7N_DATA", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Disponibilidade de", aParam[05], u_picSx3Campo("F7N_DTDISP", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Disponibilidade ate", aParam[06], u_picSx3Campo("F7N_DTDISP", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Valor de", aParam[07], u_picSx3Campo("F7N_VALOR", "@E 999,999,999.99"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Valor ate", aParam[08], u_picSx3Campo("F7N_VALOR", "@E 999,999,999.99"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {11, "Empresa ", aParam[09], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Filial ", aParam[10], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Banco ", aParam[11], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Agencia ", aParam[12], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Conta ", aParam[13], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "No. Documento ", aParam[14], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Moeda ", aParam[15], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Historico ", aParam[16], ".T.", ".T.", .F.})
+
+Return {aPergs, aParam, {|| u_validarDeAte(aParam, 5, 6, "Data de Disponibilidade") .and. u_validarDeAte(aParam, 7, 8, "Valor") .and. u_validarPeriodoMax(aParam, {{3, 4, "Data de Movimento"}, {5, 6, "Data de Disponibilidade"}})}}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} consultar
+Filtro Gesplan Realizado (F7N) com SELECT dos campos browse.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@param aFiltros, array, ParamBox da tela
+@param oSay, object, Mensagem do FWMsgRun
+@param aCampos, array, Campos browse da workarea
+@return character, SELECT da consulta ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function consultar(aFiltros as array, oSay as object, aCampos as array) as character
+    Local cQuery := "" as character
+    Local dMovDe := CToD("") as date
+    Local dMovAte := CToD("") as date
+    Local dDispDe := CToD("") as date
+    Local dDispAte := CToD("") as date
+    Local nValDe := 0 as numeric
+    Local nValAte := 0 as numeric
+
+    Default oSay := Nil
+    Default aCampos := {}
+
+    dMovDe := aFiltros[3]
+    dMovAte := aFiltros[4]
+    dDispDe := aFiltros[5]
+    dDispAte := aFiltros[6]
+    nValDe := aFiltros[7]
+    nValAte := aFiltros[8]
+
+    If Empty(dMovDe) .or. Empty(dMovAte)
+        Return ""
+    EndIf
+
+    cQuery := "SELECT " + u_montarSelectBrowse("F7N", aCampos) + ", " + CRLF
+    cQuery += "       'D' AS TMP_STAT1, " + CRLF
+    cQuery += "       'N' AS TMP_STAT2, " + CRLF
+    cQuery += "       'D' AS TMP_FLUXO " + CRLF
+    cQuery += "FROM " + RetSqlName("F7N") + " F7N " + CRLF
+    cQuery += "WHERE F7N.D_E_L_E_T_ = ' ' " + CRLF
+    cQuery += " AND F7N.F7N_FILIAL = ' ' " + CRLF
+    cQuery += u_filtroGesplanFil("F7N", aFiltros[10])
+    cQuery += " AND F7N.F7N_DATA >= '" + DToS(dMovDe) + "' " + CRLF
+    cQuery += " AND F7N.F7N_DATA <= '" + DToS(dMovAte) + "' " + CRLF
+    If !Empty(dDispDe)
+        cQuery += " AND F7N.F7N_DTDISP >= '" + DToS(dDispDe) + "' " + CRLF
+    EndIf
+    If !Empty(dDispAte)
+        cQuery += " AND F7N.F7N_DTDISP <= '" + DToS(dDispAte) + "' " + CRLF
+    EndIf
+    If nValDe > 0
+        cQuery += " AND F7N.F7N_VALOR >= " + cValToChar(nValDe) + " " + CRLF
+    EndIf
+    If nValAte > 0
+        cQuery += " AND F7N.F7N_VALOR <= " + cValToChar(nValAte) + " " + CRLF
+    EndIf
+    cQuery += filtroEventoGPRL(aFiltros)
+    cQuery += u_filtroListaIn("F7N.F7N_EMPR", aFiltros[9])
+    cQuery += u_filtroListaIn("F7N.F7N_BANCO", aFiltros[11])
+    cQuery += u_filtroListaIn("F7N.F7N_AGENCI", aFiltros[12])
+    cQuery += u_filtroListaIn("F7N.F7N_CONTA", aFiltros[13])
+    cQuery += u_filtroListaIn("F7N.F7N_DOC", aFiltros[14])
+    cQuery += u_filtroListaIn("F7N.F7N_MOEDA", aFiltros[15])
+    cQuery += u_filtroLikeOr({"F7N.F7N_HISTOR"}, aFiltros[16])
+    
+    MemoWrite("\query\F0110910.monitor.Gesplan.GestaoCaixaRealizado.TXT",cQuery)
+Return cQuery
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} acao
+Despacha reprocessar/reenviar Gesplan Realizado.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@param cAcao, character, REPROC ou REENVI
+@param aMarcados, array, RecNos F7N marcados
+@return logical, .T. se executou
+/*/
+//-------------------------------------------------------------------
+User Function acao(cAcao as character, aMarcados as array) as logical
+    Local lOk := .F. as logical
+
+    Default cAcao := ""
+    Default aMarcados := {}
+
+    If cAcao == "REPROC" .or. cAcao == "REENVI"
+        lOk := executarProcGPRL(cAcao, aMarcados)
+    Else
+        lOk := u_acaoNaoImplementada()
+    EndIf
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aplicarLegendas
+Legendas Gesplan Realizado (disponibilizado / sem retorno).
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+User Function aplicarLegendas(oBrowse as object) as logical
+    u_legendaFluxoEntrada(oBrowse)
+    oBrowse:AddLegend("Alltrim( TMP_STAT1 ) == 'D'", "GREEN", "Disponibilizado na F7N", "001")
+    oBrowse:AddLegend("Alltrim( TMP_STAT2 ) == 'N'", "WHITE", "Sem retorno oficial do Gesplan", "002")
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} filtroEventoGPRL
+Filtro de tipo de evento S/E da F7N.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@param aFiltros, array, ParamBox da tela
+@return character, Clausula AND ou vazio
+/*/
+//-------------------------------------------------------------------
+Static Function filtroEventoGPRL(aFiltros as array) as character
+    Local cRet := "" as character
+
+    If aFiltros[1] .and. !aFiltros[2]
+        cRet := " AND F7N.F7N_TPEVNT = 'S' " + CRLF
+    ElseIf !aFiltros[1] .and. aFiltros[2]
+        cRet := " AND F7N.F7N_TPEVNT = 'E' " + CRLF
+    EndIf
+
+Return cRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} executarProcGPRL
+Reexecuta FIN010 no periodo dos F7N marcados.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@param cAcao, character, REPROC ou REENVI
+@param aMarcados, array, RecNos F7N
+@return logical, .T. se executou
+/*/
+//-------------------------------------------------------------------
+Static Function executarProcGPRL(cAcao as character, aMarcados as array) as logical
+    Local aResumo := {} as array
+    Local cAviso := "" as character
+
+    Default cAcao := "REPROC"
+    Default aMarcados := {}
+
+    cAviso := "A acao reexecuta a procedure de Realizado (FIN010) no periodo dos marcados. "
+    cAviso += "Nao confirma recebimento no Gesplan." + CRLF + CRLF
+    cAviso += "Confirma o processamento dos " + cValToChar(Len(aMarcados)) + " registro(s) marcado(s)?"
+
+    If !MsgYesNo(cAviso, "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    ConOut("[F0110910 " + cAcao + "] - Inicio Gesplan Realizado: " + DToC(dDataBase) + " " + Time())
+
+    FWMsgRun(Nil, {|oSay| aResumo := execProcGPRL(oSay, aMarcados)}, "Aguarde", "Processando Gesplan Realizado")
+
+    If Len(aResumo) < 4
+        aResumo := {0, 0, 0, ""}
+    EndIf
+
+    ConOut("[F0110910 " + cAcao + "] - Final Gesplan Realizado: " + DToC(dDataBase) + " " + Time() + " Ok=" + cValToChar(aResumo[1]) + " Erro=" + cValToChar(aResumo[2]))
+
+    Aviso("Gesplan Realizado", ;
+        "Procedures executadas: " + cValToChar(aResumo[1]) + CRLF + ;
+        "Com erro: " + cValToChar(aResumo[2]) + CRLF + ;
+        "Ignorados: " + cValToChar(aResumo[3]) + CRLF + CRLF + aResumo[4], {"Ok"})
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} execProcGPRL
+Monta a janela de datas e chama ExecProced FIN010.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@param oSay, object, Mensagem do FWMsgRun
+@param aMarcados, array, RecNos F7N
+@return array, {nOk, nErro, nSkip, cMsg}
+/*/
+//-------------------------------------------------------------------
+Static Function execProcGPRL(oSay as object, aMarcados as array) as array
+    Local aArea := {} as array
+    Local cLock := "" as character
+    Local cMsg := "" as character
+    Local dMov := CToD("") as date
+    Local dMin := CToD("") as date
+    Local dMax := CToD("") as date
+    Local lTem := .F. as logical
+    Local nI := 0 as numeric
+    Local nOk := 0 as numeric
+    Local nErro := 0 as numeric
+    Local nSkip := 0 as numeric
+    Local oError as object
+
+    Default oSay := Nil
+    Default aMarcados := {}
+
+    aArea := FWGetArea()
+    cLock := "FINXGES_" + cEmpAnt
+
+    For nI := 1 To Len(aMarcados)
+        DbSelectArea("F7N")
+        F7N->(DbGoTo(aMarcados[nI][1]))
+
+        If F7N->(Eof()) .or. F7N->(RecNo()) <> aMarcados[nI][1]
+            nSkip := nSkip + 1
+            cMsg += "RecNo " + cValToChar(aMarcados[nI][1]) + " nao localizado." + CRLF
+            Loop
+        EndIf
+
+        dMov := F7N->F7N_DATA
+        If Empty(dMov)
+            dMov := dDataBase
+        EndIf
+
+        lTem := .T.
+        If Empty(dMin) .or. dMov < dMin
+            dMin := dMov
+        EndIf
+        If Empty(dMax) .or. dMov > dMax
+            dMax := dMov
+        EndIf
+    Next
+
+    If !lTem
+        FWRestArea(aArea)
+        Return {0, 0, nSkip, cMsg}
+    EndIf
+
+    If !LockByName(cLock, .T., .F.)
+        FWRestArea(aArea)
+        Return {0, 1, nSkip, "Job FINXGES ja em execucao para a empresa " + cEmpAnt + "." + CRLF + cMsg}
+    EndIf
+
+    TRY
+        If oSay <> Nil
+            oSay:cCaption := "Executando FIN010 (Movimento Bancario)"
+            ProcessMessages()
+        EndIf
+        ExecProced("FIN010_33", cEmpAnt, .F., .T., DToS(dMin), DToS(dMax))
+        nOk := 1
+        cMsg += "FIN010 executada de " + DToC(dMin) + " ate " + DToC(dMax) + "." + CRLF
+    CATCH oError
+        nErro := 1
+        cMsg += "Erro na procedure: " + oError:Description + CRLF
+        ConOut("[F0110910 GPRL] - Erro: " + oError:Description)
+    ENDTRY
+
+    UnLockByName(cLock, .T., .F.)
+    FWRestArea(aArea)
+
+Return {nOk, nErro, nSkip, cMsg}

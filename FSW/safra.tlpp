@@ -1,0 +1,599 @@
+#INCLUDE "TOTVS.CH"
+#INCLUDE 'TLPP-CORE.TH'
+#INCLUDE 'TLPP-REST.TH'
+//------------------------------------------------------------------
+/*/{Protheus.doc} safrapay
+Classe para leitura e importacao do arquivo de retorno do Banco Safra (SafraPay).
+@author     Felipe Jose Limas
+@since      04/2024
+@version    1.0
+@history    04/11/2026; TOTVS; Posicoes e mascara pelo cadastro de layout (classe
+            LayoutConc, GRO06A07): as 33 posicoes fixas foram para a P16; a leitura
+            para com aviso se faltar linha obrigatoria.
+@history    29/04/2026; Wanderley M Silva; Performance: pre-calculo nTotLinhas.
+            Cache CNPJ-filial em array: CNPJ muda por linha mas CNPJs
+            repetidos evitam round-trips duplicados (AScan no array local).
+            _cFilCache passado como _cFilori para GRO06A05 eliminando nivel 3.
+            SubStr direto substitui Tratadado() nos campos de posicao fixa.
+            IncRegua1 atualizado a cada 50 linhas.
+            16/06/2026; Wanderley M Silva; BUG FIX (MIT041 Rev02):
+            FIX 1 - Blocos CBK AJ e CC: aplicado SubStr(,2,14) no CNPJ do
+            campo _pCBIdLoja/_pCCIdLoja (15 chars com prefixo) para extrair
+            apenas os 14 chars do CNPJ e bater corretamente com M0_CGC na
+            SYS_COMPANY. Sem isso P14_FILORI gravava vazio e o browse Centro
+            nao exibia registros de chargeback.
+            FIX 2 - Blocos CBK AJ e CC: P14_EMISSA agora recebe DTOS(dDataBase)
+            (data da importacao) em vez de _dTrans (data da transacao original).
+            _dTrans continua indo corretamente para P14_DTLANC (param 19).
+            Sem isso os CBKs apareciam em datas espalhadas no browse de dias.
+@type       Class
+/*/
+//------------------------------------------------------------------
+Class safrapay
+
+	Public Data nDtdLinhas As integer
+
+	Public Method new()
+	Public Method GetTotalLinhas()
+	Public Method LerArquivo()
+
+EndClass
+
+Method New() Class safrapay
+
+Return()
+
+Method GetTotalLinhas(cFOpen) Class Safrapay
+
+	Return()
+
+Method LerArquivo(_cLayout,cFOpen,oSelf) Class Safrapay
+
+	Local lRet        := .T.
+	Local oCSVFile    := Nil
+	Local nI          := 0
+	Local aLinhas     := {}
+	Local cTmpLinha	  := ""
+	Local nLinha	  := 0
+	Local _lProcessa  := .T.
+	Local cSepara     := ""
+	Local _nBruto     := ""
+	Local _nParc      := 0
+	Local _nTaxa1     := ""
+	Local _nTaxa2     := ""
+	Local _nValor     := ""
+	Local _nPosEmis   := 0
+	Local _nPosID     := 0
+	Local _nPosBRU    := 0
+	Local _nposTAX1   := 0
+	Local _nposTAX2   := 0
+	Local _nPosLIQ    := 0
+	Local _nPosPARC   := 0
+	Local _cLinGru    := ""
+	Local _cTituloID  := ""
+	Local cIdPortal   := ""
+	Local lCabec      := Alltrim(P16->P16_CABEC) == "S"
+	Local lTrail      := Alltrim(P16->P16_TRAILE) == "S"
+	Local cTipArq  	  := Alltrim(P16->P16_TIPOAR)
+	Local cDataArq    := P16->P16_FORDAT
+	Local cTransa     := Alltrim(P16->P16_TRANSA)
+	Local cGrureg	  := Alltrim(P16->P16_GRUREG) //Grupo de Registros Configurado no Layout
+	Local cCodLay	  := Alltrim(P16->P16_CODIGO)
+	Local _cDtLanc    := ""
+	Local _cPosLanc   := ""
+	Local _cTpLanc    := ""
+	Local _cNumCar    := ""
+	Local _OperPag    := ""
+	Local _TxAntec    := 0
+	Local _VlAntec    := 0
+	// Vaariaveiis Antecipação
+	Local _cGrurRegAD  := "AJ"
+	Local _lProcesAD   := .T.
+	Local _cIDLOJA     := ''
+	Local _cDTRANS     := ''
+	Local _cBANDEI     := ''
+	Local _cNUMOPER    := ''
+	Local _cVLTOT      := ''
+	Local _cVLAJUS     := ''
+	Local _nVLTOT      := 0
+	Local _nVLAJUS     := 0
+	Local nTotLinhas   := 0
+	Local _aCnpjCache  := {}
+	Local _cFilCache   := ""
+	Local _cQryCnpj    := ""
+	Local _nPosCach    := 0
+	Local _cCBTipo     := ""
+	Local _cADTipo     := ""
+	Local _cFilCB      := ""
+
+
+	// Variaveis Chargeback 
+	Local _cGrurRegCB  := "AJ"
+	Local _lProcesCB   := .T.
+	// Variaveis Chargeback Grupo CC
+	Local _cGrurRegCC  := "CC"
+	Local _lProcesCBCC := .T.
+	Local _cId         := ''
+	Local _cParc       := ''
+	Local _dTrans      := ''
+	Local _nVlrBruto   := 0
+	Local _nVlrLiq     := 0
+	Local _nVlrTaxa    := 0
+	Local oLay         := Nil
+	Local aFalta       := {}
+
+	//Pega a linha e transforma em um array
+	If P16->P16_DELIMI == "1"
+		cSepara := ";"
+	ElseIf P16->P16_DELIMI == "2"
+		cSepara := "|"
+	ElseIf P16->P16_DELIMI == "3"
+		cSepara := ","
+	EndIf
+
+	//Meio de Pagamento
+	If cTransa == "1"
+		_cMeio := "CARTAO"
+	ElseIf cTransa == "2"
+		_cMeio := "PIX"
+	Endif
+
+	//04/11/2026: todas as posições vêm do cadastro de layout (P16), com a máscara de cada campo
+	oLay := LayoutConc():New(_cLayout)
+
+	If cTipArq == "1"
+
+		_nPosEmis := oLay:Col("DATA")
+		_nPosID   := oLay:Col("NSU")
+		_nPosBRU  := oLay:Col("BRUTO")
+		_nposTAX1 := oLay:Col("TX1")
+		_nposTAX2 := oLay:Col("TX2")
+		_nPosLIQ  := oLay:Col("VALOR")
+		_nPosCaptu:= oLay:Col("TPCAPTUR")
+		_nPosPARC := oLay:Col("NUMPARCELA")
+
+	ElseIf cTipArq == "2"
+
+		//Linhas sem as quais a leitura não tem de onde tirar o dado (TX1, TX2 e TPCAPTUR são opcionais)
+		aFalta := oLay:Faltam({"POSGRUPO","DATA","NSU","BRUTO","VALOR","NUMPARCELA","VBRPAR","DESPAR",;
+			"VLIPAR","DTLANC","CARTAO","TPLANC","CNPJ","OPERPAG","TXANTEC","PADIDLOJA",;
+			"PADDATA","PADBANDEI","PADNUMOP","PADVALOR","PADBTAXA","CBTIPO","PCBIDLOJA","PCBID",;
+			"PCBDATA","PCBPARC","PCBBRUTO","PCBLIQ","PCBBANDEI","PCCIDLOJA","PCCID","PCCDATA",;
+			"PCCPARC","PCCBRUTO","PCCLIQ","PCCTAXA","PCCBANDEI"}, .F.)
+
+		If Len(aFalta) > 0
+			cMsg := "O layout "+Alltrim(_cLayout)+" não tem posição para: "+ArrTokStr(aFalta, ", ")+"."+CRLF+;
+			        "Cadastre essas linhas no Layout Conciliação (opção Completar posições) e repita a leitura."+CRLF
+			FWAlertError(cMsg, "Atenção")
+			cTextoErro += cMsg
+			__Processa := .F.
+			Return(.F.)
+		EndIf
+
+		//Códigos que identificam o registro: continuam fixos (só as posições foram para o cadastro)
+		_cGrurRegCB := "AJ"
+		_lProcesCB  := .T.
+
+	Endif
+
+	oCSVFile := FWFileReader():New(cFOpen)
+
+	If oCSVFile:Open()
+
+		If oCSVFile:hasLine()
+
+			//Transforma todas as linhas do arquivo em um array
+			aLinhas := oCSVFile:getAllLines()
+
+			// Performance: pre-calcula total uma unica vez
+			nTotLinhas   := Len(aLinhas)
+			::nDtdLinhas := nTotLinhas
+
+			__nNomArq   := cFOpen
+			__nTotalReg := nTotLinhas
+
+			//Sempre necessita da exclusão da SZR, antes de reprocessar
+			cQuery := " DELETE FROM "+RetSqlName("P14")+" WHERE P14_FILIAL = '"+xFilial("P14")+"' AND P14_NOMEAR = '"+__cDir+__nNomArq+"' AND P14_STATUS <> 'B' "
+			If TCSqlExec(cQuery) < 0
+				cTextoErro += "O comando SQL gerou erro: "+TCSqlError()
+			Endif
+
+
+			For nI := 1 To Len(aLinhas)
+
+				_lProcessa  := .T.
+				_lProcesAD  := .T.
+				_lProcesCB  := .T.
+				_lProcesCBCC := .T.
+				cTmpLinha  := aLinhas[nI]
+
+				If !Empty(cTmpLinha)
+
+					nLinha++
+
+					If lCabec .And. nLinha == 1
+						//Linha 1 -  Registro A0 – Header de arquivo
+						_lProcessa := .F.
+					EndIf
+
+					If lTrail .And. nLinha == 2
+						//Linha 2 -  Trailer de Lote de Transações
+						_lProcessa := .F.
+					EndIf
+
+					_cLinGru := oLay:Ler("POSGRUPO", cTmpLinha)
+
+					// Performance: pula linhas que nao sao CV, AJ nem CC evitando processamento desnecessario
+					If _cLinGru <> cGrureg .And. _cLinGru <> _cGrurRegCB .And. _cLinGru <> _cGrurRegCC
+						Loop
+					EndIf
+
+					If (_cLinGru <> cGrureg) 
+						//Linha 2 -  Trailer de Lote de Transações
+						_lProcessa := .F.
+					EndIf
+
+					IF (_cLinGru <> _cGrurRegAD) // AJ Antecipalçao 
+						_lProcesAD := .F.
+					EndIf
+					
+					IF (_cLinGru <> _cGrurRegCB) // AJ Chargeback
+					    _lProcesCB := .F.
+					EndIf
+
+					IF (_cLinGru <> _cGrurRegCC) // CC Chargeback
+					    _lProcesCBCC := .F.
+					EndIf
+
+					If _lProcessa  //Leituea CV
+
+						_nTotReg++
+						_cTituloID := oLay:Ler("NSU", cTmpLinha)
+						_dBaixa    := oLay:Ler("DATA", cTmpLinha) //Valida o formato da data que esta configurado no layout.
+						_cDtLanc  := oLay:Ler("DTLANC", cTmpLinha)
+						_cNumCar  := oLay:Ler("CARTAO", cTmpLinha)
+						_cPosLanc := oLay:Ler("TPLANC", cTmpLinha)
+						// Performance: SubStr direto + cache CNPJ-filial
+						_cCnpj := oLay:Ler("CNPJ", cTmpLinha)
+						_cCnpj := SubStr(_cCnpj, 2, 14)
+						// CNPJ muda por linha, repeticoes evitam queries duplicadas ao banco
+						_nPosCach := AScan(_aCnpjCache, {|x| x[1] == _cCnpj})
+						If _nPosCach > 0
+							_cFilCache := _aCnpjCache[_nPosCach][2] // CNPJ ja no cache
+						Else
+							// P43 e a tabela autoritativa (orientacao Alan) - alinhado aos blocos CBK/CC
+							_cQryCnpj  := "SELECT NVL(P43_FILSIT,'') FILSIT FROM " + RetSqlName("P43") + " WHERE P43_CNPJ = '" + _cCnpj + "' AND D_E_L_E_T_ = ' '"
+							_cFilCache := MPSysExecScalar(_cQryCnpj, "FILSIT")
+							If Empty(AllTrim(_cFilCache)) // fallback SM0
+								_cQryCnpj  := "SELECT NVL(M0_CODFIL,'') CODFIL FROM SYS_COMPANY WHERE M0_CGC = '" + _cCnpj + "'"
+								_cFilCache := MPSysExecScalar(_cQryCnpj, "CODFIL")
+							EndIf
+							AAdd(_aCnpjCache, {_cCnpj, _cFilCache}) // Adiciona ao cache
+						EndIf
+
+						If _cPosLanc == "0" //Previsão
+							_cTpLanc := "1"
+						ElseIf _cPosLanc == "1" //Liquidação Normal
+							_cTpLanc := "2"
+						ElseIf _cPosLanc $ "2/5" //Liquidação Antecipada
+							_cTpLanc := "3"
+							_OperPag := oLay:Ler("OPERPAG", cTmpLinha)
+							_TxAntec := oLay:Ler("TXANTEC", cTmpLinha)
+							_TxAntec := val(subStr(_TxAntec,1,len(_TxAntec)-2)+"."+subStr(_TxAntec,len(_TxAntec)-1,2))
+						Endif
+
+						If cDataArq == "1"
+
+							If !Empty(_dBaixa) .OR. !Empty(_cDtLanc)
+								If Len(Alltrim(_dBaixa)) <> 10 .OR. Len(Alltrim(_cDtLanc)) <> 10
+									cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+									FWAlertError(cMsg, "Atenção")
+									cTextoErro += cMsg
+									__Processa := .F.
+									Return(.F.)
+								EndIf
+							EndIf
+
+						ElseIf cDataArq == "2"
+
+							If !Empty(_dBaixa) .OR. !Empty(_cDtLanc)
+								If Len(Alltrim(_dBaixa)) <> 29 .OR. Len(Alltrim(_cDtLanc)) <> 29
+									cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+									FWAlertError(cMsg, "Atenção")
+									cTextoErro += cMsg
+									__Processa := .F.
+									Return(.F.)
+								EndIf
+							EndIf
+
+						ElseIf cDataArq == "3"
+
+							If !Empty(_dBaixa) .OR. !Empty(_cDtLanc)
+								If Len(Alltrim(_dBaixa)) <> 08 .OR. Len(Alltrim(_cDtLanc)) <> 08
+									cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+									FWAlertError(cMsg, "Atenção")
+									cTextoErro += cMsg
+									__Processa := .F.
+									Return(.F.)
+								EndIf
+							EndIf
+
+						Endif
+
+						If !Empty(_cTituloID) .And. !Empty(_dBaixa) .and. !Empty(_cDtLanc)
+
+							_nParc := oLay:Ler("NUMPARCELA", cTmpLinha)
+							cTpCap := oLay:Ler("TPCAPTUR", cTmpLinha)
+
+							If Alltrim(_nParc) == "00"
+								_nBruto := oLay:Ler("BRUTO", cTmpLinha)
+								_nBruto := val(subStr(_nBruto,1,len(_nBruto)-2)+"."+subStr(_nBruto,len(_nBruto)-1,2))
+
+								_nValor := oLay:Ler("VALOR", cTmpLinha)
+								_nValor := val(subStr(_nValor,1,len(_nValor)-2)+"."+subStr(_nValor,len(_nValor)-1,2))
+
+								_nTaxa1 := oLay:Ler("TX1", cTmpLinha)
+								_nTaxa1 := val(subStr(_nTaxa1,1,len(_nTaxa1)-2)+"."+subStr(_nTaxa1,len(_nTaxa1)-1,2))
+
+								_nTaxa2 := oLay:Ler("TX2", cTmpLinha)
+								_nTaxa2 := val(subStr(_nTaxa2,1,len(_nTaxa2)-2)+"."+subStr(_nTaxa2,len(_nTaxa2)-1,2))
+							Else
+								_nBruto := oLay:Ler("VBRPAR", cTmpLinha)
+								_nBruto := val(subStr(_nBruto,1,len(_nBruto)-2)+"."+subStr(_nBruto,len(_nBruto)-1,2))
+
+								_nValor := oLay:Ler("VLIPAR", cTmpLinha)
+								_nValor := val(subStr(_nValor,1,len(_nValor)-2)+"."+subStr(_nValor,len(_nValor)-1,2))
+
+								_nTaxa1 := oLay:Ler("DESPAR", cTmpLinha)
+								_nTaxa1 := val(subStr(_nTaxa1,1,len(_nTaxa1)-2)+"."+subStr(_nTaxa1,len(_nTaxa1)-1,2))
+
+								_nTaxa2 := oLay:Ler("TX2", cTmpLinha)
+								_nTaxa2 := val(subStr(_nTaxa2,1,len(_nTaxa2)-2)+"."+subStr(_nTaxa2,len(_nTaxa2)-1,2))
+							Endif
+
+							If _nValor > 0 .And. _nBruto > 0
+
+								//Liquidação Antecipada. Quando for antecipação será atualizado a taxa2
+								If _cTpLanc == "3"
+									_VlAntec := Round(_nValor * (_TxAntec/100),2) //Através da taxa de antecipação, calcula o valor com base no valor líquido.
+									_nTaxa2  := _VlAntec //O valor da taxa de antecipação será gravado na taxa2.
+									_nValor  := (_nBruto - _nTaxa1 - _nTaxa2) //Desconta as taxas do valor bruto para chegar no valor líquido.
+								Endif
+
+								_nTotArq += _nValor
+
+								// Performance: _cFilCache (pre-resolvido) evita nivel 3 em GRO06A05
+								U_GRO06A05(_cTituloID,cIdPortal,_dBaixa  ,_nBruto,_nTaxa1,_nTaxa2,_nValor  ,IIf(Empty(AllTrim(_cFilCache)),"E","N"),+UPPER(cMeio),_nParc    ,cFOpen   ,cCodLay  ,FWTimeStamp(3),"A"     ,cTpCap ,_cNumCar,_cMeio,_cTpLanc ,_cDtLanc,_cFilCache,Nil   ,_OperPag,_TxAntec)
+                                        //(_cId      ,_cIDPORTl,_dEmissao,_nBruto,_nTaxa1,_nTaxa2,_nLiquido,_cStatus,_cMeio       ,_cParcPago,_cNomeArq,_cNomeApi,_cDatehora    ,_cTransa,_cTpCap,_cNumCar,_cRede,_cSeqproc,_dDTlanc,_cFilori,_cCnpj,_OperPag,_TxAntec)
+							Else
+								//Valor R$ Bruto ou Liquido em branco.
+								_nTotDes++
+							EndIf
+						Else
+							_nTotDes++
+						EndIf
+
+					EndIf
+
+										
+					If _lProcesAD // leitura Adiantamento
+											// Discrimina: apenas ADBK antecipacao, CBAB e outros ignorados
+						_cADTipo := oLay:Ler("CBTIPO", cTmpLinha)
+						If Left(AllTrim(_cADTipo), 2) == "AD"
+							_nTotReg++
+							_cIDLOJA  := oLay:Ler("PADIDLOJA", cTmpLinha)
+							_cDTRANS  := oLay:Ler("PADDATA", cTmpLinha)
+							_cBANDEI  := oLay:Ler("PADBANDEI", cTmpLinha)
+							_cNUMOPER := oLay:Ler("PADNUMOP", cTmpLinha)
+							_cVLTOT   := oLay:Ler("PADVALOR", cTmpLinha)
+							_nVLTOT   := val(_cVLTOT)/100
+							_cVLAJUS  := oLay:Ler("PADBTAXA", cTmpLinha)
+							_nVLAJUS  := val(_cVLAJUS)/100
+
+							If cDataArq == "1"
+								If !Empty(_cDTRANS) 
+									If Len(Alltrim(_cDTRANS)) <> 10 
+										cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+										FWAlertError(cMsg, "Atenção")
+										cTextoErro += cMsg
+										__Processa := .F.
+										Return(.F.)
+									EndIf
+								EndIf
+							ElseIf cDataArq == "2"
+								If !Empty(_cDTRANS) 
+									If Len(Alltrim(_cDTRANS)) <> 29 
+										cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+										FWAlertError(cMsg, "Atenção")
+										cTextoErro += cMsg
+										__Processa := .F.
+										Return(.F.)
+									EndIf
+								EndIf
+							ElseIf cDataArq == "3"
+								If !Empty(_cDTRANS) 
+									If Len(Alltrim(_cDTRANS)) <> 08 
+										cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+										FWAlertError(cMsg, "Atenção")
+										cTextoErro += cMsg
+										__Processa := .F.
+										Return(.F.)
+									EndIf
+								EndIf
+							Endif
+							
+							IF !Empty(_cNUMOPER) .And. !Empty(_cDTRANS) 
+								If _nVLTOT > 0 
+									//_nTotArq += _nValor
+									U_GRAVAP15(_cIDLOJA, _cDTRANS, _cBANDEI, _cNUMOPER, _nVLTOT, _nVLAJUS)
+								EndIf
+							Else
+								//_nTotDes++
+							EndIf
+						EndIf // ADBK
+					Else
+						//_nTotDes++
+					EndIf
+
+					IF _lProcesCB
+
+					    // Discrimina: apenas CBAB chargeback, ADBK e outros ignorados
+					    _cCBTipo := oLay:Ler("CBTIPO", cTmpLinha)
+
+					    If Left(AllTrim(_cCBTipo), 2) == "CB"
+
+					        _nTotReg++
+
+					        // Loja/CNPJ (pos 03-17) -> resolve filial P14_FILORI via SYS_COMPANY
+					        _cCnpj    := SubStr(AllTrim(oLay:Ler("PCBIDLOJA", cTmpLinha)), 2, 14)
+					        _nPosCach := AScan(_aCnpjCache, {|x| x[1] == _cCnpj})
+					        If _nPosCach > 0
+					            _cFilCB := _aCnpjCache[_nPosCach][2]
+					        Else
+					            _cQryCnpj := "SELECT NVL(P43_FILSIT,'') FILSIT FROM " + RetSqlName("P43") + " WHERE P43_CNPJ = '" + _cCnpj + "' AND D_E_L_E_T_ = ' '"
+					            _cFilCB   := MPSysExecScalar(_cQryCnpj, "FILSIT")
+					            AAdd(_aCnpjCache, {_cCnpj, _cFilCB})
+					        EndIf
+
+					        _cId      := oLay:Ler("PCBID", cTmpLinha)
+					        _cParc    := oLay:Ler("PCBPARC", cTmpLinha)
+							_dTrans   := oLay:Ler("PCBDATA", cTmpLinha) // P14_DTLANC e P14_EMISSA
+					    	_cBandei  := oLay:Ler("PCBBANDEI", cTmpLinha) // P14_REDE
+							_nVlrBruto:= oLay:Ler("PCBBRUTO", cTmpLinha)
+					        _nVlrBruto:= Val(SubStr(_nVlrBruto, 1, Len(_nVlrBruto)-2) + "." + SubStr(_nVlrBruto, Len(_nVlrBruto)-1, 2))
+
+					        _nVlrLiq  := oLay:Ler("PCBLIQ", cTmpLinha)
+					        _nVlrLiq  := Val(SubStr(_nVlrLiq, 1, Len(_nVlrLiq)-2) + "." + SubStr(_nVlrLiq, Len(_nVlrLiq)-1, 2))
+
+							If cDataArq == "1"
+
+								If !Empty(_dTrans) 
+									If Len(Alltrim(_dTrans)) <> 10 
+										cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+										FWAlertError(cMsg, "Atenção")
+										cTextoErro += cMsg
+										__Processa := .F.
+										Return(.F.)
+									EndIf
+								EndIf
+
+							ElseIf cDataArq == "2"
+
+								If !Empty(_dTrans) 
+									If Len(Alltrim(_dTrans)) <> 29 
+										cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+										FWAlertError(cMsg, "Atenção")
+										cTextoErro += cMsg
+										__Processa := .F.
+										Return(.F.)
+									EndIf
+								EndIf
+
+							ElseIf cDataArq == "3"
+
+								If !Empty(_dTrans) 
+									If Len(Alltrim(_dTrans)) <> 08 
+										cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+										FWAlertError(cMsg, "Atenção")
+										cTextoErro += cMsg
+										__Processa := .F.
+										Return(.F.)
+									EndIf
+								EndIf
+
+							Endif
+
+					        If _nVlrBruto > 0 .And. !Empty(_dTrans)
+					            // GRO06A05 SEQPRO="5" (Chargeback) com _cFilCB como P14_FILORI
+					            U_GRO06A05(_cId, "", DTOS(dDataBase), _nVlrBruto, 0, 0, _nVlrLiq, IIf(Empty(AllTrim(_cFilCB)), "E", "N"), UPPER(cMeio), _cParc, cFOpen, cCodLay, FWTimeStamp(3), "A", "", "", _cBandei, "5", _dTrans, _cFilCB)
+					        EndIf
+
+					    EndIf // CBAB
+
+					EndIf
+
+					// Bloco Chargeback Grupo CC (MIT041 - Fase 1)
+					IF _lProcesCBCC
+
+						_nTotReg++
+
+						// Loja/CNPJ (pos 03-17) -> resolve filial P14_FILORI via SYS_COMPANY
+						_cCnpj    := SubStr(AllTrim(oLay:Ler("PCCIDLOJA", cTmpLinha)), 2, 14)
+						_nPosCach := AScan(_aCnpjCache, {|x| x[1] == _cCnpj})
+						If _nPosCach > 0
+							_cFilCB := _aCnpjCache[_nPosCach][2]
+						Else
+							_cQryCnpj := "SELECT NVL(P43_FILSIT,'') FILSIT FROM " + RetSqlName("P43") + " WHERE P43_CNPJ = '" + _cCnpj + "' AND D_E_L_E_T_ = ' '"
+							_cFilCB   := MPSysExecScalar(_cQryCnpj, "FILSIT")
+							AAdd(_aCnpjCache, {_cCnpj, _cFilCB})
+						EndIf
+
+						_cId       := oLay:Ler("PCCID", cTmpLinha)
+						_cParc     := oLay:Ler("PCCPARC", cTmpLinha)
+						_dTrans    := oLay:Ler("PCCDATA", cTmpLinha)
+						_cBandei   := oLay:Ler("PCCBANDEI", cTmpLinha)
+
+						_nVlrBruto := oLay:Ler("PCCBRUTO", cTmpLinha)
+						_nVlrBruto := Val(SubStr(_nVlrBruto, 1, Len(_nVlrBruto)-2) + "." + SubStr(_nVlrBruto, Len(_nVlrBruto)-1, 2))
+
+						_nVlrLiq   := oLay:Ler("PCCLIQ", cTmpLinha)
+						_nVlrLiq   := Val(SubStr(_nVlrLiq, 1, Len(_nVlrLiq)-2) + "." + SubStr(_nVlrLiq, Len(_nVlrLiq)-1, 2))
+
+						If _nVlrBruto > 0 .And. !Empty(_dTrans)
+							// GRO06A05 SEQPRO="5" (Chargeback CC) com _cFilCB como P14_FILORI
+							U_GRO06A05(_cId, "", DTOS(dDataBase), _nVlrBruto, _nVlrTaxa, 0, _nVlrLiq, IIf(Empty(AllTrim(_cFilCB)), "E", "N"), UPPER(cMeio), _cParc, cFOpen, cCodLay, FWTimeStamp(3), "A", "", "", _cBandei, "5", _dTrans, _cFilCB)
+
+						EndIf
+
+					EndIf // CC Chargeback
+
+				EndIf
+
+				// Performance: atualiza regua a cada 50 linhas
+				If nLinha % 50 == 0 .Or. nLinha == nTotLinhas
+					oSelf:IncRegua1('Lendo arquivo -> ' + AllTrim(Str(nLinha)) + ' de ' + AllTrim(Str(nTotLinhas)) + ' Registros. | ' + AllTrim(Str(Int((nLinha * 100) / nTotLinhas))) + '%')
+				EndIf
+
+			Next
+
+			oSelf:IncRegua1('Lendo arquivo -> ' + AllTrim(Str(nLinha)) + ' de ' + AllTrim(Str(nTotLinhas)) + ' Registros. | 100%')
+
+		EndIf
+
+		oCSVFile:Close()
+
+		If _nTotArq == 0
+			cMsg := "Não há movimentos para Baixar"+CRLF
+			FWAlertError(cMsg, "Atenção")
+			cTextoErro += cMsg
+			lRet       := .F.
+			__Processa := lRet
+		Endif
+	Else
+		cMsg := "O arquivo informado não foi encontrado ou nao pode ser aberto. Impossível continuar!"+CRLF+;
+		        " Verifique se o diretório e o nome do arquivo estão corretos, se o arquivo esta presente no"+CRLF+;
+				" diretório informado e se o arquivo pode ser aberto."+CRLF
+		FWAlertError(cMsg, "Atenção")
+		cTextoErro += cMsg
+		lRet       := .F.
+		__Processa := lRet
+	EndIf
+
+ Return(lRet)
+
+/*
+Função para Retornar o valor do campo na linha do arquivo.
+*/
+Static Function Tratadado(cTmpLinha,_nPosID,cTipArq)
+
+	Local _cDado := ""
+	Local _aLinha:= {}
+
+	If cTipArq	== "2" .And. !Empty(_nPosID)
+		_aLinha := Separa(_nPosID, "-")
+		If Len(_aLinha) >= 2
+			_cDado:= SubStr(cTmpLinha,Val(_aLinha[1]),Val(_aLinha[2]))
+		EndIf
+	Endif
+
+Return _cDado

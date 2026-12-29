@@ -1,0 +1,341 @@
+#Include "Protheus.ch"
+
+/*
+ * Ajuste Patini - 22/01/2026 - Chamado 517:
+ * - Geração de ZI0_ID único por arquivo processado
+ * - Movimentação de arquivos para pastas processados/[ID] ou erro/[ID]
+ */
+
+//Função que chama a rotina de importação do arquivo de retorno do CNAB FINA200 de forma automatizada
+User Function xFina200(aParam)
+	Local cNewEmp     :=""
+	Local cNewFil     :=""
+	Local cFolder     := ""
+	Local aDirImpor   := {}
+	Local aRes        := {}
+	Local nX          := 0
+	Local nPosMV04    := 0
+	Local nPosArotina := 3
+	Local lLogado     := (Select("SX2") > 0)
+	Local nFiles      := 0
+	Local nSecIni     := Seconds()
+	Local cFolderD    := ""
+	Local cFolderE    := ""
+	Local cPastaID    := ""
+	Local lErro       := .F.
+
+	Local cQuery      := ""
+	Local cAlias   
+	Local nTotal      := 0   
+	Local nQtdL       := 0
+	Local cCarteira   := ""
+	Local cDescCart   := ""
+	Local cPrefix     := ""
+	Local cNum        := ""
+	Local cParcel     := ""
+	Local cTpTit      := ""
+
+	Local cNArq		  := "" // nome do ultimo arquivo processado
+
+	Default aParam      := {"01","2010022001"} 
+
+	Private aMsgSch := {}
+	Private aFa205R := {}
+
+	IF !lLogado
+		IF Len(aParam) > 0
+			cNewEmp     := aParam[1]
+			cNewFil     := aParam[2]
+		ENDIF
+
+		//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+		RpcSetEnv(cNewEmp,cNewFil,,,"FAT")
+	ENDIF
+
+	DbSelectArea("ZI0")
+
+	cFolder  := AllTrim(SuperGetMv("ES_CNABFLD",.F.,"/edi_caoa/")) + ALLTrim(xFilial("SE1")) + "/AR/" + AllTrim(Posicione("SA6", 1, xFilial("SA6") + SuperGetMv("ES_BANCO",.F.,"237"), "A6_NREDUZ" ) )+ "/retorno/recebidos/" 
+
+	cFolderD := AllTrim(SuperGetMv("ES_CNABFLD",.F.,"/edi_caoa/")) + ALLTrim(xFilial("SE1")) + "/AR/" + AllTrim(Posicione("SA6", 1, xFilial("SA6") + SuperGetMv("ES_BANCO",.F.,"237"), "A6_NREDUZ" ) )+ "/retorno/processados/"
+	
+	cFolderE := AllTrim(SuperGetMv("ES_CNABFLD",.F.,"/edi_caoa/")) + ALLTrim(xFilial("SE1")) + "/AR/" + AllTrim(Posicione("SA6", 1, xFilial("SA6") + SuperGetMv("ES_BANCO",.F.,"237"), "A6_NREDUZ" ) )+ "/retorno/erro/"
+
+	aDirImpor := DIRECTORY(cFolder + "*.*" )
+
+	AADD(aRes, {"mv_par05",SuperGetMv("ES_CNABARQ",.F.,"BRAD.RET")}) // 05	Arquivo de Config ?	
+	AADD(aRes, {"mv_par06",PADR(SuperGetMv("ES_BANCO",.F.,"237"),TAMSX3("EE_CODIGO")[1])})   // 06	Codigo do Banco ?
+	AADD(aRes, {"mv_par07",PADR(SuperGetMv("ES_AGENCIA",.F.,"2372"),TAMSX3("EE_AGENCIA")[1])}) // 07	Codigo da Agencia ?
+	AADD(aRes, {"mv_par08",PADR(SuperGetMv("ES_CONTA",.F.,"103476"),TAMSX3("EE_CONTA")[1])})   // 08	Codigo da Conta ?
+	AADD(aRes, {"mv_par09",PADR(SuperGetMv("ES_SUBCTA",.F.,"001"),TAMSX3("EE_SUBCTA")[1])})  // 09	Codigo da Sub-Conta ?
+
+	For nX := 1 to Len(aDirImpor)
+		IF Right(Alltrim(aDirImpor[nX][1]),3) $ 'TXT;RET'
+			nFiles++
+			
+			// Ajuste Patini - 22/01/2026 - Chamado 517: Cria um ZI0_ID único para cada arquivo
+			RecLock("ZI0",.T.)
+				ZI0->ZI0_FILIAL := xFilial("ZI0")
+				ZI0->ZI0_ID     := GETSXENUM("ZI0",'ZI0_ID')
+				ZI0->ZI0_DATA   := Date()
+				ZI0->ZI0_HORA   := Time()
+				ZI0->ZI0_QTDARQ := 1
+			MsUnlock()
+			
+			ConfirmSX8()
+			nPosMV04 := aScan(aRes,{|x| x[1] = "mv_par04"})
+			IF nPosMV04 > 0
+				aRes[nPosMV04][2] := cFolder + Alltrim(aDirImpor[nX][1])
+			ELSE
+				AADD(aRes, {"mv_par04",cFolder + Alltrim(aDirImpor[nX][1])})
+			ENDIF
+
+			FI0->(DBGoBottom())
+			FI0->(DbSkip())
+
+			aMsgSch := {}
+			aFa205R := {}
+			FinA200(nPosArotina, aRes)
+
+			nHdlBco := FOPEN(aRes[6,2], 0+64)
+			nLidos 	:= 1
+			nTamDet	:= 402
+
+			FSEEK(nHdlBco, 0, 0)
+			nTamArq := FSEEK(nHdlBco, 0, 2)
+			FSEEK(nHdlBco, 0, 0)
+
+			While nLidos <= nTamArq
+				
+				nLidos++
+				xBuffer := Space(400)
+
+				FREAD(nHdlBco, @xBuffer, nTamDet)
+
+		If Left(xBuffer,1)=="1"
+
+			cNumTit  	:= Substr(xBuffer, Int(Val(Substr("117126    ", 1, 3))), 10)
+			cData    	:= Substr(xBuffer,Int(Val(Substr("111116   ",1,3))),10)
+			cData    	:= ChangDate(cData,SEE->EE_TIPODAT)
+			dBaixa   	:= Ctod(Substr(cData,1,2)+"/"+Substr(cData,3,2)+"/"+Substr(cData,5,2),"ddmmyy")
+			cTipo    	:= Substr(xBuffer,Int(Val(Substr("048049    ", 1,3))),2 )
+			cTipo    	:= Iif(Empty(cTipo),"NF ",cTipo)
+			cNsNum		:= Substr(xBuffer,Int(Val(Substr("071082    ",1,3))),12)
+			nDespes		:= Round(Val(Substr(xBuffer,Int(Val(Substr("          ",1,3))),1))/100,2)
+			nDescont	:= Round(Val(Substr(xBuffer,Int(Val(Substr("241253    ",1,3))),13))/100,2)
+			nAbatim		:= Round(Val(Substr(xBuffer,Int(Val(Substr("228240    ",1,3))),13))/100,2)
+			nValRec 	:= Round(Val(Substr(xBuffer,Int(Val(Substr("254266    ",1,3))),13))/100,2)
+			nJuros  	:= Round(Val(Substr(xBuffer,Int(Val(Substr("267279    ",1,3))),13))/100,2)
+			nMulta  	:= Round(Val(Substr(xBuffer,Int(Val(Substr("          ",1,3))),1))/100,2)
+			nOutrDesp  	:= Round(Val(Substr(xBuffer,Int(Val(Substr("215227    ",1,3))),13))/100,2)
+			nValCc 		:= Round(Val(Substr(xBuffer,Int(Val(Substr("280292    ",1,3))),13))/100,2)
+			cData  		:= Substr(xBuffer,Int(Val(Substr("296301    ",1,3))),6)
+			cData    	:= ChangDate(cData,SEE->EE_TIPODAT)
+			dDataCred	:= Ctod(Substr(cData,1,2)+"/"+Substr(cData,3,2)+"/"+Substr(cData,5,2),"ddmmyy")
+			__lTemDtCrd	:= dDataCred <> nil .and. !Empty(dDataCred)
+			dDataUser	:= dDataCred
+			cOcorr  	:= Substr(xBuffer,Int(Val(Substr("109110    ",1,3))),2) + " "
+			cMotBan		:= Substr(xBuffer,Int(Val(Substr("319328    ",1,3))),10)
+			cDtVc 		:= Substr(xBuffer,Int(Val(Substr("001001    ",1,3))),1)
+			cDtVc 		:= ChangDate(cDtVc,SEE->EE_TIPODAT)
+			dDtVc 		:=Ctod(Substr(cDtVc,1,2)+"/"+Substr(cDtVc,3,2)+"/"+Substr(cDtVc,5,2),"ddmmyy")
+			xBuffer		:= xBuffer
+
+		// Ajuste Patini - 22/01/2026 - Chamado 517: Extrai campos para relacionamento com SE1
+		cPrefix := ""
+		cNum := AllTrim(cNumTit)
+		cParcel := ""
+		cTpTit := cTipo
+		
+		// Ajuste Patini - 22/01/2026 - Chamado 517: Verifica se já existe antes de criar
+		cAlias := GetNextAlias()
+		cQuery := " Select COUNT(*) as QTD "
+		cQuery += " From "+ RetSqlName("ZI1") +" ZI1 "
+		cQuery += " Where ZI1.D_E_L_E_T_ = ' ' "
+		cQuery += " And ZI1_FILIAL = '"+ xFilial("ZI1") +"' "
+		cQuery += " And ZI1_IDARQ = '"+ FI0->FI0_IDARQ +"' "
+		cQuery += " And ZI1_NUMTIT = '"+ cNumTit +"' "
+		cQuery += " And SUBSTR(REPLACE(REPLACE(utl_raw.cast_to_varchar2(DBMS_LOB.SUBSTR(ZI1_LINHA ,1024,1)),chr(13),''),chr(10),''),395,6) = '"+Substring(xBuffer,395,6)+"' "
+		
+		cQuery := ChangeQuery(cQuery)
+		dbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAlias, .T., .F. )
+		
+		// Se não encontrou (QTD = 0), cria o registro
+		If (cAlias)->QTD == 0
+			aValores := ( { cNumTit, dBaixa, cTipo, cNsNum, nDespes, nDescont, nAbatim, nValRec, nJuros, nMulta, nOutrDesp, nValCc, dDataCred, cOcorr, cMotBan, xBuffer,dDtVc,{},cPrefix,cNum,cParcel,cTpTit })
+			_CRIAZI1(aValores)
+		EndIf
+		
+		(cAlias)->(DbCloseArea())
+	
+	EndIf
+		End
+		
+		// Ajuste Patini - 22/01/2026 - Chamado 517: Fecha o arquivo antes de mover
+		If nHdlBco > 0
+			FCLOSE(nHdlBco)
+		EndIf
+
+		//426
+			cAlias := ""
+			cQuery := " Select SUM(ZI1_VALREC) as TOTAL "
+			cQuery += " From "+ RetSqlName("ZI1") +" ZI1 "
+			cQuery += " Where ZI1.D_E_L_E_T_ = ' ' "
+			cQuery += " And ZI1_IDARQ = '"+ FI0->FI0_IDARQ +"' "
+			cQuery += " Group By ZI1_IDARQ "
+			
+			cAlias := MPSysOpenQuery(cQuery)
+			//dbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAlias, .T., .F. )
+
+			If (cAlias)->(!Eof())
+				nTotal := (cAlias)->TOTAL
+			EndIf
+
+			(cAlias)->(DbCloseArea())
+		 
+
+			cAlias := GetNextAlias()
+			cQuery := " Select Count(*) as QTD "
+			cQuery += " From "+ RetSqlName("FI1") +" FI1 "
+			cQuery += " Where FI1.D_E_L_E_T_ = ' ' "
+			cQuery += " And FI1_FILIAL = '"+ FI0->FI0_FILIAL +"' "
+			cQuery += " And FI1_IDARQ = '"+ FI0->FI0_IDARQ +"' "
+			cQuery += " Group By FI1_FILIAL ,FI1_IDARQ ,FI1.D_E_L_E_T_ "
+			
+			cAlias := MPSysOpenQuery(cQuery)
+			//dbUseArea( .T., "TOPCONN", TcGenQry(,,cQuery), cAlias, .T., .F. )
+
+			If (cAlias)->(!Eof())
+				nQtdL := (cAlias)->QTD
+			EndIf
+
+			(cAlias)->(DbCloseArea())
+			
+			// Ajuste Patini - 22/01/2026 - Chamado 517: Busca carteira do primeiro título processado
+			cCarteira := ""
+			cDescCart := ""
+			
+			cAlias := GetNextAlias()
+			cQuery := " SELECT DISTINCT SE1.E1_XCONVEN, SX5.X5_DESCRI "
+			cQuery += " FROM "+ RetSqlName("ZI1") +" ZI1 "
+			cQuery += " INNER JOIN "+ RetSqlName("SE1") +" SE1 "
+			cQuery += "    ON SE1.E1_FILIAL = '"+ xFilial("SE1") +"' "
+			cQuery += "   AND SE1.E1_PREFIXO = ZI1.ZI1_PREFIX "
+			cQuery += "   AND SE1.E1_NUM = ZI1.ZI1_NUM "
+			cQuery += "   AND SE1.E1_PARCELA = ZI1.ZI1_PARCEL "
+			cQuery += "   AND SE1.E1_TIPO = ZI1.ZI1_TPTIT "
+			cQuery += "   AND SE1.D_E_L_E_T_ = ' ' "
+			cQuery += " LEFT JOIN "+ RetSqlName("SX5") +" SX5 "
+			cQuery += "    ON SX5.X5_FILIAL = '"+ xFilial("SX5") +"' "
+			cQuery += "   AND SX5.X5_TABELA = 'PZ' "
+			cQuery += "   AND SX5.X5_CHAVE = SE1.E1_XCONVEN "
+			cQuery += "   AND SX5.D_E_L_E_T_ = ' ' "
+			cQuery += " WHERE ZI1.D_E_L_E_T_ = ' ' "
+			cQuery += "   AND ZI1.ZI1_FILIAL = '"+ xFilial("ZI1") +"' "
+			cQuery += "   AND ZI1.ZI1_IDARQ = '"+ FI0->FI0_IDARQ +"' "
+			cQuery += "   AND ROWNUM = 1 "
+			cQuery := ChangeQuery(cQuery)
+			cAlias := MPSysOpenQuery(cQuery)
+			
+			If (cAlias)->(!Eof())
+				cCarteira := (cAlias)->E1_XCONVEN
+				cDescCart := (cAlias)->X5_DESCRI
+			EndIf
+			
+			(cAlias)->(DbCloseArea())
+
+			IF !FI0->(EOF())
+
+				RecLock("FI0",.F.)
+					FI0->FI0_XZI0ID := ZI0->ZI0_ID
+					FI0->FI0_XQLINH := nQtdL
+					FI0->FI0_XTOTAL := nTotal
+					//FI0->FI0_XCNAB  := // será aberto um novo chamado específico para atender este campo. ()
+				FI0->(MsUnlock())
+
+			// Ajuste Patini - 22/01/2026 - Chamado 517: Move arquivo para pasta processados ou erro
+			// Verifica se houve erro (sem títulos processados)
+			lErro := (nQtdL == 0 .OR. nTotal == 0)
+			
+			// Define pasta de destino (processados ou erro)
+			IF lErro
+				cPastaID := cFolderE
+			ELSE
+				cPastaID := cFolderD
+			ENDIF
+			
+			// Copia arquivo para pasta de destino (processados ou erro)
+			If __CopyFile(cFolder + Alltrim(aDirImpor[nX][1]), cPastaID + Alltrim(aDirImpor[nX][1]))
+				// Copia também para pasta /cnab/ (backup)
+				__CopyFile(cFolder + Alltrim(aDirImpor[nX][1]), "/cnab/" + Alltrim(aDirImpor[nX][1]))
+				// Remove arquivo da pasta recebidos
+				FErase(cFolder + Alltrim(aDirImpor[nX][1]))
+				cNArq := cPastaID + Alltrim(aDirImpor[nX][1])
+			Else
+				// Se falhou a cópia, mantém o arquivo original
+				cNArq := cFolder + Alltrim(aDirImpor[nX][1])
+			EndIf
+			ENDIF
+			
+			// Ajuste Patini - 22/01/2026 - Chamado 517: Atualiza ZI0 com carteira e tempo
+			RecLock("ZI0",.F.)
+				ZI0->ZI0_TEMPO  := Round(Seconds() - nSecIni,0)
+				ZI0->ZI0_NARQ   := AllTrim(cNArq)
+				ZI0->ZI0_CART   := cCarteira
+				ZI0->ZI0_DCART  := cDescCart
+			MsUnlock()
+			//426
+		ENDIF
+	Next
+
+	If !lLogado
+		RpcClearEnv()
+	EndIf
+
+Return
+
+
+/*/{Protheus.doc} _CRIAZI1
+	(long_description)
+	@type  Static Function
+	@author Edson Bella
+	@since 20/01/2026
+	@version version
+	@param param_name, param_type, param_descr
+	@return return_var, return_type, return_description
+	@example
+	(examples)
+	@see (links_or_references)
+/*/
+Static Function _CRIAZI1(aLine)
+
+//cNumTit, dBaixa, Tipo, cNsNum, nDespes, nDescont, nAbatim, nValRec, nJuros, nMulta, nOutrDesp, nValCc, dDataCred, cOcorr, cMotBan, xBuffer, dDtVc, {}, cPrefix, cNum, cParcel, cTpTit
+RecLock("ZI1",.T.)
+ZI1->ZI1_FILIAL := xFilial("ZI1")
+ZI1->ZI1_NUMTIT := aLine[1]
+ZI1->ZI1_DTBX   := aLine[2]
+ZI1->ZI1_TIPO   := aLine[3]
+ZI1->ZI1_NSNUM  := aLine[4]
+ZI1->ZI1_DESPES := aLine[5]
+ZI1->ZI1_DESCON := aLine[6]
+ZI1->ZI1_ABATIM := aLine[7]
+ZI1->ZI1_VALREC := aLine[8]
+ZI1->ZI1_MULTA  := aLine[10]
+ZI1->ZI1_OUTDES := aLine[11]
+ZI1->ZI1_VALCRE := aLine[12]
+ZI1->ZI1_DTCRED := aLine[13]
+ZI1->ZI1_OCORR  := aLine[14]
+ZI1->ZI1_MOTBX  := aLine[15]
+ZI1->ZI1_LINHA  := aLine[16]
+ZI1->ZI1_IDARQ  := FI0->FI0_IDARQ
+ZI1->ZI1_ZI0ID  := ZI0->ZI0_ID
+// Ajuste Patini - 22/01/2026 - Chamado 517: Adiciona campos para relacionamento com SE1
+If Len(aLine) >= 22
+	ZI1->ZI1_PREFIX := aLine[19]
+	ZI1->ZI1_NUM    := aLine[20]
+	ZI1->ZI1_PARCEL := aLine[21]
+	ZI1->ZI1_TPTIT  := aLine[22]
+EndIf
+ZI1->ZI1_STATUS := "Titulo duplicado!"
+ZI1->(MsUnlock())
+
+Return

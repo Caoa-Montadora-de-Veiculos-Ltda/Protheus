@@ -253,7 +253,7 @@ oBrwCab:OptionReport(.F.)
 oBrwCab:SetColumns(aCabCol)
 oBrwCab:DisableDetails()
 oBrwCab:DisableReport()
-oBrwCab:AddButton("Devolver Notas"	, { || FWMsgRun(, {|oSay| DevolveDocs(cCabAlias,cIteAlias,oSay) }, "Devolução", "Processando devolulções de notas") },,,, .F., 2 )
+oBrwCab:AddButton("Devolver Notas"	, { || FWMsgRun(, {|oSay| DevolveDocs(cCabAlias,cIteAlias,oSay) }, "Devolução", "Processando devoluções de notas") },,,, .F., 2 )
 oBrwCab:AddButton("Visualiza Nota"  , { || MsgRun('Visualizando Nota'      ,'Consulta' ,{|| ConsultaDoc(cCabAlias          ) }) },,,, .F., 2 )
 oBrwCab:Activate()
 oBrwCab:oBrowse:Align := CONTROL_ALIGN_ALLCLIENT

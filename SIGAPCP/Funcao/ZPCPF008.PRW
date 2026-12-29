@@ -20,6 +20,7 @@ Rdmake 	Função chamada Ponto de Entrada MT680EST após estorno de op
 @project    CAOA - Automatizar o processo de apontamento
 @menu       Nao Informado
 @history    Realizar o estorno dos saldos movimentações e excluzão de Veiculo ref. importação MES
+@history    16/12/2026; Joni; Merge dos ajustes de Produção com os do projeto.
 /*/
 
 User Function ZPCPF008(_lJob)

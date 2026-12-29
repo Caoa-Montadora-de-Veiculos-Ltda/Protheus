@@ -4,7 +4,7 @@
 // rotina chamada pelo ponto de entrada SD1100I
 User function CMVEST03()
 
-Local aArea := {SB1->(GetArea()),GetArea()}
+Local aArea := {SB1->(GetArea()), SX6->(GetArea()), GetArea()}
 Local nCusUnit := 0
 Local lExecuta := GetMv("CAOAEST011",,.T.)
 

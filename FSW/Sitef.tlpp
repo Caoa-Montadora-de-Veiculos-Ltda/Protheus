@@ -1,0 +1,377 @@
+#INCLUDE "TOTVS.CH"
+#INCLUDE 'TLPP-CORE.TH'
+#INCLUDE 'TLPP-REST.TH'
+
+//------------------------------------------------------------------
+/*/{Protheus.doc} sitef
+Classe para leitura e importacao do arquivo de retorno SITEF (Software Express).
+@author     Alan S. R. Oliveira
+@since      04/07/2025
+@version    1.0
+@history    29/04/2026; Wanderley M Silva; Performance: pre-calculo de nTotLinhas fora
+            do loop. Cache de P43 por terminal (evita DbSeek redundante). IncRegua1
+            atualizado a cada 50 linhas. Len(aLinhas) removido de dentro do loop.
+@history    05/11/2026; TOTVS; Posições do cadastro do layout pelo nome completo (classe LayoutConc,
+            com a máscara de P16_MASC): NUMSITEF, ESTADOTRAN e IDPIX deixam de ser fixas (1, 6 e 14).
+            Novo SITEF: aceita estado "Efetuada PDV", rede gravada em maiúsculas ("Pix" -> "PIX"),
+            código SITEF sem zeros à esquerda completado no tamanho da P43 quando não achado.
+@history    09/11/2026; TOTVS; Parcela de 1 dígito completada com zero ("4" -> "04"), como no SITEF antigo e no Safra.
+@type       Class
+/*/
+//------------------------------------------------------------------
+Class sitef
+
+	Public Data nDtdLinhas As integer
+
+	Public Method new()
+	Public Method GetTotalLinhas()
+	Public Method LerArquivo()
+
+EndClass
+
+Method New() Class sitef
+
+Return()
+
+Method GetTotalLinhas(cFOpen) Class sitef
+
+Return()
+
+Method LerArquivo(_cLayout,cFOpen,oSelf) Class sitef
+
+	Local lRet       := .T.
+	Local oCSVFile   := Nil
+	Local nI         := 0
+	Local cTmpLinha	 := ""
+	Local nLinha	 := 0
+	Local _lProcessa := .T.
+	Local aLinhas    := {}
+	Local cSepara    := ""
+	Local _nBruto    := ""
+	Local _nParc     := 0
+	Local _nTAXA1    := ""
+	Local _nTAXA2    := ""
+	Local _nVALOR    := ""
+	Local oLay       := Nil
+	Local aFalta     := {}
+	Local _nTamSitef := 0
+	Local _cNumCar   := ""
+	Local _cRede     := ""
+	Local _cTituloID := ""
+	Local _cPix		 := ""
+	Local _cProcessa := ""
+	Local lCabec     := Alltrim(P16->P16_CABEC) == "S"
+	Local lTrail     := Alltrim(P16->P16_TRAILE) == "S"
+	Local cTipArq  	 := Alltrim(P16->P16_TIPOAR)
+	Local cDataArq   := P16->P16_FORDAT
+	Local cTransa    := Alltrim(P16->P16_TRANSA)
+	Local cCodLay	 := Alltrim(P16->P16_CODIGO)
+	Local _cFilori   := ""
+	Local nTotLinhas := 0     // Performance: pre-calculado fora do loop
+	Local _aSitNaoCad := {}   // Codigos SITEF sem cadastro na P43 (log consolidado)
+	Local _nPosNCad   := 0
+
+	//Pega a linha e transforma em um array
+	cSepara := P16->P16_DELIMI
+
+	//Meio de Pagamento
+	If cTransa == "1"
+		_cMeio := "CARTAO"
+	ElseIf cTransa == "2"
+		_cMeio := "PIX"
+	ElseIf cTransa == "3"
+		_cMeio := "SITEF"
+	Endif
+
+	If cTipArq == "1"
+
+		FWAlertWarning("Nao existe Layout cofigurado para este tipo de Arquivo", "SITEF")
+		__Processa := .F.
+		Return(.F.)
+
+	ElseIf cTipArq == "2"
+
+		//Colunas vindas do cadastro do layout, pelo nome completo do campo (com a máscara de P16_MASC)
+		oLay   := LayoutConc():New(_cLayout)
+		aFalta := oLay:Faltam({"NUMSITEF","ESTADOTRAN","NSU","DATA","BRUTO","PARCELA","CARTAO","REDE","IDPIX"}, .T.)
+		If Len(aFalta) > 0
+			cMsg := "O layout " + AllTrim(_cLayout) + " não tem coluna para: " + ArrTokStr(aFalta, ", ") + "." + CRLF + ;
+			        "Cadastre essas linhas no Layout Conciliação (opção Completar posições) e repita a leitura." + CRLF
+			FWAlertError(cMsg, "SITEF")
+			cTextoErro += cMsg
+			__Processa := .F.
+			Return(.F.)
+		EndIf
+		_nProcessa := oLay:Col("ESTADOTRAN") //Estado da Transação
+		_nTamSitef := GetSx3Cache("P43_CSITEF","X3_TAMANHO")
+
+	Endif
+
+	oCSVFile := FWFileReader():New(cFOpen)
+
+	If oCSVFile:Open()
+
+		If oCSVFile:hasLine()
+
+			P43->(DbSetOrder(1)) //P43_FILIAL+P43_CSITEF
+
+			//Transforma todas as linhas do arquivo em um array
+			aLinhas := oCSVFile:getAllLines()
+
+			// Performance: pre-calcula total uma unica vez
+			nTotLinhas   := Len(aLinhas)
+			::nDtdLinhas := nTotLinhas
+
+		  	__nNomArq   := cFOpen
+			__nTotalReg := nTotLinhas
+
+			//Sempre necessita da exclusão da SZR, antes de reprocessar
+			cQuery := " DELETE FROM "+RetSqlName("P14")+" WHERE P14_FILIAL = '"+xFilial("P14")+"' AND P14_NOMEAR = '"+__nNomArq+"' AND P14_STATUS <> 'B' "
+			If TCSqlExec(cQuery) < 0
+				cTextoErro += "O comando SQL gerou erro: "+TCSqlError()
+			Endif
+
+			For nI := 1 To Len(aLinhas)
+
+				_lProcessa:= .T.
+
+				cTmpLinha := aLinhas[nI]
+
+				If !Empty(cTmpLinha)
+
+					nLinha++
+
+					If lCabec .And. nLinha == 1
+						//Linha 1 -  Registro A0 – Header de arquivo
+						_lProcessa := .F.
+					EndIf
+
+					If lTrail .And. nLinha == 2
+						//Linha 2 -  Trailer de Lote de Transações
+						_lProcessa := .F.
+					EndIf
+
+					If _lProcessa
+
+						_nTotReg++
+
+						cTmpLinha:= StrTran(cTmpLinha,'"','')
+
+						aValCsv := Separa(cTmpLinha,cSepara,.T.)
+
+						//Verifica se o arquivo é do SITEF
+						If Len(aValCsv) < _nProcessa
+							cMsg := "O aquivo "+__nNomArq+" selecionado não é referente ao layout do SITEF."+CRLF
+							FWAlertError(cMsg, "Atenção")
+							cTextoErro += cMsg
+							__Processa := .F.
+							Return(.F.)
+						Endif
+
+						//Verifica se a compra foi aprovada: "EFETUADA" (SITEF antigo) ou "Efetuada PDV" (SITEF novo)
+						_cProcessa := Upper(oLay:LerCsv("ESTADOTRAN", aValCsv))
+
+						If Left(_cProcessa, 8) <> "EFETUADA"
+							Loop
+						Endif
+
+						_cNumSitef  := oLay:LerCsv("NUMSITEF", aValCsv)
+						_cNunSitef  := Padr(_cNumSitef, _nTamSitef)
+
+						//SITEF novo manda o código sem zeros à esquerda ("1" e não "00000001"):
+						//não achando como veio, tenta com zeros até o tamanho do código na P43
+						If !P43->(DbSeek(xFilial("P43")+_cNunSitef)) .And. sfSoNumero(_cNumSitef) .And. Len(_cNumSitef) < _nTamSitef
+							_cNunSitef := PadL(_cNumSitef, _nTamSitef, "0")
+						EndIf
+
+						If !P43->(DbSeek(xFilial("P43")+_cNunSitef))
+							// Codigo SITEF nao cadastrado na P43 - registro ignorado.
+							// Acumula por codigo para logar de forma consolidada no final.
+							_nPosNCad := aScan(_aSitNaoCad, {|x| x[1] == _cNumSitef })
+							If _nPosNCad == 0
+								AAdd(_aSitNaoCad, {_cNumSitef, 1, oLay:LerCsv("NSU", aValCsv)})
+							Else
+								_aSitNaoCad[_nPosNCad][2] += 1
+							EndIf
+							Loop
+						Else
+							_cFilori := ALLTRIM(P43->P43_FILSIT)
+						Endif
+						_cTituloID  := oLay:LerCsv("NSU", aValCsv)
+						_cRede      := oLay:LerCsv("REDE", aValCsv)
+
+						If Upper(_cRede) == "PIX"
+							//O SITEF novo manda "Pix"; o restante do Conciliador compara P14_REDE com "PIX"
+							_cRede := "PIX"
+							_cPix  := oLay:LerCsv("IDPIX", aValCsv)
+						Else
+							_cPix := ""
+						Endif
+
+						_dBaixa	:= oLay:LerCsv("DATA", aValCsv)
+
+						If cDataArq == "1"
+
+							If !Empty(_dBaixa)
+								If Len(Alltrim(_dBaixa)) <> 10
+									cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+									FWAlertError(cMsg, "Atenção")
+									cTextoErro += cMsg
+									__Processa := .F.
+									Return(.F.)
+								EndIf
+							EndIf
+
+						ElseIf cDataArq == "2"
+
+							If !Empty(_dBaixa)
+								If Len(Alltrim(_dBaixa)) <> 29
+									cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+									FWAlertError(cMsg, "Atenção")
+									cTextoErro += cMsg
+									__Processa := .F.
+									Return(.F.)
+								EndIf
+							EndIf
+
+						ElseIf cDataArq == "3"
+
+							If !Empty(_dBaixa)
+								If Len(Alltrim(_dBaixa)) <> 08
+									cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+									FWAlertError(cMsg, "Atenção")
+									cTextoErro += cMsg
+									__Processa := .F.
+									Return(.F.)
+								EndIf
+							EndIf
+
+						Endif
+
+						If !Empty(_cTituloID) .And. !Empty(_dBaixa)
+
+							_nParc   := oLay:LerCsv("PARCELA", aValCsv)
+							//SITEF novo manda a parcela sem zero ("4"); Safra e titulos usam "04" (cruzamento por NSU + parcela)
+							If sfSoNumero(AllTrim(_nParc)) .And. Len(AllTrim(_nParc)) == 1
+								_nParc := PadL(AllTrim(_nParc), 2, "0")
+							EndIf
+							cTpCap   := "" //aValCsv[_nPosCaptu]
+							_cNumCar := oLay:LerCsv("CARTAO", aValCsv)
+
+							_nBruto := oLay:LerCsv("BRUTO", aValCsv)
+							_nBruto := StrTran(_nBruto,".","")
+							_nBruto := val(StrTran(_nBruto,",","."))
+
+							_nVALOR := oLay:LerCsv("BRUTO", aValCsv)
+							_nVALOR := StrTran(_nVALOR,".","")
+							_nVALOR := val(StrTran(_nVALOR,",","."))
+
+							_nTAXA1 := oLay:LerCsv("TX1", aValCsv) //TX1 é opcional no cadastro
+							_nTAXA1 := StrTran(_nTAXA1,".","")
+							_nTAXA1 := val(StrTran(_nTAXA1,",","."))
+
+							_nTAXA2 := 0
+						  //_nTAXA2 := val(subStr(_nTAXA2,1,len(_nTAXA2)-2)+"."+subStr(_nTAXA2,len(_nTAXA2)-1,2))
+
+							If _nVALOR > 0 .And. _nBruto > 0
+
+								_dBaixa := dtos(cTod(_dBaixa))
+
+								_nTotArq += _nVALOR
+
+								If _cRede == "PIX"
+									U_GRO06A05(_cPix     ,_cTituloID,_dBaixa  ,_nBruto,_nTAXA1,_nTAXA2,_nVALOR  ,"N"     ,+UPPER(cMeio),_nParc    ,cFOpen  ,cCodLay   ,FWTimeStamp(3),"A"     ,cTpCap ,_cNumCar,_cRede,"2"      ,_dBaixa ,_cFilori,Nil   ,Nil     ,Nil     )
+									        //(_cId      ,_cIDPORTl ,_dEmissao,_nBruto,_nTaxa1,_nTaxa2,_nLiquido,_cStatus,_cMeio       ,_cParcPago,_cNomeArq,_cNomeApi,_cDatehora    ,_cTransa,_cTpCap,_cNumCar,_cRede,_cSeqproc,_dDTlanc,_cFilori,_cCnpj,_OperPag,_TxAntec)
+								Else
+									U_GRO06A05(_cTituloID,_cPix     ,_dBaixa  ,_nBruto,_nTaxa1,_nTaxa2,_nVALOR  ,"N"     ,+UPPER(cMeio),_nParc    ,cFOpen   ,cCodLay  ,FWTimeStamp(3),"A"     ,cTpCap ,_cNumCar,_cRede,"1"      ,_dBaixa ,_cFilori,Nil   ,Nil     ,Nil     )
+									        //(_cId      ,_cIDPORTl ,_dEmissao,_nBruto,_nTaxa1,_nTaxa2,_nLiquido,_cStatus,_cMeio       ,_cParcPago,_cNomeArq,_cNomeApi,_cDatehora    ,_cTransa,_cTpCap,_cNumCar,_cRede,_cSeqproc,_dDTlanc,_cFilori,_cCnpj,_OperPag,_TxAntec)
+								Endif
+
+							Else
+								//Valor R$ Bruto ou Liquido em branco.
+								_nTotDes++
+							EndIf
+						Else
+							_nTotDes++
+						EndIf
+
+					EndIf
+
+				EndIf
+
+				// Performance: atualiza regua a cada 50 linhas para reduzir overhead de UI
+				If nLinha % 50 == 0 .Or. nLinha == nTotLinhas
+					oSelf:IncRegua1("Lendo arquivo -> " + AllTrim(Str(nLinha)) + " de " + AllTrim(Str(nTotLinhas)) + " Registros. | " + AllTrim(Str(Int((nLinha * 100) / nTotLinhas))) + "%")
+				EndIf
+
+			Next
+
+			oSelf:IncRegua1("Lendo arquivo -> " + AllTrim(Str(nLinha)) + " de " + AllTrim(Str(nTotLinhas)) + " Registros. | 100%")
+
+		EndIf
+
+		oCSVFile:Close()
+
+		// Log consolidado dos codigos SITEF sem cadastro na P43
+		If Len(_aSitNaoCad) > 0
+			cMsg := CRLF + "ATENCAO - Codigos SITEF nao cadastrados na P43. Registros ignorados na leitura:" + CRLF
+			For _nPosNCad := 1 To Len(_aSitNaoCad)
+				cMsg += "   Codigo SITEF: " + _aSitNaoCad[_nPosNCad][1] + ;
+				        " | Registros ignorados: " + AllTrim(Str(_aSitNaoCad[_nPosNCad][2])) + ;
+				        " | Ex. NSU: " + _aSitNaoCad[_nPosNCad][3] + CRLF
+			Next _nPosNCad
+			cMsg += CRLF
+			cTextoErro += cMsg
+		EndIf
+
+		If _nTotArq == 0
+			cMsg := "Não há movimentos para baixar"+CRLF
+			FWAlertError(cMsg, "Atenção")
+			cTextoErro += cMsg
+			lRet       := .F.
+			__Processa := lRet
+		Endif
+
+	Else
+		cMsg := "O arquivo informado não foi encontrado ou nao pode ser aberto. Impossível continuar!"+CRLF+;
+		        " Verifique se o diretório e o nome do arquivo estão corretos, se o arquivo esta presente no"+CRLF+;
+				" diretório informado e se o arquivo pode ser aberto."+CRLF
+		FWAlertError(cMsg, "Atenção")
+		cTextoErro += cMsg
+		lRet       := .F.
+		__Processa := lRet
+	EndIf
+
+ Return(lRet)
+
+/*
+Indica se o texto tem só dígitos (código SITEF sem os zeros à esquerda).
+*/
+Static Function sfSoNumero(cTexto)
+
+	Local lRet := !Empty(cTexto)
+	Local nI   := 0
+
+	For nI := 1 To Len(cTexto)
+		If !IsDigit(SubStr(cTexto, nI, 1))
+			lRet := .F.
+			Exit
+		EndIf
+	Next nI
+
+Return lRet
+
+/*
+Função para Retornar o valor do campo na linha do arquivo.
+*/
+Static Function Tratadado(cTmpLinha,_nPosID,cTipArq)
+
+	Local _cDado := ""
+	Local _aLinha:= {}
+
+	If cTipArq	== "2"
+		_aLinha := Separa(_nPosID, "-")
+		_cDado:= SubStr(cTmpLinha,Val(_aLinha[1]),Val(_aLinha[2]))
+	Endif
+
+Return _cDado

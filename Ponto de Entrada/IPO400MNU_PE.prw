@@ -36,5 +36,10 @@ User Function IPO400MNU()
 		aRetorno 	:= {}
 		aRetorno 	:=  { 	{"Vizualizar","PO400Visua", 0 , 2} } //"Visual"
 	Endif
+	//EIC09 (MIT041 - GAP ID 219) - Joni 20/10/2026: "Financeiro PO" em Outras Acoes (consulta dos titulos
+	//a receber e a pagar do PO). Nao entra quando o PE vira consulta de PO (U_ZPECF027, acima).
+	If !FWIsInCallStack("U_ZPECF027") .And. FindFunction("U_F0121915")
+		aAdd(aRetorno, {"Financeiro PO", "U_F0121915", 0, 2})
+	EndIf
 Return(aRetorno)
 

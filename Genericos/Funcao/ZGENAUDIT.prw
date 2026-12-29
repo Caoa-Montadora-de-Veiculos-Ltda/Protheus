@@ -1,6 +1,4 @@
-#include "protheus.ch"
 #Include "TOTVS.CH"
-//#Include "fw-tlpp-object.th"
 #include "topconn.ch"
 #include "fwbrowse.ch"
 #include 'fwmvcdef.ch'
@@ -14,8 +12,7 @@ Tela visualização Audit Trail
 @database 	ORACLE
 @See 
 /*/
-User Function ZGENAUDIT(_cTabela, _nRegTab)
-Local _nRecno		:= 0												As Numeric
+User Function ZGENAUDIT(_cTabela, _nRecno)
 Local _cTitulo 		:= "Visualização do Audit Trail"					As Character
 Local _cTable		:= ""												As Character
 Local _cBkpFunName	:= ""												As Character
@@ -33,17 +30,15 @@ Local _oSay																As Object
 Local _oTable															As Object
 //Local  _oDlg															As Object
 
-
 Default _cTabela := "" 		//Parametro para identificar a tabela que se deseja consultar a auditoria, ex: SX, SC, SD, etc... (3 primeiros caracteres do nome da tabela)
-Default _nRegTab  := 0    	//Parametro para identificar o recno do registro que se deseja consultar a auditoria
+Default _nRecno  := 0    	//Parametro para identificar o recno do registro que se deseja consultar a auditoria
 
 Private _cAliasPesq 	:= GetNextAlias()								As Character
-//Private _aRotina		:= {}											As Array
+Private aRotina   		:= {}											As Array
 
 Begin Sequence 
 	//Valido o Recno
-	_nRecno := ZGENAUDTabela( _cTabela, _nRegTab )
-
+	_nRecno := ZGENAUDTabela( _cTabela, _nRecno )
 	If Empty(_cTabela) .Or. _nRecno == 0
 		FWAlertWarning("Parâmetros inválidos para consulta de auditoria, tabela : "+_cTabela+" registro "+AllTrim(Str(_nRecno)), "ATENÇÃO")
 		Break
@@ -53,7 +48,7 @@ Begin Sequence
 	_cTitulo += " Registro : "+AllTrim(Str(_nRecno))
 	//Carrego aRotina para ser utilizada no menu do browse, verificando se a função foi chamada por uma rotina de inclusão, alteração ou exclusão, para exibir as opções de menu de acordo com a rotina.
 	_aRotAntT 		:= If(type("aRotina")=="A",aRotina,{}) //Armazena aRotina para ser utilizada no browse
-	aRotina 		:= {}							//Define aRotina para ser utilizada no browse
+	//aRotina 		:= MenuDef()							//Define aRotina para ser utilizada no browse
 	_cBkpFunName 	:= FunName()
 	SetFunName('ZGENAUDIT')
 
@@ -73,6 +68,7 @@ Begin Sequence
     _oBrW:SetAlias(_cAliasPesq)	
 	_oBrW:SetMenuDef("")				//Definimos a rotina que irá alimentar as opções do menu do Browse
 	_oBrW:SetFields(_aFields)
+	//_oBrW:SetMainProc('ZGENAUDIT') //Removido: define apenas o processo da janela, nao o menu de acoes
 	_oBrW:SetDescription(_cTitulo)		//Definimos o título que será exibido como método SetDescription
     _oBrW:SetWalkThru(.F.)
     _oBrW:DisableConfig() 				// Desabilita a utilização do Browse
@@ -87,16 +83,18 @@ Begin Sequence
 	_oBrW:SetFieldFilter(_aFilter)
 	_oBrW:SetCanSaveArea(.T.)			//abertura de mais de uma  browse
 
-	_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'I' "  	,"BLUE" 	   	,"INCLUSAO")
-	_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'X'"   	,"RED"   		,"EXCLUSAO")
-	_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'R'"   	,"YELLOW"   	,"RECUPERACAO")
-	_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'U'"   	,"GREEN"     	,"ALTERACAO")
-	_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'D' "  	,"BLACK" 		,"DEL FISICO")
-	_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = '' " 	,"WHITE" 	   	,"NAO DEFINIDO")
-
+	//Chamado 000753 - Não trazer legenda quando for tabelas de contrato. - Dantas TOTVS - 18/06/2026 
+	If !(_cTabela) $ ('CN9|CNC|CNA|CNB|CNZ')
+		_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'I' "  	,"BLUE" 	   	,"INCLUSAO")
+		_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'X'"   	,"RED"   		,"EXCLUSAO")
+		_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'R'"   	,"YELLOW"   	,"RECUPERACAO")
+		_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'U'"   	,"GREEN"     	,"ALTERACAO")
+		_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = 'D' "  	,"BLACK" 		,"DEL FISICO")
+		_oBrW:AddLegend("UPPER(ALLTRIM(OPER)) = '' " 	,"WHITE" 	   	,"NAO DEFINIDO")
+	EndIf
 	_oBrW:lHeaderClick := .T.
 	_oBrW:AddButton("Fechar"		, { || MsAguarde({|| CloseBrowse() },'Encerrando...')  },,2,,.F.)
-	//_oBrW:AddButton("Visualizar"	, { || MsAguarde({|| ZGENAUD04(_cAliasPesq, _oBrW, /*(_cAliasPesq)->R_E_C_N_O_*/, .F.) },'Abrindo...')  },,2,,.F.)
+	_oBrW:AddButton("Visualizar"	, { || ZGENAUD04(_cAliasPesq) },,2,,.F.)
 
    //Ativamos a classe
     _oBrW:Refresh(.T.)
@@ -110,7 +108,7 @@ If !Empty(_cAliasPesq) .And. Select((_cAliasPesq)) <> 0
 Endif      
 
 If Len(_aRotAntT) > 0
-	aRotina := _aRotAntT
+	_aRotina := _aRotAntT
 Endif
  SetFunName(_cBkpFunName)
 
@@ -119,7 +117,8 @@ Return Nil
 
 
 /*/{Protheus.doc} ZGENAUD01
-Abrir browse genérico para auditoria@author 	 
+Abrir browse genérico para auditoria
+@author 	 
 @since 		
 @history 	GAP588 - Inclusão da chamada do Audit  DAC 13/03/2026
 @version 	P11,P12
@@ -161,7 +160,7 @@ Begin Sequence
  	_aFilter	:= {}								
 	_aSeek		:= {}
 
-	_aCampos 	:= ZGENAUD03(_cExtTable)
+	_aCampos 	:= ZGENAUD03()
 	//montagem da estrutura e campos para o browse e tabela temporaria
 	For _nPos := 1 To Len(_aCampos)
         If _aCampos[_nPos,Len(_aCampos[_nPos])]  //Valida se a coluna irá para o Browse
@@ -236,7 +235,8 @@ Begin Sequence
         Break    
     Endif
 
-	(_cAliasPesq)->(DbGoTop())
+	//DbSelectArea(_cAliasPesq)
+    (_cAliasPesq)->(DbGoTop())
 	If (_cAliasPesq)->(Eof())
 		FWAlertWarning( "Não existe dados para auditoria Tabela "+_cTabela, "ATENÇÃO" )
 		Break
@@ -269,16 +269,14 @@ Montar query de auditoria para popular tabela temporária do browse genérico
 /*/
 Static Function ZGENAUD02(cTabela, nRecno,_cExtTable)
 Local _cQuery									As Character
-Local _nTamCpo									As Numeric
 //Local _cFilial := FwXFilial()					As Character
-	_nTamCpo := 200
-	_cQuery := "SELECT"  + CRLF
+	_cQuery := "SELECT"
 //	_cQuery += " 			'"+_cFilial+"' AS FILIAL " + CRLF
     _cQuery += "  			 SUBSTR(TO_CHAR(TTAT_DTIME, 'DD/MM/YYYY HH24:MI:SS'),01,10) AS DATAINC " 				+ CRLF
 	_cQuery += " 	        ,SUBSTR(TO_CHAR(TTAT_DTIME, 'DD/MM/YYYY HH24:MI:SS'),12,05) AS HORA " 					+ CRLF
 	_cQuery += " 	        ,TTAT_USERID				AS ID " 													+ CRLF
 	_cQuery += " 	        ,TTAT_USER					AS USUARIO " 												+ CRLF
-	_cQuery += " 	        ,SUBSTR(TTAT_PROGRAM,1,40)				AS PROGRAMA " 									+ CRLF
+	_cQuery += " 	        ,SUBSTR(TTAT_PROGRAM,1,50)  AS PROGRAMA " 												+ CRLF
 	_cQuery += " 	         ,CASE " 																				+ CRLF
  	_cQuery += " 	                    WHEN TTAT_OPERATI = 'I'								THEN 'INCLUSAO' " 		+ CRLF
  	_cQuery += " 	                    WHEN TTAT_OPERATI = 'X' AND TTAT_DELET = '*' 		THEN 'EXCLUSAO' " 		+ CRLF
@@ -292,8 +290,8 @@ Local _nTamCpo									As Numeric
 
 	_cQuery += " 	        ,TTAT_FIELD					AS CAMPO " 													+ CRLF
 	_cQuery += " 	        ,SX3.X3_TITULO 				AS TITULO " 												+ CRLF
-	_cQuery += " 	        ,SUBSTR(TTAT_COLD,1,"+StrZero(_nTamCpo,4)+")	AS C_ANTIGO " 												+ CRLF
-	_cQuery += " 	        ,SUBSTR(TTAT_CNEW,1,"+StrZero(_nTamCpo,4)+")  	AS C_NOVO " 												+ CRLF
+	_cQuery += " 	        ,SUBSTR(TTAT_COLD,1,300)	AS C_ANTIGO " 												+ CRLF
+	_cQuery += " 	        ,SUBSTR(TTAT_CNEW,1,300)  	AS C_NOVO " 												+ CRLF
 	//_cQuery += " 	        ,TTAT_COLD					AS CONTEUDO_ANTIGO " + CRLF
 	//_cQuery += " 	        ,TTAT_CNEW  				AS CONTEUDO_NOVO " + CRLF
     _cQuery += "        	,' '                		AS  D_E_L_E_T_ "											+ CRLF
@@ -324,24 +322,24 @@ Montar Campos de auditoria para popular tabela temporária do browse genérico
 @example
 (examples)
 @see (links_or_references)
+@history 	CHAMADO 000897 - Erro na visualização do Audit Trail - Odair 23/10/2026
+@history 	16/12/2026; Joni; Merge com Produção: conteúdo limitado a 300 posições e ordem decrescente na consulta.
 /*/
-Static Function ZGENAUD03(_cExtTable)
+Static Function ZGENAUD03()
 Local _aCampos	:= {} 								As Array
-Local _nTamCpo										As Numeric
-	_nTamCpo := 200
     //Campos que serao incluídos no browse mas criados na tabela
    	//aAdd( _aCampos, {"TTAT"	, "FILIAL" 			, "C","Filial"			, Len(Fwxfilial()), 000, 		,.F.})
-   	aAdd( _aCampos, {"TTAT"	, "DATAINC" 		, "C","Data"			, 010		, 000, "@D"	,.T.})
-	aAdd( _aCampos, {"TTAT"	, "HORA" 			, "C","Hora"			, 005		, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "ID" 				, "C","ID"				, 010		, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "USUARIO" 		, "C","Usuario"			, 050		, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "PROGRAMA" 		, "C","Programa"		, 040		, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "OPERACAO"		, "C","Operacao"		, 020		, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "OPER"			, "C","Operacao"		, 001		, 000, 		,.F.})
-	aAdd( _aCampos, {"TTAT" , "CAMPO" 			, "C","Campo"			, 050		, 000, 		,.T.})
-	aAdd( _aCampos, {"SX3"	, "TITULO" 			, "C","Titulo"			, 050		, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "C_ANTIGO"		, "C","Conteudo Antigo"	, _nTamCpo	, 000, 		,.T.})
-	aAdd( _aCampos, {"TTAT"	, "C_NOVO"			, "C","Conteudo Novo"	, _nTamCpo	, 000, 		,.T.})
+   	aAdd( _aCampos, {"TTAT"	, "DATAINC" 		, "C","Data"			, 010, 000, "@D"	,.T.})
+	aAdd( _aCampos, {"TTAT"	, "HORA" 			, "C","Hora"			, 005, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "ID" 				, "C","ID"				, 010, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "USUARIO" 		, "C","Usuario"			, 050, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "PROGRAMA" 		, "C","Programa"		, 050, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "OPERACAO"		, "C","Operacao"		, 020, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "OPER"			, "C","Operacao"		, 001, 000, 		,.F.})
+	aAdd( _aCampos, {"TTAT" , "CAMPO" 			, "C","Campo"			, 100, 000, 		,.T.})
+	aAdd( _aCampos, {"SX3"	, "TITULO" 			, "C","Titulo"			, 050, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "C_ANTIGO"		, "C","Conteudo Antigo"	, 300, 000, 		,.T.})
+	aAdd( _aCampos, {"TTAT"	, "C_NOVO"			, "C","Conteudo Novo"	, 300, 000, 		,.T.})
 Return _aCampos
 
 
@@ -447,7 +445,7 @@ ViiewDef da rotina de auditoria, onde é definido a interface que será exibida pa
 @see (links_or_references)
 /*/
 Static Function ViewDef()
-Local _oModel 	:= FWLoadModel("ZGENAUDITM")			As Object
+Local _oModel 	:= FWLoadModel("ZGENAUDIT")			As Object
 Local _oStTMP 	:= FWFormViewStruct():New()				As Object
 Local _oView 	:= Nil									As Object
 Local _cTitulo 	:= "Visualização do Audit Trail"		As Character
@@ -495,32 +493,66 @@ Return _oView
 
 
 
-/*/{Protheus.doc} nomeStaticFunction
-	(long_description)
-	@type  Static Function
-	@author user
-	@since 25/02/2026
-	@version version
-	@param param_name, param_type, param_descr
-	@return return_var, return_type, return_description
-	@example
-	(examples)
-	@see (links_or_references)
+/*/{Protheus.doc} ZGENAUD04
+Exibe o registro de auditoria posicionado no browse em tela cheia, no formato híbrido: grid (atributo x conteúdo) na parte superior e um campo de texto somente leitura na parte inferior, que mostra o conteúdo completo da linha selecionada (útil para os campos de conteúdo antigo/novo). A janela acompanha a área útil da tela do usuário.
+@type  		Static Function
+@author 	Saulo Colpa
+@since 		16/06/2026
+@version 	P11,P12
+@param 		_cAliasFile, Character, Alias da tabela temporária do browse
+@return 	Nil
 /*/
-Static Function ZGENAUD04(_cAliasFile, _oBrW, _nRecno, _lForceKill)
-Default lForceKill := .T.
-Default _nRecno 	:= 0
-	_nRecno := (_cAliasFile)->(recno())
-	aCampo := {"OPERACAO"}
-	RegToMemory(_cAliasFile, .F., .T., , , FunName())
-		aButtonTxt := {} 
-		AxVisual(	_cAliasFile,; 
-					_nRecno,;
-					2,;
-					aCampo,;
-					) 
-Return Nil 
+Static Function ZGENAUD04(_cAliasFile)
+Local _oDlg										As Object
+Local _oLbx										As Object
+Local _oMemo									As Object
+Local _oFont									As Object
+Local _aCampos	:= ZGENAUD03()						As Array
+Local _aHeader	:= {"Atributo", "Conteúdo"}			As Array
+Local _aDados	:= {}								As Array
+Local _aSize	:= MsAdvSize()						As Array
+Local _cSel		:= ""								As Character
+Local _nPos										As Numeric
 
+	//Valida se há registro posicionado no browse
+	If Empty(_cAliasFile) .Or. Select(_cAliasFile) == 0 .Or. (_cAliasFile)->(Eof())
+		FWAlertWarning("Nenhum registro posicionado para visualização.", "ATENÇÃO")
+		Return Nil
+	Endif
+
+	//Monta as linhas da tabela (atributo x conteúdo) com os campos marcados para exibição
+	For _nPos := 1 To Len(_aCampos)
+		If !_aCampos[_nPos, Len(_aCampos[_nPos])]
+			Loop
+		Endif
+		aAdd(_aDados, { AllTrim(_aCampos[_nPos, 4]), AllTrim(cValToChar((_cAliasFile)->&(_aCampos[_nPos, 2]))) })
+	Next
+
+	//Inicializa o conteúdo exibido no rodapé com a primeira linha
+	If Len(_aDados) > 0
+		_cSel := _aDados[1, 2]
+	Endif
+
+	DEFINE FONT _oFont NAME "Courier New" SIZE 0, -12
+
+	//Janela em tela cheia conforme a área útil da tela do usuário
+	DEFINE MSDIALOG _oDlg TITLE "Visualização do registro de auditoria" FROM _aSize[7], 0 TO _aSize[6], _aSize[5] PIXEL
+
+	//Rodapé: campo de texto somente leitura com o conteúdo completo da linha selecionada
+	_oMemo := TMultiGet():New(0, 0, {|_u| _cSel }, _oDlg, 100, 150, _oFont)
+	_oMemo:Align		:= CONTROL_ALIGN_BOTTOM
+	_oMemo:lReadOnly	:= .T.
+
+	//Tabela (grid) somente leitura ocupando o restante da janela; colunas redimensionáveis
+	_oLbx := TWBrowse():New(0, 0, 0, 0,, _aHeader, {120, 600}, _oDlg)
+	_oLbx:SetArray(_aDados)
+	_oLbx:bLine := {|| { _aDados[_oLbx:nAt, 1], _aDados[_oLbx:nAt, 2] } }
+	_oLbx:bChange := {|| _cSel := _aDados[_oLbx:nAt, 2], _oMemo:Refresh() }
+	_oLbx:Align := CONTROL_ALIGN_ALLCLIENT
+
+	ACTIVATE MSDIALOG _oDlg CENTERED
+
+Return Nil
 
 /*/{Protheus.doc} nomeStaticFunction
 @description Funcionalidade para verificar se existe auditoria em determinada tabela avaliando variaveis de memoria, pois as vezes não esta posicionando no registro )
@@ -587,54 +619,3 @@ Begin Sequence
 End Sequence 
 RestArea(_aArea)
 Return _nRecno
-
-
-/*
-  Função AxVisual
-    Parâmetros
-        + cAlias      , Caractere       , Alias da tabela
-        + nReg        , Numérico        , Número do registro posicionado (RecNo)
-        + nOpc        , Numérico        , Número da opção sendo o padrão 2 de Visualização
-        + aAcho       , Array           , Array com nome dos campos que serão exibidos
-        + nColMens    , Numérico        , Parâmetro não usado (apenas compatibilidade)
-        + cMensagem   , Caractere       , Parâmetro não usado (apenas compatibilidade)
-        + cFunc       , Caractere       , Função que irá carregar os campos
-        + aButtons    , Array           , Botões que serão adicionados no Outras Ações dentro da tela de edição
-        + lMaximized  , Lógico          , Se .T. a janela virá maximizada, senão ela virá com o tamanho um pouco menor
-    Retorno
-        + nOpca       , Numérico        , Retorna 1 se o usuário clicou em Confirmar ou 2 se foi em Cancelar ou 3 se houve alguma falha ao acionar a tela
-
-*/
-
-/*/
-Static Function ZGENAUD05(_aCampos,  _cExtTable)
-Local _cAliasTab 	:= GetNextAlias()					As Character
-Local _xVar												
-Local _nVar												As Numeric
-Local _nPos												As Numeric
-
-Begin Sequence
-	_cFrom := "%"+_cExtTable+"%"
-	BeginSql Alias _cAliasTab 
-		SELECT * 
-		FROM 	%Exp:_cFrom%
-		WHERE ROWNUM =  1   
- 	EndSql
-	//	WHERE FETCH FIRST 1 ROW ONLY	
-	//caso não achou tabela voltar
-	//If (_cAliasTab)->(Eof()) 
-	//	Break
-	//Endif
-	For _nPos := 1 To Len(_aCampos)
-		If _aCampos[_nPos, 5] == "C"
-			_xVar := (_cAliasTab)->(fieldget(fieldpos("TTAT_COLD")))
-			_nVar := Len(_xVar)
-			If _aCampos[_nPos, 5] <> _nVar
-				_aCampos[_nPos, 5] := _nVar 
-			Endif 			  
-		Endif 
-	Next	
-End Sequence
-Return Nil
-*/
-

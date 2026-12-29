@@ -13,25 +13,29 @@ Ponto de Entrada Depois da Gravacao da Nota Fiscal
 //------------------------------------------------------------------------------------------
 
 User Function M460FIM()
-Local _cProcessa    := GetMV("CMV_FAT012",,.T.)
-Local _cQuery       := ""
-Local _cTmpAlias    := GetNextAlias()
-Local aArea         := GetArea()
-Local aAreaSF2      := SF2->(GetArea())
-Local aAreaVV0      := VV0->(GetArea())
-Local aAreaVV9      := VV9->(GetArea())
-Local aAreaSD2      := SD2->(GetArea())
-Local aAreaSC5      := SC5->(GetArea())
-Local aAreaSE1      := SE1->(GetArea())
-Local aAreaSA1      := SA1->(GetArea())
-Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+    Local aArea      := { SF2->(FwGetArea()), VV0->(FwGetArea()), VV9->(FwGetArea()), SD2->(FwGetArea()), SC5->(FwGetArea()), SE1->(FwGetArea()), SA1->(FwGetArea()), FwGetArea() }
+	Local _cProcessa    := GetMV("CMV_FAT012",,.T.)
+	Local _cQuery       := ""
+	Local _cTmpAlias    := GetNextAlias()
+	Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 
 	
+	
+	
+	
+	
+	
+	
+	
+	
 	//Gera NumBCo transferido do  SF2460
-	If findfunction("U_CMVFAT01") //
-	
+	If findfunction("U_CMVFAT01")
+        While !LockByName("M460FIMBOL", .T., .T.)
+            nX := 4000
+            Sleep(nX)
+        EndDo
     	U_CMVFAT01()
-	
+	    UnLockByName("M460FIMBOL",.T.,.T.)
     EndIf
     
 	//If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
@@ -74,13 +78,22 @@ Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
         
     EndIf
 
-    RestArea(aArea   )
-    RestArea(aAreaSF2)
-    RestArea(aAreaVV0)
-    RestArea(aAreaVV9)
-    RestArea(aAreaSD2)
-    RestArea(aAreaSC5)
-    RestArea(aAreaSE1)
-    RestArea(aAreaSA1)
+    //Função para gravar o historico no título - E1_HIST|E2_HIST
+    U_EVSHISTOR(FunName())
 
+    //Define o TP SAP de acordo com a natureza - Chamado 000291/000541
+	If ExistBlock("F0129101")                    
+		U_F0129101(FUNNAME())
+	Endif
+
+    //MIT044/GAP019 (ID213) - 3.09: Devolucao e Compensacao Automatica -
+    //identifica se a NF finalizada e uma devolucao (TES com F4_TIPO='E'
+    //misturado em documento de saida) e, se for, valida a situacao
+    //bancaria do titulo original antes de deixa-lo apto a compensacao
+    //automatica pelo F.13 (ID64MIT), que nao faz essa validacao sozinho.
+    If U_C68EHDEV()
+        U_C68VALDV()
+    EndIf
+
+    AEval(aArea, {|area| FwRestArea(area)})
 Return()

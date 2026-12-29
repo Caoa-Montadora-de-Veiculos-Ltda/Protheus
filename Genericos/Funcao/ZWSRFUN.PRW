@@ -515,13 +515,13 @@ Begin Sequence
 				_cCodEmp 	:= '01'
 				_cCodFil  	:= _cFilMat
 			Endif
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			RpcSetEnv( _cCodEmp, _cCodFil )
 		Else 
 			If Type("cEmpAnt") <> "C" .or. Type("_cCodFil") <> "C" .or. cEmpAnt <> _cCodEmp .or. (!Empty(_cCodFil) .And. cFilAnt <> _cCodFil)
 				RpcClearEnv() 
-				RPCSetType(3) 
-				RpcSetEnv(_cCodEmp,_cCodFil,,,,GetEnvServer(),{ })
+				//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+				RpcSetEnv(_cCodEmp,_cCodFil) //,,,,GetEnvServer(),{ })
 			EndIf
 		EndIf
 	Endif	

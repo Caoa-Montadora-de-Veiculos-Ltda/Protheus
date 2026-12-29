@@ -202,18 +202,6 @@ If Select("TRB1") > 0
     dbCloseArea()
 EndIf
 
-/*
-///TCDelFile(_cArqTRB)
-
-_cArqTRB   := Criatrab(_aStruLog,.T.)
-_cIndice   := CriaTrab(Nil,.F.)
-_cChaveInd := "LINHA"
-
-dbCreate( _cArqTRB , _aStruLog , "TOPCONN" )
-dbUseArea( .T., __LocalDriver, _cArqTRB , "TRB1", .F., .F. )
-dbCreateIndex( _cArqTRB ,_cChaveInd )
-*/
-
 oTempTable := FWTemporaryTable():New( "TRB1" )
 oTemptable:SetFields( _aStruLog )
 oTempTable:AddIndex("01", {"LINHA"} )

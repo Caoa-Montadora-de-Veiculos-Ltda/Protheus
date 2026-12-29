@@ -44,6 +44,9 @@ Local n_RecnoSc6 As Numeric
 Local nQtdLib    As Numeric
 Local lReservOk  As Logical
 Local cNum       As Character
+// Trecho descontinuado BSO MigCli
+//
+Local cCodUsr    := RetCodUsr()
 
 Private lMsHelpAuto As Logical
 Private lMsErroAuto As Logical
@@ -104,7 +107,7 @@ If Upper(Alltrim(FunName())) $ "ZFATF019|ZFATF020"
                 aItens := {}
                 aCab   := {{"DA_PRODUTO" ,SD1->D1_COD    ,Nil},;
                            {"DA_NUMSEQ"  ,SD1->D1_NUMSEQ ,Nil}}
-        
+
                 axItem := {{"DB_ITEM"    ,"0001"         ,Nil},;
                            {"DB_ESTORNO" ," "            ,Nil},;
                            {"DB_LOCALIZ" ,SD2->D2_LOCALIZ,Nil},;
@@ -112,7 +115,7 @@ If Upper(Alltrim(FunName())) $ "ZFATF019|ZFATF020"
                            {"DB_NUMSERI" ,SD2->D2_NUMSERI,Nil},;
                            {"DB_QUANT"   ,1              ,Nil}}
                 Aadd(aItens,axItem)
-        
+
                 lMsErroAuto := .F.
                 FWMsgRun(, {|oSay|  MATA265( aCab, aItens, 3) }, "Devolver Notas Fiscais", "Endereçando")
                 If lMsErroAuto ; MostraErro() ; EndIf
@@ -167,7 +170,7 @@ If Upper(Alltrim(FunName())) $ "ZFATF019|ZFATF020"
                                               +SD2->D2_NUMSERI))
 
                     SC9->(RecLock("SC9",.F.))
-                    SC9->C9_XCODMAR := SC6->C6_XCODMAR	; SC9->C9_XMODVEI := SC6->C6_XMODVEI ; SC9->C9_XSEGMOD := SC6->C6_XSEGMOD
+                    SC9->C9_XCODMAR := SC6->C6_XCODMAR    ; SC9->C9_XMODVEI := SC6->C6_XMODVEI ; SC9->C9_XSEGMOD := SC6->C6_XSEGMOD
                     SC9->C9_XFABMOD := SC6->C6_XFABMOD  ; SC9->C9_XCORINT := SC6->C6_XCORINT ; SC9->C9_XCOREXT := SC6->C6_XCOREXT
                     SC9->C9_XGRPMOD := ""
                     SC6->(MsUnLock())
@@ -198,7 +201,7 @@ If Upper(Alltrim(FunName())) $ "ZFATF019|ZFATF020"
                         VB0->VB0_CHAINT := VV1->VV1_CHAINT
                         VB0->VB0_DATBLO := Date()
                         VB0->VB0_HORBLO := Val(Left(Time(), 2) + Substr(Time(), 4, 2))
-                        VB0->VB0_USUBLO := RetCodUsr()
+                        VB0->VB0_USUBLO := cCodUsr
                         VB0->VB0_MOTBLO := "DEVOLUCAO DE NOTA FISCAL"
                         VB0->VB0_DATVAL := Stod("20501231")
                         VB0->VB0_HORVAL := Val(Left(Time(), 2) + Substr(Time(), 4, 2))

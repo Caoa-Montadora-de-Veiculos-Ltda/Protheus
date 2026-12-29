@@ -18,8 +18,8 @@ User function xlsxToArr(cArq, cIdPlan, cDelimiter, lSend2Srv as logical)
     Local aRes      := nil
     Local lEnd      := .F.
 
-    Default cIdPlan    := "1"
-    Default cArq       := ""
+    Default cIdPlan := "1"
+    Default cArq    := ""
     Default cDelimiter := ","
     Default lSend2Srv  := .F.
 
@@ -50,6 +50,13 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
        cDelimiter := ","		
     EndIf
 
+    //Testar se existe excel instalado na maquina
+    /*
+    If ApOleClient("MsExcel") = .F.
+        ApMsgStop("Não detectei excel instalado na máquina:", cMsgHead)
+        Return aRes
+    EndIf
+    */
     // Se nao enviar cArq, abre dialogo para escolher o arquivo
     If Empty(cArq) = .T.
   
@@ -114,9 +121,9 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
                 FRename(cArqTmp, cArqCsv)
                 Exit
             Else
-                ApMsgStop("A conversão excedeu o tempo limite para o arquivo" + cArq, cMsgHead)
-                Return aRes
-            EndIF
+	            ApMsgStop("A conversão excedeu o tempo limite para o arquivo" + cArq, cMsgHead)
+	            Return aRes
+        	EndIf
         EndIf
 
         oProcess:IncRegua2("Convertendo arquivo...")
@@ -159,6 +166,7 @@ Static Function Converter(cArq, cIdPlan, cDelimiter, oProcess, lEnd, lSend2Srv a
         FErase(cArqTmp)
         Return aRes
     EndIf
+
 
     oProcess:IncRegua1("3/4 Ler Arquivo CSV")
     oProcess:SetRegua2(Len(aLines))

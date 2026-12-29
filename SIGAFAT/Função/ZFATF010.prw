@@ -38,7 +38,7 @@ Begin Sequence
 			CONOUT("INICIANDO EMPRESA " + _cEmpresa)
 			CONOUT("INICIANDO FILIAL "  + _cFilial)
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "FAT"
 			_lAbre		:= .T.
 		ElseIf Type("cFilAnt") <> "C"
@@ -47,7 +47,7 @@ Begin Sequence
 			CONOUT("INICIANDO EMPRESA "+_cEmpresa)
 			CONOUT("INICIANDO FILIAL "+_cFilial)
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "FAT"
 			_lAbre		:= .T.
 		EndIf

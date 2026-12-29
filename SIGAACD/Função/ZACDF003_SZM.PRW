@@ -5,42 +5,48 @@
 #DEFINE  KEY_ESC     27
 #DEFINE  NROWS       12
 #DEFINE  NCOLS       24
-#DEFINE CRLF  	CHAR(13) + CHAR(10)
+#DEFINE CRLF      CHAR(13) + CHAR(10)
 
 /*==============================================================================================
-Funcao.........:	ZACDF003
-Descricao......:	Gravar a movimentação de Container entre armazéns em tabela auxiliar para posterior processamento
-Autor..........:	Valter Carvalho
-Criação........:	19/03/2020  vtdebug
+Funcao.........:    ZACDF003
+Descricao......:    Gravar a movimentação de Container entre armazéns em tabela auxiliar para posterior processamento
+Autor..........:    Valter Carvalho
+Criação........:    19/03/2020  vtdebug
 ==============================================================================================*/
 User Function ZACDF003( cXlote )   // vtdebug
     Local oUnitz    := Nil
     Local i         := 1
     Local aUnitz    := {}
     Local aErrT     := {}
-    Local lLoop		:= .T.
-    Local cOriLoc  	:= Space(TamSx3("NNR_CODIGO")[1])   		//aramzem orige
-    Local cOriEnd  	:= Space(TamSx3("BE_LOCALIZ")[1])   		// endereco origem
-    Local cDstLoc 	:= Space(TamSx3("NNR_CODIGO")[1])           //  armazem destino
-    Local cDstEnd	:= Space(TamSx3("BE_LOCALIZ")[1])		    //  endereco destino
+    Local lLoop        := .T.
+    Local cOriLoc      := Space(TamSx3("NNR_CODIGO")[1])           //aramzem orige
+    Local cOriEnd      := Space(TamSx3("BE_LOCALIZ")[1])           // endereco origem
+    Local cDstLoc     := Space(TamSx3("NNR_CODIGO")[1])           //  armazem destino
+    Local cDstEnd    := Space(TamSx3("BE_LOCALIZ")[1])            //  endereco destino
+    // Trecho descontinuado BSO MigCli
+    //  Local cXcont    := Space(TamSx3("WN_XCONT")[1])
+//
     Local cXcont    := Space(TamSx3("WN_XCONT")[1])
+    Local cCodUsr   := RetCodUsr()
 
     VtSetSize(NROWS , NCOLS)
 
     While lLoop = .T.
-
-		If (RetCodUsr() $ '000358|000429') = .T.
+        // Trecho descontinuado BSO MigCli
+        //
+        //  If (RetCodUsr() $ '000358|000429') = .T.
+        If (cCodUsr $ '000358|000429') = .T.
             cXcont      := "INKU2560412"
             cOriLoc     := "907"
             cOriEnd     := "BRGLPATIO06"
         else
             cXcont      := Space(TamSx3("WN_XCONT")[1])
-            cOriLoc  	:= Space(TamSx3("NNR_CODIGO")[1])   		//aramzem orige
-            cOriEnd  	:= Space(TamSx3("BE_LOCALIZ")[1])   		// endereco origem
+            cOriLoc      := Space(TamSx3("NNR_CODIGO")[1])           //aramzem orige
+            cOriEnd      := Space(TamSx3("BE_LOCALIZ")[1])           // endereco origem
         EndIf
 
-        cDstLoc 	:= Space(TamSx3("NNR_CODIGO")[1])           //  armazem destino
-        cDstEnd		:= Space(TamSx3("BE_LOCALIZ")[1])			//  endereco destino
+        cDstLoc     := Space(TamSx3("NNR_CODIGO")[1])           //  armazem destino
+        cDstEnd        := Space(TamSx3("BE_LOCALIZ")[1])            //  endereco destino
 
         aErrT := {}
 
@@ -102,7 +108,7 @@ User Function ZACDF003( cXlote )   // vtdebug
         VtClear()
         @ 00, 00 VtSay "- Transf CONTAINER(2/2)-"
 
-        @ 02, 00 VtSay "Armz.Destino:           "	 
+        @ 02, 00 VtSay "Armz.Destino:           "     
         @ 03, 00 VtGet cDstLoc Pict PesqPict("NNR", "NNR_CODIGO") Valid ValidaInf("NNR", 1, FwXfilial("NNR") + cDstLoc, "NNR_CODIGO")
 
         @ 04, 00 VtSay "Endereco Destino:       " 
@@ -123,7 +129,7 @@ User Function ZACDF003( cXlote )   // vtdebug
             @ 00, 00 VtSay "Valid.Seq abast: " + cValtoChar(i) + "-" + cValtoChar(Len(aUnitz))
 
             oUnitz := TrfUnit():new(aUnitz[i], cOriLoc, cOriEnd, cDstLoc, cDstEnd)
-            
+
             If oUnitz:Chk_DC3() = .F.
                 Aeval(oUnitz:GetErros(), {|cIt| Aadd(aResT, cIt)})
             EndIf    
@@ -138,16 +144,15 @@ User Function ZACDF003( cXlote )   // vtdebug
             Aadd(aErrT, " - Endereço destino não é unitizável.")
         EndIf
 
-		// verificar se tem bloqueio no end destino
-		xValor := Posicione("SBE", 1, cFilAnt + cDstLoc + cDstEnd, "BE_STATUS")
-		If (xValor $ "3|4|6") = .T.
+        // verificar se tem bloqueio no end destino
+        xValor := Posicione("SBE", 1, cFilAnt + cDstLoc + cDstEnd, "BE_STATUS")
+        If (xValor $ "3|4|6") = .T.
             Aadd(aErrT, "- Endereço destino bloqueado, com status de " + RetSX3Box(GetSX3Cache("BE_STATUS", "X3_CBOX"),,,1)[Val(xValor),3])
-		EndIf
+        EndIf
 
-     
-		// verifica se tem espaço no Endereco destino
+        // verifica se tem espaço no Endereco destino
         oUnitz := TrfUnit():new("", cOriLoc, cOriEnd, cDstLoc, cDstEnd)
-        
+
         // checar a capacidade do destino
         oUnitz:Chk_CapDst(Len(aUnitz)) = .F.
 
@@ -167,32 +172,34 @@ User Function ZACDF003( cXlote )   // vtdebug
     VtClear()
 Return
 
-
 /*============================================================================================
-Funcao.........:	OkEndUniz()
-Descricao......:	Verifica se o endereço de destno está em endereço unitizável
-Autor..........:	Valter Carvalho
-Criação........:	20/06/2020
+Funcao.........:    OkEndUniz()
+Descricao......:    Verifica se o endereço de destno está em endereço unitizável
+Autor..........:    Valter Carvalho
+Criação........:    20/06/2020
 ============================================================================================== */
 Static Function OkEndUniz(cDstLoc, cDstEnd)
     Local lRes    := .T.        
     Local cTpEstr := Posicione("SBE", 1, FwXfilial("SBE") + cDstLoc + cDstEnd, "BE_ESTFIS")
-            
+
     If Posicione("DC8", 1, cFilAnt + cTpEstr, "DC8_STATUS") = "2"
         lRes := .F.
     EndIf
 
 Return lRes
 
-
 /*============================================================================================
-Funcao.........:	GrvSZJ()
-Descricao......:	Efetua a gravação dos registro na SZJ
-Autor..........:	Valter Carvalho
-Criação........:	20/06/2020
+Funcao.........:    GrvSZJ()
+Descricao......:    Efetua a gravação dos registro na SZJ
+Autor..........:    Valter Carvalho
+Criação........:    20/06/2020
 ============================================================================================== */
 Static Function GrvSZJ(cOriLoc, cOriEnd, cDstLoc, cDstEnd, aUnitz, cXcont )
-    Local i     := 1 
+// Trecho descontinuado BSO MigCli
+//    Local i     := 1 
+//
+    Local i       := 1 
+    Local cCodUsr := RetCodUsr()
 
     DbSelectArea("SZJ")
     DbSetOrder(1)
@@ -202,30 +209,31 @@ Static Function GrvSZJ(cOriLoc, cOriEnd, cDstLoc, cDstEnd, aUnitz, cXcont )
         @ 02,00 VtSay "Gravando movimento: " + cValtoChar(i) + "- " + cValtoChar(Len(aUnitz))
 
         RecLock("SZJ", .T.)
-        SZJ->ZJ_FILIAL	:= cFilAnt
-        SZJ->ZJ_DOCTO	:= Space(tamsx3("ZJ_DOCTO")[1])
+        SZJ->ZJ_FILIAL    := cFilAnt
+        SZJ->ZJ_DOCTO    := Space(tamsx3("ZJ_DOCTO")[1])
         SZJ->ZJ_TIPO    := "T"
         SZJ->ZJ_TIPOUNI := ""
         SZJ->ZJ_STATUS  := ""
-        SZJ->ZJ_PRODUTO	:= Space(TamSx3("B1_COD")[1])
-        SZJ->ZJ_QTDE	:= 0
+        SZJ->ZJ_PRODUTO    := Space(TamSx3("B1_COD")[1])
+        SZJ->ZJ_QTDE    := 0
 
-        SZJ->ZJ_LOCORI	:= cOriLoc
-        SZJ->ZJ_ENDORI	:= cOriEnd
-        SZJ->ZJ_IDUNIT	:= aUnitz[i]
+        SZJ->ZJ_LOCORI    := cOriLoc
+        SZJ->ZJ_ENDORI    := cOriEnd
+        SZJ->ZJ_IDUNIT    := aUnitz[i]
 
-        SZJ->ZJ_LOCDEST	:= cDstLoc
+        SZJ->ZJ_LOCDEST    := cDstLoc
         SZJ->ZJ_ENDDEST := cDstEnd
-        SZJ->ZJ_IDUDEST	:= aUnitz[i]
+        SZJ->ZJ_IDUDEST    := aUnitz[i]
         SZJ->ZJ_HRLEITU := Time()
-        SZJ->ZJ_USR     := RetCodUsr()
+        // Trecho descontinuado BSO MigCli
+        //  SZJ->ZJ_USR     := RetCodUsr()
+        SZJ->ZJ_USR     := cCodUsr
         SZJ->ZJ_DATA    := Date()
 
         SZJ->(Msunlock())
     Next
 
     SZJ->(DbCloseArea())
-    
 
     // efetue o update da tabela de monitoramento dos erros
     TCSqlExec( "UPDATE " + RetSqlName("SZN") + " SET ZN_STATUS = '1' WHERE D_E_L_E_T_ = ' ' AND ZN_XCONT = '" + cXcont + "'  " )
@@ -233,12 +241,11 @@ Static Function GrvSZJ(cOriLoc, cOriEnd, cDstLoc, cDstEnd, aUnitz, cXcont )
     VtAlert("Registrado com sucesso " + Padl(Len(aUnitz), 4, "0") + " Unitizadores"   , "", .T.)
 Return
 
-
 /*==============================================================================================
-Funcao.........:	validaInf(cTabela, nIndice, xVlPesq, cCampo)
-Descricao......:	Pesquisa de um armazem ou endereço existe
-Autor..........:	Valter Carvalho
-Criação........:	13/03/2020
+Funcao.........:    validaInf(cTabela, nIndice, xVlPesq, cCampo)
+Descricao......:    Pesquisa de um armazem ou endereço existe
+Autor..........:    Valter Carvalho
+Criação........:    13/03/2020
 ============================================================================================== */
 Static Function ValidaInf(cTabela, nIndice, xVlPesq, cCampo)
     Local lRes := .T.
@@ -250,12 +257,11 @@ Static Function ValidaInf(cTabela, nIndice, xVlPesq, cCampo)
 
 Return lRes
 
-
 /*============================================================================================
-Funcao.........:	IsXloteOk
-Descricao......:	Pesquisa se o container existe
-Autor..........:	Valter Carvalho
-Criação........:	19/06/2020
+Funcao.........:    IsXloteOk
+Descricao......:    Pesquisa se o container existe
+Autor..........:    Valter Carvalho
+Criação........:    19/06/2020
 ============================================================================================== */
 Static Function IsXloteOk(cXcont)
     Local cmd   := ""
@@ -274,7 +280,7 @@ Static Function IsXloteOk(cXcont)
     cmd += CRLF + " AND ZM_CONT    = '" + cXcont + "' "
 
     TcQuery cmd new Alias (cAlias)
- 
+
     lRes := !Empty( (cAlias)->ZM_UNIT )
 
     (cAlias)->(DbCloseArea())
@@ -286,12 +292,11 @@ Static Function IsXloteOk(cXcont)
 
 Return lRes
 
-
 /*=============================================================================================
-Funcao.........:	GetUnitzC
-Descricao......:	Obtem a lista de unitizadores que estao no endereço informado pelo operador
-Autor..........:	Valter Carvalho
-Criação........:	19/06/2020
+Funcao.........:    GetUnitzC
+Descricao......:    Obtem a lista de unitizadores que estao no endereço informado pelo operador
+Autor..........:    Valter Carvalho
+Criação........:    19/06/2020
 ============================================================================================== */
 Static Function GetUnitzC(cXcont, cOriLoc, cOriEnd)
     Local cAlias    := GetNextAlias()
@@ -316,10 +321,10 @@ Static Function GetUnitzC(cXcont, cOriLoc, cOriEnd)
 Return aRes
 
 /*=============================================================================================
-Funcao.........:	GetcHawb
-Descricao......:	Consulta o numero do embarque relacionado ao container
-Autor..........:	Valter Carvalho
-Criação........:	19/06/2020
+Funcao.........:    GetcHawb
+Descricao......:    Consulta o numero do embarque relacionado ao container
+Autor..........:    Valter Carvalho
+Criação........:    19/06/2020
 ============================================================================================== */
 Static Function GetcHawb(cXcont)
     Local cmd := ""
@@ -343,29 +348,28 @@ Static Function GetcHawb(cXcont)
 
 Return cmd
 
-
 /*============================================================================================
-Funcao.........:	zShowErr
-Descricao......:	Mostra uma grid com os erros e grava o log de erros
-Autor..........:	Valter Carvalho
-Criação........:	08/05/2020
+Funcao.........:    zShowErr
+Descricao......:    Mostra uma grid com os erros e grava o log de erros
+Autor..........:    Valter Carvalho
+Criação........:    08/05/2020
 ==============================================================================================*/
 Static Function zShowErr(aErrT, cXcont)
     Local i         := 1
     Local aAux      := {}
-	Local aCab		:= {"Erros na Rotina"}
-	Local aSize   	:= {1}
-	Local cTexto    := ""
-    
+    Local aCab        := {"Erros na Rotina"}
+    Local aSize       := {1}
+    Local cTexto    := ""
+
     VtClear()
 
-	// array de larguras das colunas
-	Aeval(aErrT, {|aIt| Iif(Len(aIt) > aSize[1], aSize[1] := Len(aIt), "" )})
+    // array de larguras das colunas
+    Aeval(aErrT, {|aIt| Iif(Len(aIt) > aSize[1], aSize[1] := Len(aIt), "" )})
 
-	@ 0,0 VTSAY "ESC:Voltar" 
+    @ 0,0 VTSAY "ESC:Voltar" 
 
     VTBeep()
-    
+
     // montar o array das mensagens
     For i:=1 to Len(aErrT)
         If aScan(aAux, aErrT[i]) = 0
@@ -381,7 +385,7 @@ Static Function zShowErr(aErrT, cXcont)
     DbSelectArea("SZN")
     DbSetOrder(1)
     RecLock("SZN", .T.)
-    
+
     SZN->ZN_FILIAL  := cFilAnt
     SZN->ZN_HAWB    := GetcHawb(cXcont)
     SZN->ZN_XCONT   := cXcont
@@ -394,19 +398,16 @@ Static Function zShowErr(aErrT, cXcont)
 Return
 
 /*============================================================================================
-Funcao.........:	FValBrw
-Descricao......:	Função que controla os eventos de tecla no browse de detalhes. 
-Autor..........:	Valter Carvalho
-Criação........:	08/05/2020
+Funcao.........:    FValBrw
+Descricao......:    Função que controla os eventos de tecla no browse de detalhes. 
+Autor..........:    Valter Carvalho
+Criação........:    08/05/2020
 ==============================================================================================*/
 Static Function FValBrw()
-	Local nRes := 2
+    Local nRes := 2
 
     If VtLastKey() =  KEY_ESC
-		nRes :=  0
+        nRes :=  0
     EndIf
 return nRes
-
-
-
 

@@ -95,6 +95,14 @@ Begin Sequence
 		Endif
 	Endif
     
+	/* #Virada-2510 - INICIO
+
+	- A partir do release 12.1.2510, a função RpcSetEnv vai gerar exceção caso seja usada em REST ou SOAP 
+	  Nas requisições é necessário passar a empresa e filial separados por vírgula no tenantId (header). 
+	  Comentado para manter historico.
+
+	  Documentação: https://centraldeatendimento.totvs.com/hc/pt-br/articles/4410465974167-Cross-Segmento-TOTVS-Backoffice-Linha-Protheus-ADVPL-Abertura-de-ambiente-em-Web-Service
+
 	//Tratar abertura da empresa conforme enviado no parametro
 	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
     	RpcClearEnv() 
@@ -104,6 +112,19 @@ Begin Sequence
         	Break
 		Endif
 	EndIf
+	
+	#Virada-2510 - FIM 
+	*/
+
+	// #Virada-2510 - INICIO - Tratamento a seguir para filial enviada diferente da filial corrente.
+	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
+
+		U_ZRETMsgJson("ambiente","A Empresa/Filial enviada na integracao esta divergente do ambiente protheus, verifique a chave PrepareIn da seção URI "+;
+	                             "e indicar no campo tenantId a empresa e filial que devem ser processados no HEADER da requisição ! ")
+        Break
+
+	Endif
+	//#Virada-2510 - FIM
 	
 	//Valida se esta cadastrado 
 	/*
@@ -365,10 +386,9 @@ Begin Sequence
 	ZRESTSA1Alterados(  "A1_CONTRIB"	, _cContrib    										, @_oSA1Mod, @_aAlterado, _lNovo )   // Contribuinte Sim N?o         
 	ZRESTSA1Alterados(  "A1_DTNASC"		, _dDataNasc										, @_oSA1Mod, @_aAlterado, _lNovo )   // Data Nascimento
 	ZRESTSA1Alterados(  "A1_XCNPJV"		, _cCNPJNome										, @_oSA1Mod, @_aAlterado, _lNovo )   // CNPJ Nomeada
-	If Len(_cCnPjCpf) >= 14 .And. _cTipoCli <> "X"
+	//If ( ( AllTrim(FwCodEmp()) == "2020" .And. AllTrim(FwFilial()) == "2001" ) .Or. ( AllTrim(FwCodEmp()) == "9010" .And. AllTrim(FwFilial()) == "HAD1" ) ) //Empresa 02-Franco da Rocha | 90- HMB
+	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
 		ZRESTSA1Alterados(  "A1_XINTEG"		,"X"	        									, @_oSA1Mod, @_aAlterado, _lNovo )   // Registro Integrado S=Integra RgLog;N=Nao Integra RgLog;X=Integrado RgLog                                                                                    
-	Else
-		ZRESTSA1Alterados(  "A1_XINTEG"		,"N"	        									, @_oSA1Mod, @_aAlterado, _lNovo )   // Registro Integrado S=Integra RgLog;N=Nao Integra RgLog;X=Integrado RgLog                                                                                    
 	EndIf
   
 	//Se conseguir validar as informa??es
@@ -722,6 +742,11 @@ Default _cHsIni		:= Time()
 				_aCampos)				//Campos pr? definidos para gravar no SZ1 
 Return Nil
 
+/* #Virada-2510 - INICIO
+
+ - Função comentada por manipular a variavel cEmpAnt - Não permitido 
+   Foi pesquisado em todos os fontes do projeto, esta função não é chamada em nenhum lugar.
+   Comentado para manter historico.
 
 User Function ValZRESTSA1()
 Local _oJson := JsonObject():new()
@@ -751,3 +776,5 @@ Private cFilAnt := ""
 	_aRet := U_ZRESTSA1(@_oJson, _cEmpFil, _cResp)
 
 Return 
+
+/* #Virada-2510 - FIM

@@ -79,6 +79,7 @@ User Function CMVPCP07( aParam )
 	Local cFunTAP	:= ""
 	Local nI
 
+	Local lJob := Select('SM0')==0
 	Private lMsErroAuto    := .F.
 	Private lMsHelpAuto	   := .T.
 	Private lAutoErrNoFile := .T.
@@ -120,8 +121,9 @@ User Function CMVPCP07( aParam )
 	� Prepara豫o do Ambiente.                                                                                  |
 	읕컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴켸
 	*/
-	RpcSetEnv( aParam[1][1] , aParam[1][2] , Nil, Nil, "PCP", Nil )//, aTables )
-
+	If lJob
+		RpcSetEnv( aParam[1][1] , aParam[1][2] , Nil, Nil, "PCP", Nil )//, aTables )
+	Endif
 	SetFunName("CMVPCP07")
 	
 	Private cSeqTrim	:= SuperGetMV("CMV_PCP07A",,"003") // C2_SEQUEN para TRIM
@@ -583,8 +585,9 @@ User Function CMVPCP07( aParam )
 	� Finaliza豫o do Ambiente.                                                                                 |
 	읕컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴켸
 	*/
-	RpcClearEnv()
-	
+	If lJob
+		RpcClearEnv()
+	Endif
 //	UnLockByName(cNomLck,.F.,.F. )
 
 	ConOut("## CMVPCP07 [Filial "+cFilAnt+"] Encerrado "+Dtoc(Date())+"-"+Time()+" ##")

@@ -91,7 +91,7 @@ Return
 
 User Function MontaBrw( )
 
-Local cArqTmp   := Criatrab(,.F.)
+Local cArqTmp   := GetNextAlias()
 //Local linverte 	:= .F.
 Local aCmpTrb	:= {}
 Local aCampos 	:= {}

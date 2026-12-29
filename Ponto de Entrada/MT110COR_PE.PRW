@@ -27,4 +27,7 @@ For i:=1 to Len(aLocCor)
 	Endif
 Next
 
+	//MIT031 - ID029 - Guarda o valor da variável para uso no PE M110MONT
+	U_F0102903(aLocCor)
+
 Return(aLocCor)

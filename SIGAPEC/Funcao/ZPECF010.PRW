@@ -57,8 +57,8 @@ Recebe 		Json Autoware POST
 /*/
 Static Function ZPECF010PR( _oJson )
 
-Local _cAntEmp      := cEmpAnt
-Local _cAntFil      := cFilAnt
+//Local _cAntEmp      := cEmpAnt
+//Local _cAntFil      := cFilAnt
 
 Local _cEmpresa     := Space(02)
 Local _cFilAtu      := Space(04)
@@ -103,6 +103,15 @@ Local _cPedido
 		_cFilAtu := _cFilAtu+Space(Len(SM0->M0_CODFIL)-Len(_cFilAtu))
 		//_cFilAtu := '2020012001'
 	EndIf
+
+	/* #Virada-2510 - INICIO
+
+	- A partir do release 12.1.2510, a função RpcSetEnv vai gerar exceção caso seja usada em REST ou SOAP 
+	  Nas requisições é necessário passar a empresa e filial separados por vírgula no tenantId (header). 
+	  Comentado para manter historico.
+
+   	  Documentação: https://centraldeatendimento.totvs.com/hc/pt-br/articles/4410465974167-Cross-Segmento-TOTVS-Backoffice-Linha-Protheus-ADVPL-Abertura-de-ambiente-em-Web-Service
+	  
     //Tratar abertura da empresa conforme enviado no parametro
 	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
     	RpcClearEnv() 
@@ -111,6 +120,18 @@ Local _cPedido
 	//PREPARE ENVIRONMENT EMPRESA "99" FILIAL "01" MODULO 'FAT' FUNNAME 'MATA120'
 	//abre a tabela posicionada no indice
 	EndIf
+
+	#Virada-2510 - FIM 
+    */
+
+	// #Virada-2510 - INICIO - Tratamento a seguir para filial enviada diferente da filial corrente.
+	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
+		U_ZRETMsgJson("Empresa", "A Empresa/Filial enviada na integracao esta divergente do ambiente protheus, verifique a chave PrepareIn da seção URI "+;
+	                  "e indicar no campo tenantId a empresa e filial que devem ser processados no HEADER da requisição ! ")
+		_lRet := .F.
+        Return .F. //Break
+	EndIf
+	//#Virada-2510 - FIM
 
 	VS1->(DbSetOrder(01))  //VS1_FILIAL+VS1_NUMORC                                                                                                                                                                                                                                   
 	VS3->(DbSetOrder(01))  //VS3_FILIAL+VS3_NUMORC                                                                                                                                                                                                                                   
@@ -136,12 +157,22 @@ Local _cPedido
 	EndIf
 //// End Sequence
 
-cEmpAnt := _cAntEmp
-cFilAnt := _cAntFil
+	/* #Virada-2510 - INICIO
 
-RpcClearEnv() 
-RPCSetType(3) 
-RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+    - A partir do release 12.1.2510, a função RpcSetEnv vai gerar exceção caso seja usada em REST ou SOAP 
+    Nas requisições é necessário passar a empresa e filial separados por vírgula no tenantId (header). 
+    Comentado para manter historico.
+
+	Documentação: https://centraldeatendimento.totvs.com/hc/pt-br/articles/4410465974167-Cross-Segmento-TOTVS-Backoffice-Linha-Protheus-ADVPL-Abertura-de-ambiente-em-Web-Service
+
+	cEmpAnt := _cAntEmp
+	cFilAnt := _cAntFil
+
+	RpcClearEnv() 
+	RPCSetType(3) 
+	RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
+	#Virada-2510 - FIM */
 
 Return _lRet
 

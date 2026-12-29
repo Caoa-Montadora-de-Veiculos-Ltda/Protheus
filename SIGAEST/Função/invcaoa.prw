@@ -202,7 +202,7 @@ If ( lOpen := MyOpenSm0(.T.) )
 
 			SM0->( dbGoTo( aRecnoSM0[nI][1] ) )
 
-			RpcSetType( 3 )
+			//RpcSetType( 3 ) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			RpcSetEnv( SM0->M0_CODIGO, SM0->M0_CODFIL )
 
 			lMsFinalAuto := .F.

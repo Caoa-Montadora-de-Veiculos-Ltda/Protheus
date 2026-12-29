@@ -1,5 +1,5 @@
 #Include "Totvs.CH"
-#Include "Protheus.ch"
+//#Include "Protheus.ch"
 
 /*
 =====================================================================================
@@ -679,7 +679,7 @@ Static Function ZFATF14SA1(_cCliFat, _cTpCred, _nValAtr, _nValAbe, _nValBo, _nVa
 	Local _cAliasPesq 	:= GetNextAlias()
 	Local _aGrvLog		:= {}
 	//Local _nPos
-	Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
+	//Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
 
 	Begin Sequence
 		//No caso de não estar informada a loja

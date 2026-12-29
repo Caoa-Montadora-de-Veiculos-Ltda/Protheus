@@ -98,14 +98,19 @@ User Function CMVAUT01(aCabPed,aITEM)
 	Private lIsBlind := IsBlind() .OR. Type("__LocalDriver") == "U"
 
 	IF lIsBlind
-		RpcSetType(3)
-		RpcSetEnv(_aMatriz[1],_aMatriz[2])
-		If !LockByName("CMVAUT01")
+		// RpcSetType(3)
+		If SELECT("SM0") == 0
+			RpcSetEnv(_aMatriz[1],_aMatriz[2])
+			If !LockByName("CMVAUT01")
 
-			Conout("JOB ja em Execucao : CMVAUT01 " + DTOC(dDATABASE) + " - " + TIME() )
+				Conout("JOB ja em Execucao : CMVAUT01 " + DTOC(dDATABASE) + " - " + TIME() )
 
-			RpcClearEnv()
-			Return
+				RpcClearEnv()
+				Return
+			EndIf
+		Else
+			cFilAnt := _aMatriz[2]
+			FWSM0Util():setSM0PositionBycFilAnt()
 		EndIf
 		Conout(""+ SOAPNAME + " - Empresa: " + AllTrim(_aMatriz[1]) + " - Filial: " + AllTrim(_aMatriz[2])  +" - " + DTOC(dDATABASE) + " - " + TIME() )
 	EndIf
@@ -148,14 +153,26 @@ WSMETHOD WSCAOA_INCLUSAO_PEDIDO_ATACADO WSRECEIVE aDadosPed WSSEND aRetorno WSSE
 	Local   aRec      := {}
 	Local   nI        := 0
 	Local   _cEmpresa := "01"   // Código da Empresa que deseja manipular
+	Local   lAmbOk    := .T.
 	Local   _cFilial  := "2010022001"   // Código da Filial que deseja manipular
 	
 	Private cError    := ""
 	Private bError    := ErrorBlock({ |oError| cError := oError:Description})
 
-	RpcClearEnv()
-	RPCSetType(3)
-	If !RpcSetEnv(_cEmpresa, _cFilial,,,, GetEnvServer(), {})
+	// RpcClearEnv()
+	// RPCSetType(3)
+	// If !RpcSetEnv(_cEmpresa, _cFilial,,,, GetEnvServer(), {})
+	// Empresa ja aberta: posiciona na filial do servico e renova a data base. Fechada (ou outra empresa): abre, como em Producao.
+	If SELECT("SM0") > 0 .And. cEmpAnt == _cEmpresa
+		cFilAnt := _cFilial
+		FWSM0Util():setSM0PositionBycFilAnt()
+		dDataBase := Date()
+	Else
+		RpcClearEnv()
+		lAmbOk := RpcSetEnv(_cEmpresa, _cFilial,,,, GetEnvServer(), {})
+	EndIf
+
+	If !lAmbOk
 		::aRetorno:cdPedido1 := ""
 		::aRetorno:cdRetorno := "X"
 		::aRetorno:dsRetorno := "Nao foi possivel conectar na empresa/filial."
@@ -888,7 +905,7 @@ User Function zVerifPed(aParam1,aParam2)
 
 	cQuery := " "
 	cQuery += " SELECT SZ1.R_E_C_N_O_ as NUMREC FROM " + RetSQLName("SZ1") + "  SZ1 "
-	cQuery += " WHERE SZ1.D_E_L_E_T_ <> '*' "
+	cQuery += " WHERE SZ1.D_E_L_E_T_ = ' ' "
 	cQuery += "   AND SZ1.Z1_FILIAL = '" + FWxFilial('SZ1'  ) + "' "
 	cQuery += "   AND SZ1.Z1_CNPJ   = '" + ALLTRIM(cWSCNPJ  ) + "' "
 	cQuery += "   AND SZ1.Z1_PEDAUT = '" + ALLTRIM(cWSPedido) + "' "
@@ -993,7 +1010,7 @@ User Function zSZ1STS(cWSPedido , cWSCNPJ,cSta )
 	
 	cQuery := " "
 	cQuery += " SELECT SZ1.R_E_C_N_O_ as RECNO FROM " + RetSQLName("SZ1") + "  SZ1 "
-	cQuery += " WHERE SZ1.D_E_L_E_T_ <> '*' "
+	cQuery += " WHERE SZ1.D_E_L_E_T_ = ' ' "
 	cQuery += "   AND SZ1.Z1_PEDAUT ='" + ALLTRIM(cWSPedido) + "' "
 
 	// Executa a consulta.

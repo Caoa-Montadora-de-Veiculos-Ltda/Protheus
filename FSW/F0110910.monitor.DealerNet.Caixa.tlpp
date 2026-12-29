@@ -1,0 +1,569 @@
+#include "totvs.ch"
+#include "protheus.ch"
+
+Namespace F0110910.monitor.DealerNet.Caixa
+Using Namespace F0110910.monitor.Utils
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} codigo
+Codigo da integracao DealerNet Recebimento/Fechamento Caixa.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Codigo DN_CX
+/*/
+//-------------------------------------------------------------------
+User Function codigo() as character
+Return "DN_CX"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aliasTabela
+Alias SX2 da integracao DealerNet Caixa.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@return character, Alias P46
+/*/
+//-------------------------------------------------------------------
+User Function aliasTabela() as character
+Return "P46"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} titulo
+Titulo da integracao para ParamBox e painel.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Titulo
+/*/
+//-------------------------------------------------------------------
+User Function titulo() as character
+Return "DealerNet x Recebimento/Fechamento Caixa"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} perfil
+Nome do perfil ParamBox.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Perfil F11DNCX
+/*/
+//-------------------------------------------------------------------
+User Function perfil() as character
+Return "F11DNCX"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} parametros
+ParamBox exclusivo DealerNet x Recebimento/Fechamento Caixa (P46).
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@return array, {aPergs, aParam, bOk}
+/*/
+//-------------------------------------------------------------------
+User Function parametros() as array
+    Local aPergs := {} as array
+    Local aParam := {} as array
+    Local aPeriodo := {} as array
+
+    aPeriodo := u_periodoPadrao()
+    aParam := {.T., .T., .T., .T., .T., .T., .T., .T., .T., aPeriodo[1], aPeriodo[2], aPeriodo[1], aPeriodo[2], "", "", "", "", ""}
+
+    aAdd(aPergs, {4, "Rec. Sucesso", aParam[01], "Rec. Sucesso", 90, "", .F.})
+    aAdd(aPergs, {4, "Rec. Falha", aParam[02], "Rec. Falha", 90, "", .F.})
+    aAdd(aPergs, {4, "Pendente Processamento", aParam[03], "Pendente Processamento", 90, "", .F.})
+    aAdd(aPergs, {4, "Falha Processamento", aParam[04], "Falha Processamento", 90, "", .F.})
+    aAdd(aPergs, {4, "Falha Recebimento", aParam[05], "Falha Recebimento", 90, "", .F.})
+    aAdd(aPergs, {4, "Inativo", aParam[06], "Inativo", 90, "", .F.})
+    aAdd(aPergs, {4, "Sucesso", aParam[07], "Sucesso", 90, "", .F.})
+    aAdd(aPergs, {4, "Inclusao", aParam[08], "1 - Inclusao", 90, "", .F.})
+    aAdd(aPergs, {4, "Cancelamento", aParam[09], "2 - Cancelamento", 90, "", .F.})
+    aAdd(aPergs, {1, "Data Recebimento de", aParam[10], u_picSx3Campo("P46_DATREC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Recebimento ate", aParam[11], u_picSx3Campo("P46_DATREC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Processamento de", aParam[12], u_picSx3Campo("P46_DATPRC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Processamento ate", aParam[13], u_picSx3Campo("P46_DATPRC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {11, "Empresa ", aParam[14], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Filial ", aParam[15], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Divisao ", aParam[16], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Referencia ", aParam[17], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Tipo CAOA ", aParam[18], ".T.", ".T.", .F.})
+
+Return {aPergs, aParam, {|| u_validarDeAte(aParam, 10, 11, "Data de Recebimento") .and. u_validarDeAte(aParam, 12, 13, "Data de Processamento") .and. u_validarPeriodoMax(aParam, {{10, 11, "Data de Recebimento"}, {12, 13, "Data de Processamento"}})}}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} consultar
+Filtro DealerNet Recebimento/Fechamento Caixa (P46) com SELECT dos campos browse.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param aFiltros, array, ParamBox da tela
+@param oSay, object, Mensagem do FWMsgRun
+@param aCampos, array, Campos browse da workarea
+@return character, SELECT da consulta ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function consultar(aFiltros as array, oSay as object, aCampos as array) as character
+    Local cQuery := "" as character
+    Local dRecDe := CToD("") as date
+    Local dRecAte := CToD("") as date
+    Local dPrcDe := CToD("") as date
+    Local dPrcAte := CToD("") as date
+
+    Default oSay := Nil
+    Default aCampos := {}
+
+    dRecDe := aFiltros[10]
+    dRecAte := aFiltros[11]
+    dPrcDe := aFiltros[12]
+    dPrcAte := aFiltros[13]
+
+    cQuery := "SELECT " + u_montarSelectBrowse("P46", aCampos) + ", " + CRLF
+    cQuery += "       P46.P46_STATUS AS TMP_STAT1, " + CRLF
+    cQuery += "       P46.P46_STARET AS TMP_STAT2, " + CRLF
+    cQuery += "       'D' AS TMP_FLUXO " + CRLF
+    cQuery += "FROM " + RetSqlName("P46") + " P46 " + CRLF
+    cQuery += "WHERE P46.P46_FILIAL = '" + FWxFilial("P46") + "' " + CRLF
+    cQuery += u_filtroListaIn("P46.P46_EMP", aFiltros[14])
+    cQuery += u_filtroListaIn("P46.P46_FIL", aFiltros[15])
+    cQuery += u_filtroListaIn("P46.P46_DIVIS", aFiltros[16])
+    if !Empty(dRecDe)
+        cQuery += " AND P46.P46_DATREC >= '" + DToS(dRecDe) + "' " + CRLF
+    endif
+    if !Empty(dRecAte)
+        cQuery += " AND P46.P46_DATREC <= '" + DToS(dRecAte) + "' " + CRLF
+    endif
+    if !Empty(dPrcDe)
+        cQuery += " AND P46.P46_DATPRC >= '" + DToS(dPrcDe) + "' " + CRLF
+    endif
+    if !Empty(dPrcAte)
+        cQuery += " AND P46.P46_DATPRC <= '" + DToS(dPrcAte) + "' " + CRLF
+    endif
+    cQuery += filtroStatusDNCX(aFiltros)
+    cQuery += u_filtroListaIn("P46.P46_NUMDOC", aFiltros[17])
+    cQuery += u_filtroListaIn("P46.P46_TPDCCX", aFiltros[18])
+    cQuery += "AND P46.D_E_L_E_T_ = ' ' " + CRLF
+
+    MemoWrite("\query\F0110910.monitor.DealerNet.Caixa.TXT",cQuery)
+Return cQuery
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} acao
+Despacha reprocessar/reenviar DealerNet Recebimento/Fechamento Caixa.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param cAcao, character, REPROC ou REENVI
+@param aMarcados, array, RecNos P46 marcados
+@return logical, .T. se executou
+/*/
+//-------------------------------------------------------------------
+User Function acao(cAcao as character, aMarcados as array) as logical
+    Local lOk := .F. as logical
+
+    Default cAcao := ""
+    Default aMarcados := {}
+
+    If cAcao == "REPROC"
+        lOk := reprocessarDNCX(aMarcados)
+    ElseIf cAcao == "REENVI"
+        lOk := reenviarDNCX(aMarcados)
+    Else
+        lOk := u_acaoNaoImplementada()
+    EndIf
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aplicarLegendas
+Legendas Entrada/Retorno da P46.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 2.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+User Function aplicarLegendas(oBrowse as object) as logical
+Return u_aplicarLegendaDealernet(oBrowse, "CAIXA")
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} filtroStatusDNCX
+Monta filtro de status e motivo da operacao da P46.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param aFiltros, array, ParamBox da tela
+@return character, Clausulas AND
+/*/
+//-------------------------------------------------------------------
+Static Function filtroStatusDNCX(aFiltros as array) as character
+    Local cRet := "" as character
+    Local cRec := "" as character
+    Local cPrc := "" as character
+    Local cMot := "" as character
+    Local aPrc := {} as array
+    Local nI := 0 as numeric
+
+    If aFiltros[1] .and. !aFiltros[2]
+        cRec := " P46.P46_STAREC = '1' "
+    ElseIf !aFiltros[1] .and. aFiltros[2]
+        cRec := " P46.P46_STAREC = '9' "
+    EndIf
+
+    If aFiltros[3]
+        aAdd(aPrc, " P46.P46_STATUS IN ('1','N') ")
+    EndIf
+    If aFiltros[4]
+        aAdd(aPrc, " P46.P46_STATUS = 'E' ")
+    EndIf
+    If aFiltros[5]
+        aAdd(aPrc, " P46.P46_STAREC = '9' ")
+    EndIf
+    If aFiltros[6]
+        aAdd(aPrc, " P46.P46_STATUS = 'A' ")
+    EndIf
+    If aFiltros[7]
+        aAdd(aPrc, " P46.P46_STATUS = 'F' ")
+    EndIf
+
+    If Len(aPrc) > 0 .and. Len(aPrc) < 5
+        cPrc := " ( "
+        For nI := 1 To Len(aPrc)
+            If nI > 1
+                cPrc += " OR "
+            EndIf
+            cPrc += aPrc[nI]
+        Next
+        cPrc += " ) "
+    EndIf
+
+    If aFiltros[8] .and. !aFiltros[9]
+        cMot := " P46.P46_MOTIVO = '1' "
+    ElseIf !aFiltros[8] .and. aFiltros[9]
+        cMot := " P46.P46_MOTIVO = '2' "
+    EndIf
+
+    If !Empty(cRec)
+        cRet += " AND " + cRec + CRLF
+    EndIf
+    If !Empty(cPrc)
+        cRet += " AND " + cPrc + CRLF
+    EndIf
+    If !Empty(cMot)
+        cRet += " AND " + cMot + CRLF
+    EndIf
+
+Return cRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reprocessarDNCX
+Reprocessa In-Bound Dealernet CX (P46) nos grupos dos registros marcados.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param aMarcados, array, RecNos P46 marcados
+@return logical, .T. se processou
+/*/
+//-------------------------------------------------------------------
+Static Function reprocessarDNCX(aMarcados as array) as logical
+    Local aResumo := {} as array
+
+    Default aMarcados := {}
+
+    If !MsgYesNo("Confirma o reprocessamento dos " + cValToChar(Len(aMarcados)) + " registro(s) marcado(s)?", "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    ConOut("[F0110910 REPROC] - Inicio: " + DToC(dDataBase) + " " + Time())
+
+    FWMsgRun(Nil, {|oSay| aResumo := execReprocCX(oSay, aMarcados)}, "Aguarde", "Reprocessando Recebimento/Fechamento Caixa")
+
+    If Len(aResumo) < 4
+        aResumo := {0, 0, 0, ""}
+    EndIf
+
+    ConOut("[F0110910 REPROC] - Final: " + DToC(dDataBase) + " " + Time() + " Ok=" + cValToChar(aResumo[1]) + " Erro=" + cValToChar(aResumo[2]) + " Skip=" + cValToChar(aResumo[3]))
+
+    Aviso("Reprocessamento", ;
+        "Processados com sucesso: " + cValToChar(aResumo[1]) + CRLF + ;
+        "Ignorados: " + cValToChar(aResumo[3]) + CRLF + ;
+        "Com erro: " + cValToChar(aResumo[2]) + CRLF + CRLF + aResumo[4], {"Ok"})
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} execReprocCX
+Executa o loop de reprocessamento In-Bound dos grupos P46 marcados.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param oSay, object, Mensagem do FWMsgRun
+@param aMarcados, array, RecNos P46
+@return array, {nOk, nErro, nSkip, cMsg}
+/*/
+//-------------------------------------------------------------------
+Static Function execReprocCX(oSay as object, aMarcados as array) as array
+    Local aArea := {} as array
+    Local aChaves := {} as array
+    Local aRecSel := {} as array
+    Local aRet := {} as array
+    Local cChave := "" as character
+    Local cMsg := "" as character
+    Local cStaRec := "" as character
+    Local cStatus := "" as character
+    Local nI := 0 as numeric
+    Local nOk := 0 as numeric
+    Local nErro := 0 as numeric
+    Local nSkip := 0 as numeric
+    Local oError as object
+
+    Default oSay := Nil
+    Default aMarcados := {}
+
+    aArea := FWGetArea()
+
+    For nI := 1 To Len(aMarcados)
+        DbSelectArea("P46")
+        P46->(DbGoTo(aMarcados[nI][1]))
+
+        If P46->(Eof()) .or. P46->(RecNo()) <> aMarcados[nI][1]
+            nSkip := nSkip + 1
+            cMsg += "RecNo " + cValToChar(aMarcados[nI][1]) + " nao localizado." + CRLF
+            Loop
+        EndIf
+
+        cStaRec := AllTrim(P46->P46_STAREC)
+        cStatus := AllTrim(P46->P46_STATUS)
+
+        If cStaRec <> "1" .or. !(cStatus $ "1|E|N")
+            nSkip := nSkip + 1
+            cMsg += AllTrim(P46->P46_NUMDOC) + " - " + msgSkipReprocCX(cStaRec, cStatus) + CRLF
+            Loop
+        EndIf
+
+        cChave := P46->P46_EMP + P46->P46_DIVIS + P46->P46_FIL + DToS(P46->P46_DTCAIX) + P46->P46_MODALI
+        If aScan(aChaves, {|x| x == cChave}) > 0
+            Loop
+        EndIf
+
+        aAdd(aChaves, cChave)
+        aAdd(aRecSel, aMarcados[nI][1])
+    Next
+
+    For nI := 1 To Len(aRecSel)
+        If oSay <> Nil
+            oSay:cCaption := "Reprocessando " + cValToChar(nI) + "/" + cValToChar(Len(aRecSel))
+            ProcessMessages()
+        EndIf
+
+        TRY
+            aRet := U_xPrcP46(aRecSel[nI])
+        CATCH oError
+            aRet := {.F., oError:Description}
+            ConOut("[F0110910 REPROC] - Erro: " + oError:Description)
+        ENDTRY
+
+        DbSelectArea("P46")
+        P46->(DbGoTo(aRecSel[nI]))
+
+        If ValType(aRet) == "A" .and. Len(aRet) >= 2 .and. aRet[1]
+            nOk := nOk + 1
+        Else
+            nErro := nErro + 1
+            If ValType(aRet) == "A" .and. Len(aRet) >= 2
+                cMsg += AllTrim(P46->P46_NUMDOC) + " - " + aRet[2] + CRLF
+            Else
+                cMsg += AllTrim(P46->P46_NUMDOC) + " - falha no reprocessamento." + CRLF
+            EndIf
+        EndIf
+    Next
+
+    FWRestArea(aArea)
+
+Return {nOk, nErro, nSkip, cMsg}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} msgSkipReprocCX
+Mensagem de registro ignorado no reprocessamento de caixa.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param cStaRec, character, P46_STAREC
+@param cStatus, character, P46_STATUS
+@return character, Motivo
+/*/
+//-------------------------------------------------------------------
+Static Function msgSkipReprocCX(cStaRec as character, cStatus as character) as character
+    Local cMsg := "status nao permitido para reprocessar." as character
+
+    If cStaRec == "9"
+        cMsg := "falha no recebimento, nao pode ser reprocessado."
+    ElseIf cStatus == "F"
+        cMsg := "ja processado com sucesso."
+    ElseIf cStatus == "A"
+        cMsg := "registro anulado."
+    EndIf
+
+Return cMsg
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reenviarDNCX
+Reenvia Out-Bound Dealernet CX dos P46 marcados via U_xEnvP46.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param aMarcados, array, RecNos P46 marcados
+@return logical, .T. se disparou o envio
+/*/
+//-------------------------------------------------------------------
+Static Function reenviarDNCX(aMarcados as array) as logical
+    Local aArea := {} as array
+    Local aRecSel := {} as array
+    Local aResumo := {} as array
+    Local cMsg := "" as character
+    Local cStaRec := "" as character
+    Local cStaRet := "" as character
+    Local cStatus := "" as character
+    Local nI := 0 as numeric
+    Local nSkip := 0 as numeric
+
+    Default aMarcados := {}
+
+    aArea := FWGetArea()
+
+    For nI := 1 To Len(aMarcados)
+        DbSelectArea("P46")
+        P46->(DbGoTo(aMarcados[nI][1]))
+
+        If P46->(Eof()) .or. P46->(RecNo()) <> aMarcados[nI][1]
+            nSkip := nSkip + 1
+            cMsg += "RecNo " + cValToChar(aMarcados[nI][1]) + " nao localizado." + CRLF
+            Loop
+        EndIf
+
+        cStaRec := AllTrim(P46->P46_STAREC)
+        cStatus := AllTrim(P46->P46_STATUS)
+        cStaRet := AllTrim(P46->P46_STARET)
+
+        If cStaRec <> "1" .or. cStatus <> "F" .or. !(cStaRet $ "P|E")
+            nSkip := nSkip + 1
+            cMsg += AllTrim(P46->P46_NUMDOC) + " - status nao permitido para reenvio." + CRLF
+            Loop
+        EndIf
+
+        aAdd(aRecSel, aMarcados[nI][1])
+    Next
+
+    FWRestArea(aArea)
+
+    If Len(aRecSel) == 0
+        MsgAlert("Nenhum marcado esta apto para reenvio." + CRLF + CRLF + cMsg, "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    If !MsgYesNo("Confirma o reenvio ao Dealernet de " + cValToChar(Len(aRecSel)) + " registro(s)?" + ;
+            IIf(nSkip > 0, CRLF + CRLF + "Ignorados: " + cValToChar(nSkip) + CRLF + cMsg, ""), ;
+            "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    ConOut("[F0110910 REENVI] - Inicio: " + DToC(dDataBase) + " " + Time())
+
+    FWMsgRun(Nil, {|oSay| aResumo := execReenviCX(oSay, aRecSel)}, "Aguarde", "Reenviando Recebimento/Fechamento Caixa")
+
+    If Len(aResumo) < 4
+        aResumo := {0, 0, 0, ""}
+    EndIf
+
+    ConOut("[F0110910 REENVI] - Final: " + DToC(dDataBase) + " " + Time() + " Ok=" + cValToChar(aResumo[1]) + " Erro=" + cValToChar(aResumo[2]))
+
+    Aviso("Reenvio", ;
+        "Enviados com sucesso: " + cValToChar(aResumo[1]) + CRLF + ;
+        "Com erro: " + cValToChar(aResumo[2]) + CRLF + CRLF + aResumo[4], {"Ok"})
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} execReenviCX
+Executa o loop de reenvio Out-Bound dos P46 aptos.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param oSay, object, Mensagem do FWMsgRun
+@param aRecSel, array, RecNos P46 aptos
+@return array, {nOk, nErro, nSkip, cMsg}
+/*/
+//-------------------------------------------------------------------
+Static Function execReenviCX(oSay as object, aRecSel as array) as array
+    Local aArea := {} as array
+    Local aRet := {} as array
+    Local cMsg := "" as character
+    Local nI := 0 as numeric
+    Local nOk := 0 as numeric
+    Local nErro := 0 as numeric
+    Local oError as object
+
+    Default oSay := Nil
+    Default aRecSel := {}
+
+    aArea := FWGetArea()
+
+    For nI := 1 To Len(aRecSel)
+        If oSay <> Nil
+            oSay:cCaption := "Reenviando " + cValToChar(nI) + "/" + cValToChar(Len(aRecSel))
+            ProcessMessages()
+        EndIf
+
+        DbSelectArea("P46")
+        P46->(DbGoTo(aRecSel[nI]))
+
+        TRY
+            aRet := U_xEnvP46(aRecSel[nI], .F.)
+        CATCH oError
+            aRet := {.F., oError:Description}
+            ConOut("[F0110910 REENVI] - Erro: " + oError:Description)
+        ENDTRY
+
+        If ValType(aRet) == "A" .and. Len(aRet) >= 2 .and. aRet[1]
+            nOk := nOk + 1
+        Else
+            nErro := nErro + 1
+            If ValType(aRet) == "A" .and. Len(aRet) >= 2
+                cMsg += AllTrim(P46->P46_NUMDOC) + " - " + aRet[2] + CRLF
+            Else
+                cMsg += AllTrim(P46->P46_NUMDOC) + " - falha no reenvio." + CRLF
+            EndIf
+        EndIf
+    Next
+
+    FWRestArea(aArea)
+
+Return {nOk, nErro, 0, cMsg}

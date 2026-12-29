@@ -20,76 +20,80 @@
 @project
 @history    Importar MOVIMENTOS DE INVENTARIO via planilha 
 /*/
-User Function ZESTF004()  
-Local cExtens   := "Arquivo CSV | *.CSV"
-Local aPergs    := {}
-Local cArq      := ""
-Local nOpca     := 0
-Local _dDtFim   := Date()                      //MV_PAR02 = DataProc
-Private aArea     := GetArea()
-Private cMainPath := GetMv("CMV_EST001")       //"C:\TEMP"  //"C:\Users\antonio.poliveira\Documents\Desenvolvimento\Tabelas"   //"C:\TEMP"   
-Private lRes      := .F.
-Private aRetP     := {}
-Private _lRetorno := .T.
-Private _dFecha   := GetMv("MV_ULMES")
-Private _dFecha1  := GetMv("MV_DBLQMOV")
-Private _nReco    := 0
-Private nAtual    := 0
-Private cUM       := " "
-Private cLogWrite := " " 
-Private cSTATUSL  := ""
-Private cFileOpen := ""
-Private cArqLog	  := cMainPath+"\CRIAZA0_"+DTOS(Date())+StrTran(Time(),":")+".LOG"
-Private cProc     := .T.
+User Function ZESTF004()
+	Local cExtens   := "Arquivo CSV | *.CSV"
+	Local aPergs    := {}
+	Local cArq      := ""
+	Local nOpca     := 0
+	Local _dDtFim   := Date()                      //MV_PAR02 = DataProc
+	Private aArea     := GetArea()
+	Private cMainPath := GetMv("CMV_EST001")       //"C:\TEMP"  //"C:\Users\antonio.poliveira\Documents\Desenvolvimento\Tabelas"   //"C:\TEMP"
+	Private lRes      := .F.
+	Private aRetP     := {}
+	Private _lRetorno := .T.
+	Private _dFecha   := GetMv("MV_ULMES")
+	Private _dFecha1  := GetMv("MV_DBLQMOV")
+	Private _nReco    := 0
+	Private nAtual    := 0
+	Private cUM       := " "
+	Private cLogWrite := " "
+	Private cSTATUSL  := ""
+	Private cFileOpen := ""
+	Private cArqLog	  := cMainPath+"\CRIAZA0_"+DTOS(Date())+StrTran(Time(),":")+".LOG"
+	Private cProc     := .T.
+	Private oTmpTab1
 
 ////U_ZGENUSER( <ID User> , <"NOME DA FUNÇÃO"> , <.F.=Não Exibe Msg; .T.=Exibe Msg> )
-IF U_ZGENUSER( RetCodUsr() ,"ZESTF004" ,.T.) = .F. 
-   RETURN Nil
-ENDIF
+	IF U_ZGENUSER( RetCodUsr() ,"ZESTF004" ,.T.) = .F.
+		RETURN Nil
+	ENDIF
 
-aAdd( aPergs ,{1,"Data de Procesamento ",_dDtFim      ,"   ","U_TestaDT3()","   " ,'.T.',80,.F.})
-aAdd( aPergs ,{6,"Selecione arquivo "   ,cMainPath    ,"@!" ,     ,'.T.' ,80,.T.,cExtens })
+	aAdd( aPergs ,{1,"Data de Procesamento ",_dDtFim      ,"   ","U_TestaDT3()","   " ,'.T.',80,.F.})
+	aAdd( aPergs ,{6,"Selecione arquivo "   ,cMainPath    ,"@!" ,     ,'.T.' ,80,.T.,cExtens })
 
-If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.T.) 
- 
-   DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("CRIA Itens do inventário") PIXEL
-   @ 18, 6 TO 66, 287 LABEL "" OF oDlg  PIXEL
-   @ 29, 15 SAY OemToAnsi("Esta rotina realiza e CRIA Movimentos do inventario") SIZE 268, 8 OF oDlg PIXEL
-   @ 38, 15 SAY OemToAnsi("Conforme layout: ") SIZE 268, 8 OF oDlg PIXEL
-   @ 48, 15 SAY OemToAnsi("Confirma Processo ? ") SIZE 268, 8 OF oDlg PIXEL
-   DEFINE SBUTTON FROM 80, 223 TYPE 1 ACTION (oDlg:End(),nOpca:=1) ENABLE OF oDlg
-   DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
-   ACTIVATE MSDIALOG oDlg CENTER
+	If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.T.)
 
-   If nOpca == 0
-      Return()
-   Endif
+		DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("CRIA Itens do inventário") PIXEL
+		@ 18, 6 TO 66, 287 LABEL "" OF oDlg  PIXEL
+		@ 29, 15 SAY OemToAnsi("Esta rotina realiza e CRIA Movimentos do inventario") SIZE 268, 8 OF oDlg PIXEL
+		@ 38, 15 SAY OemToAnsi("Conforme layout: ") SIZE 268, 8 OF oDlg PIXEL
+		@ 48, 15 SAY OemToAnsi("Confirma Processo ? ") SIZE 268, 8 OF oDlg PIXEL
+		DEFINE SBUTTON FROM 80, 223 TYPE 1 ACTION (oDlg:End(),nOpca:=1) ENABLE OF oDlg
+		DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
+		ACTIVATE MSDIALOG oDlg CENTER
 
-   cArq := ALLTRIM(MV_PAR02)
+		If nOpca == 0
+			Return()
+		Endif
 
-   cFileOpen := cArq
+		cArq := ALLTRIM(MV_PAR02)
 
-   Processa({|| ZESTF004B(cFileOpen,@cArqLog) }, "[ZESTF004] - Carga de Dados.", "Aguarde .... Realizando a carga dos registros...." )
-   If cProc  
-      MSGINFO( "Final do processamento!" + CRLF +  "Para mais informações, verifique o arquivo de log: " + cArqLog )
-   Else
-      MSGINFO( "Processamento interronpido!" + CRLF +  "Para mais informações, verifique o arquivo de log: " + cArqLog )
-   ENDIF
-	 
-Endif
+		cFileOpen := cArq
 
-Return Nil 
+		Processa({|| ZESTF004B(cFileOpen,@cArqLog) }, "[ZESTF004] - Carga de Dados.", "Aguarde .... Realizando a carga dos registros...." )
+		If cProc
+			MSGINFO( "Final do processamento!" + CRLF +  "Para mais informações, verifique o arquivo de log: " + cArqLog )
+		Else
+			MSGINFO( "Processamento interronpido!" + CRLF +  "Para mais informações, verifique o arquivo de log: " + cArqLog )
+		ENDIF
+		If ValType(oTmpTab1)	==	"O"
+			oTmpTab1:Delete() //Exclui a temporária
+		Endif
+
+	Endif
+
+Return Nil
 
 
 User Function TestaDT3()
-    IF _dFecha > MV_PAR01
-    	MsgInfo("Data de Processmanto menor que o Fechamento! ","ZESTF004")
-        _lRetorno := .T.
-    Endif
-    IF _dFecha1 > MV_PAR01
-    	MsgInfo("Data de Processmanto menor que o Fechamento! ","ZESTF004")
-        _lRetorno := .T.
-    Endif
+	IF _dFecha > MV_PAR01
+		MsgInfo("Data de Processmanto menor que o Fechamento! ","ZESTF004")
+		_lRetorno := .T.
+	Endif
+	IF _dFecha1 > MV_PAR01
+		MsgInfo("Data de Processmanto menor que o Fechamento! ","ZESTF004")
+		_lRetorno := .T.
+	Endif
 Return(_lRetorno)
 
 
@@ -103,201 +107,184 @@ Alterações.....:    //4110108106  caso precise fixar conta contábil
 ===============================================================================================
 */
 Static Function ZESTF004B(cFileOpen,cArqLog)
-Local aDados 		:= {}						// Array dos dados da linha do laco
-Local aDadosLi      := {}
-Local nLoop         := 0
-Local nTotal        := 0
-Local cSepar        := ""
-Private cFILIAL     := "" 
-Private cTM         := ""     
-Private cCOD        := ""
-Private nQUANT      := 0
-Private cLOCAL      := ""
-Private cDOC        := ""
-Private cDOCB7      := ""
-Private dEMISSA     := ""
-Private nCUSTO1     := 0
-Private cCC         := ""
-Private cNUMSEQ     := ""
-Private cTIPO       := ""
-Private cLOTE       := ""
-Private cSBLOTE     := ""
-Private dDTVALI     := ""
-Private cENDERE     := ""
-Private cNUMSER     := ""
-Private dDATA       := ""
-Private cPEDIDO     := ""
-Private cNOTA       := ""
-Private cSERIE      := ""
-Private cSTATUS     := ""
-Private _cBlq       := ""
-Private _cUser      := Substr(cUserName,1,20)
-Private _cMesProc   := Month(_dFecha)
-Private _aStruLog   := {}
-Private _cArqTRB    := ""
-Private _cIndice    := ""
-Private _cChaveInd  := ""
-Private lAutoErrNoFile := .T.
-private lMsErroAuto := .F.
-   
-AADD(_aStruLog,{"LINHA"      ,"C",006,0})
-AADD(_aStruLog,{"STATUSL"    ,"C",010,0})
-AADD(_aStruLog,{"LOG"        ,"C",280,0})
-AADD(_aStruLog,{"FILIAL"     ,"C",010,0})
-AADD(_aStruLog,{"TM"         ,"C",003,0})
-AADD(_aStruLog,{"COD"        ,"C",TamSx3("B1_COD")[1],0})
-AADD(_aStruLog,{"UM"         ,"C",002,0})
-AADD(_aStruLog,{"QUANT"      ,"N",012,2})
-AADD(_aStruLog,{"LOCALI"     ,"C",003,0})
-AADD(_aStruLog,{"DOC"        ,"C",009,0})
-AADD(_aStruLog,{"DOCB7"      ,"C",009,0})
-AADD(_aStruLog,{"EMISSA"     ,"D",008,0})
-AADD(_aStruLog,{"CUSTO1"     ,"N",014,2})
-AADD(_aStruLog,{"CC"         ,"C",011,0})
-AADD(_aStruLog,{"NUMSEQ"     ,"C",006,0})
-AADD(_aStruLog,{"TIPO"       ,"C",002,0})
-AADD(_aStruLog,{"LOTE"       ,"C",010,0})
-AADD(_aStruLog,{"SBLOTE"     ,"C",006,0})
-AADD(_aStruLog,{"DTVALI"     ,"D",008,3})
-AADD(_aStruLog,{"ENDERE"     ,"C",015,0})
-AADD(_aStruLog,{"NUMSER"     ,"C",020,0})
-AADD(_aStruLog,{"PEDIDO"     ,"C",006,0})
-AADD(_aStruLog,{"NOTA"       ,"C",009,0})
-AADD(_aStruLog,{"SERIE"      ,"C",003,0})
-AADD(_aStruLog,{"STATUS"     ,"C",001,0})
+	Local aDados 		:= {}						// Array dos dados da linha do laco
+	Local aDadosLi      := {}
+	Local nLoop         := 0
+	Local nTotal        := 0
+	Local cSepar        := ""
+	Private cFILIAL     := ""
+	Private cTM         := ""
+	Private cCOD        := ""
+	Private nQUANT      := 0
+	Private cLOCAL      := ""
+	Private cDOC        := ""
+	Private cDOCB7      := ""
+	Private dEMISSA     := ""
+	Private nCUSTO1     := 0
+	Private cCC         := ""
+	Private cNUMSEQ     := ""
+	Private cTIPO       := ""
+	Private cLOTE       := ""
+	Private cSBLOTE     := ""
+	Private dDTVALI     := ""
+	Private cENDERE     := ""
+	Private cNUMSER     := ""
+	Private dDATA       := ""
+	Private cPEDIDO     := ""
+	Private cNOTA       := ""
+	Private cSERIE      := ""
+	Private cSTATUS     := ""
+	Private _cBlq       := ""
+	Private _cUser      := Substr(cUserName,1,20)
+	Private _cMesProc   := Month(_dFecha)
+	Private _aStruLog   := {}
+	Private _cArqTRB    := ""
+	Private _cIndice    := ""
+	Private _cChaveInd  := ""
+	Private lAutoErrNoFile := .T.
+	private lMsErroAuto := .F.
+
+	AADD(_aStruLog,{"LINHA"      ,"C",006,0})
+	AADD(_aStruLog,{"STATUSL"    ,"C",010,0})
+	AADD(_aStruLog,{"LOG"        ,"C",280,0})
+	AADD(_aStruLog,{"FILIAL"     ,"C",010,0})
+	AADD(_aStruLog,{"TM"         ,"C",003,0})
+	AADD(_aStruLog,{"COD"        ,"C",TamSx3("B1_COD")[1],0})
+	AADD(_aStruLog,{"UM"         ,"C",002,0})
+	AADD(_aStruLog,{"QUANT"      ,"N",012,2})
+	AADD(_aStruLog,{"LOCALI"     ,"C",003,0})
+	AADD(_aStruLog,{"DOC"        ,"C",009,0})
+	AADD(_aStruLog,{"DOCB7"      ,"C",009,0})
+	AADD(_aStruLog,{"EMISSA"     ,"D",008,0})
+	AADD(_aStruLog,{"CUSTO1"     ,"N",014,2})
+	AADD(_aStruLog,{"CC"         ,"C",011,0})
+	AADD(_aStruLog,{"NUMSEQ"     ,"C",006,0})
+	AADD(_aStruLog,{"TIPO"       ,"C",002,0})
+	AADD(_aStruLog,{"LOTE"       ,"C",010,0})
+	AADD(_aStruLog,{"SBLOTE"     ,"C",006,0})
+	AADD(_aStruLog,{"DTVALI"     ,"D",008,3})
+	AADD(_aStruLog,{"ENDERE"     ,"C",015,0})
+	AADD(_aStruLog,{"NUMSER"     ,"C",020,0})
+	AADD(_aStruLog,{"PEDIDO"     ,"C",006,0})
+	AADD(_aStruLog,{"NOTA"       ,"C",009,0})
+	AADD(_aStruLog,{"SERIE"      ,"C",003,0})
+	AADD(_aStruLog,{"STATUS"     ,"C",001,0})
 
 //AADD(_aStruLog,{"DATA"       ,"D",008,0})
 
-dEMISSA  := PadL(dEMISSA,TamSX3("ZA0_EMISSA")[1]," ")
-dDTVALI  := PadL(dDTVALI,TamSX3("ZA0_DTVALI")[1]," ")
-dDATA    := PadL(dDATA,TamSX3("ZA0_DTVALI")[1]," ")
+	dEMISSA  := PadL(dEMISSA,TamSX3("ZA0_EMISSA")[1]," ")
+	dDTVALI  := PadL(dDTVALI,TamSX3("ZA0_DTVALI")[1]," ")
+	dDATA    := PadL(dDATA,TamSX3("ZA0_DTVALI")[1]," ")
+	U_CriaTabelaTemp(@oTmpTab1, "TRB4", _aStruLog, {{"COD"}})
 
-_cArqTRB   := Criatrab(_aStruLog,.T.)
-_cIndice   := CriaTrab(Nil,.F.)
-_cChaveInd := "COD"
-
-If Select("TRB4") > 0
-    dbSelectArea("TRB4")
-    dbCloseArea()
-    TCDelFile(_cArqTRB)
-EndIf
-
-
-dbCreate( _cArqTRB , _aStruLog , "TOPCONN" )
-dbUseArea( .T., __LocalDriver, _cArqTRB , "TRB4", .F., .F. )
-dbCreateIndex( _cArqTRB ,_cChaveInd )
-
-dbSelectArea( "TRB4" )
-dbSetOrder(1)
-
-FT_FUSE(cFileOpen)
-FT_FGOTOP()
-cLinha := FT_FREADLN()
-cSepar := Substr(cLinha,11,1)
-If !(cSepar $ (";,"))
-    MsgInfo("Separador do arquivo invalido!!! " + cSepar)
-    cLogWrite += ("Erro Separador do arquivo invalido! ")
-    cSTATUSL := " Erro "
-    GERLOG()
-    FT_FUSE()
-    Return
-ENDIF
-
-FT_FSKIP()
-
-While !FT_FEOF()
-    nTotal++
-    cLinha := FT_FREADLN()	
-    aDados := Separa(cLinha,cSepar)
-    aAdd(aDadosLi, aClone(aDados))
+	FT_FUSE(cFileOpen)
+	FT_FGOTOP()
+	cLinha := FT_FREADLN()
+	cSepar := Substr(cLinha,11,1)
+	If !(cSepar $ (";,"))
+		MsgInfo("Separador do arquivo invalido!!! " + cSepar)
+		cLogWrite += ("Erro Separador do arquivo invalido! ")
+		cSTATUSL := " Erro "
+		GERLOG()
+		FT_FUSE()
+		Return
+	ENDIF
 
 	FT_FSKIP()
-END
 
-FT_FUSE()
-For nLoop := 1 to Len(aDadosLi)
+	While !FT_FEOF()
+		nTotal++
+		cLinha := FT_FREADLN()
+		aDados := Separa(cLinha,cSepar)
+		aAdd(aDadosLi, aClone(aDados))
 
-    If VAL(aDadosLi[nLoop][10]) <= 0 .or. empty((aDadosLi[nLoop][10]))
-       cLogWrite := ("Erro Produto sem o preço de custo ou custo negativo. Produto:  " + Alltrim(aDadosLi[nLoop][03])  )
-       cSTATUSL := " Erro "
-       GERLOG()  
-       MSGINFO( "Erro no processamento, o Produto: " + Alltrim(aDadosLi[nLoop][03]) + CRLF +  "Custo invalido ou negativo, nehum registro da planilha será importado. ")
-       cProc := .F.
-       RestArea(aArea)
-       Return()
-    Endif
+		FT_FSKIP()
+	END
 
-    If AT("," , aDadosLi[nLoop][10]) 
-       cLogWrite := ("Erro Produto favor utilizar o ponto ao invés da virgula. Produto:  " + Alltrim(aDadosLi[nLoop][03])  )
-       cSTATUSL := " Erro "
-       GERLOG()  
-       MSGINFO( "Erro no processamento, o Produto: " + Alltrim(aDadosLi[nLoop][03]) + CRLF +  "favor utilizar o ponto ao invés da virgula no campo Custo unitário, nehum registro da planilha será importado. ")
-       cProc := .F.
-       RestArea(aArea)
-       Return()
-    Endif
+	FT_FUSE()
+	For nLoop := 1 to Len(aDadosLi)
 
-Next nLoop
- 
-FT_FUSE()
-ProcRegua(nTotal)
+		If VAL(aDadosLi[nLoop][10]) <= 0 .or. empty((aDadosLi[nLoop][10]))
+			cLogWrite := ("Erro Produto sem o preço de custo ou custo negativo. Produto:  " + Alltrim(aDadosLi[nLoop][03])  )
+			cSTATUSL := " Erro "
+			GERLOG()
+			MSGINFO( "Erro no processamento, o Produto: " + Alltrim(aDadosLi[nLoop][03]) + CRLF +  "Custo invalido ou negativo, nehum registro da planilha será importado. ")
+			cProc := .F.
+			RestArea(aArea)
+			Return()
+		Endif
 
-For nLoop := 1 to Len(aDadosLi)
-    cLogWrite := ''
-    lRes  := .F. //Inicializa a validação do produto
+		If AT("," , aDadosLi[nLoop][10])
+			cLogWrite := ("Erro Produto favor utilizar o ponto ao invés da virgula. Produto:  " + Alltrim(aDadosLi[nLoop][03])  )
+			cSTATUSL := " Erro "
+			GERLOG()
+			MSGINFO( "Erro no processamento, o Produto: " + Alltrim(aDadosLi[nLoop][03]) + CRLF +  "favor utilizar o ponto ao invés da virgula no campo Custo unitário, nehum registro da planilha será importado. ")
+			cProc := .F.
+			RestArea(aArea)
+			Return()
+		Endif
 
-    //IF cCod == aDadosLi[nLoop][01] .AND. cLocal == aDadosLi[nLoop][03]
-    //    cLogWrite := ("Erro Produto em Duplicidade na Planilha! Só será importado 01. " )
-    //    cSTATUSL := " Erro "
-    //    GERLOG()  
-    //   LOOP
-    //ENDIF
- 
-    nAtual++
+	Next nLoop
 
-    IncProc("Registro " + cValToChar(nAtual) + " de " + cValToChar(nTotal) + "...")
-    cFilial := Alltrim(aDadosLi[nLoop][01])
-    cTM    := Alltrim(aDadosLi[nLoop][02])  
-    cCOD   := Alltrim(aDadosLi[nLoop][03])   
-    cUM    := Alltrim(aDadosLi[nLoop][04])    
+	FT_FUSE()
+	ProcRegua(nTotal)
 
-    if VAL(aDadosLi[nLoop][05]) == 0
-       nQUANT := Val(StrTran(aDadosLi[nLoop][05],",","."))  
-    Else
-       nQUANT := VAL(aDadosLi[nLoop][05])  
-    Endif
-  
-    cLOCAL := Alltrim(aDadosLi[nLoop][06]) 
-    cDOC   := Alltrim(aDadosLi[nLoop][07])   
-    cDOCB7 := Right( Alltrim(aDadosLi[nLoop][08]), TamSX3("ZA0_DOCB7")[1] )
-    dEMISSA:= STOD(aDadosLi[nLoop][09])
+	For nLoop := 1 to Len(aDadosLi)
+		cLogWrite := ''
+		lRes  := .F. //Inicializa a validação do produto
 
-    nCUSTO1:= VAL(aDadosLi[nLoop][10])
-    cCC    := Alltrim(aDadosLi[nLoop][11])   
-    cNUMSEQ:= Alltrim(aDadosLi[nLoop][12])
-    cTIPO  := Alltrim(aDadosLi[nLoop][13])  
-    cLOTE  := Alltrim(aDadosLi[nLoop][14])  
-    cSBLOTE:= Alltrim(aDadosLi[nLoop][15])
-    dDTVALI:= STOD(aDadosLi[nLoop][16])
-    cENDERE:= Alltrim(aDadosLi[nLoop][17])
-    cNUMSER:= Alltrim(aDadosLi[nLoop][18])
-    dDATA  := STOD(aDadosLi[nLoop][19])  
-    cPEDIDO:= Alltrim(aDadosLi[nLoop][20])
-    cNOTA  := Alltrim(aDadosLi[nLoop][21])  
-    cSERIE := Alltrim(aDadosLi[nLoop][22])
-    cSTATUS:= Alltrim(aDadosLi[nLoop][23])
+		//IF cCod == aDadosLi[nLoop][01] .AND. cLocal == aDadosLi[nLoop][03]
+		//    cLogWrite := ("Erro Produto em Duplicidade na Planilha! Só será importado 01. " )
+		//    cSTATUSL := " Erro "
+		//    GERLOG()
+		//   LOOP
+		//ENDIF
 
-  // alert((aDadosLi[nLoop][05]))
-   //alert(VAL(aDadosLi[nLoop][05]))
-   //alert(nQuant)
+		nAtual++
+
+		IncProc("Registro " + cValToChar(nAtual) + " de " + cValToChar(nTotal) + "...")
+		cFilial := Alltrim(aDadosLi[nLoop][01])
+		cTM    := Alltrim(aDadosLi[nLoop][02])
+		cCOD   := Alltrim(aDadosLi[nLoop][03])
+		cUM    := Alltrim(aDadosLi[nLoop][04])
+
+		if VAL(aDadosLi[nLoop][05]) == 0
+			nQUANT := Val(StrTran(aDadosLi[nLoop][05],",","."))
+		Else
+			nQUANT := VAL(aDadosLi[nLoop][05])
+		Endif
+
+		cLOCAL := Alltrim(aDadosLi[nLoop][06])
+		cDOC   := Alltrim(aDadosLi[nLoop][07])
+		cDOCB7 := Right( Alltrim(aDadosLi[nLoop][08]), TamSX3("ZA0_DOCB7")[1] )
+		dEMISSA:= STOD(aDadosLi[nLoop][09])
+
+		nCUSTO1:= VAL(aDadosLi[nLoop][10])
+		cCC    := Alltrim(aDadosLi[nLoop][11])
+		cNUMSEQ:= Alltrim(aDadosLi[nLoop][12])
+		cTIPO  := Alltrim(aDadosLi[nLoop][13])
+		cLOTE  := Alltrim(aDadosLi[nLoop][14])
+		cSBLOTE:= Alltrim(aDadosLi[nLoop][15])
+		dDTVALI:= STOD(aDadosLi[nLoop][16])
+		cENDERE:= Alltrim(aDadosLi[nLoop][17])
+		cNUMSER:= Alltrim(aDadosLi[nLoop][18])
+		dDATA  := STOD(aDadosLi[nLoop][19])
+		cPEDIDO:= Alltrim(aDadosLi[nLoop][20])
+		cNOTA  := Alltrim(aDadosLi[nLoop][21])
+		cSERIE := Alltrim(aDadosLi[nLoop][22])
+		cSTATUS:= Alltrim(aDadosLi[nLoop][23])
+
+		// alert((aDadosLi[nLoop][05]))
+		//alert(VAL(aDadosLi[nLoop][05]))
+		//alert(nQuant)
 
 
-    //cNum	:= PadR(cNum,TamSX3("CBC_NUM")[1]," ")    
+		//cNum	:= PadR(cNum,TamSX3("CBC_NUM")[1]," ")
 
-    //ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
-    //³ Verifica se existe  Produto ³
-    //ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
-    IF !EMPTY(cCod)
+		//ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
+		//³ Verifica se existe  Produto ³
+		//ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
+		IF !EMPTY(cCod)
 
         /*VerProd(cCod)   //SB1
 
@@ -677,3 +664,26 @@ Static Function PrintReport(oReport)
     oSection1:Finish()
 
 Return
+
+/*
+TESTE EM DEBUG DA MUDANÇA CRIATRAB PARA FWTEMPORARYTABLE
+*/
+/*
+User Function DBG_CriaTabelaTemp()
+	Private oTmpTab1
+	Private _dFecha
+	Private _dFecha1
+
+	RpcSetType(2)
+	RpcSetEnv("01","2010022001")
+	_dFecha   := GetMv("MV_ULMES")
+	_dFecha1  := GetMv("MV_DBLQMOV")
+
+	ZESTF004B()
+
+	If ValType(oTmpTab1)	==	"O"
+		oTmpTab1:Delete() //Exclui a temporária
+	Endif
+
+Return Nil
+*/

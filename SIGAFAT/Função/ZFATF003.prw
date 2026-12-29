@@ -16,7 +16,9 @@
 @obs       
 @project
 @history    carrega dados padrões para o acols do PV
+@history    16/12/2026; Joni; Merge dos ajustes de Produção com os do projeto.
 /*/
+
 User Function ZFATF003( _nOpc )
 Local _aArea   := GetArea()                                       As ARRAY
 Local _nLaco   := 0                                               As NUMERIC
@@ -50,22 +52,22 @@ Begin Sequence
          CASE _nLaco = 1
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cTes
-            MsUnlock()
+            SX1->(MsUnlock())
          CASE _nLaco = 2
-            DbSeek( _cPerg + '02')
+            SX1->(DbSeek( _cPerg + '02'))
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cLocal
-            MsUnlock()
+            SX1->(MsUnlock())
          CASE _nLaco = 3
-            DbSeek( _cPerg + '03')
+            SX1->(DbSeek( _cPerg + '03'))
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cOperac 
-            MsUnlock()
+            SX1->(MsUnlock())
          CASE _nLaco = 4
-            DbSeek( _cPerg + '04')
+            SX1->(DbSeek( _cPerg + '04'))
             RecLock("SX1",.F.)
             SX1->X1_CNT01 := _cCusto 
-            MsUnlock()
+            SX1->(MsUnlock())
          ENDCASE
       Next
    EndIF
@@ -121,7 +123,7 @@ Begin Sequence
    _cMovto := VerMov(_cTes)
    If _cGrupo $ _cVeiculo .And. _cMovto == 'N'
       //Validar se pode executar programa na empresa e se esta liberdo para remessa
-      //_lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.) 
+      //_lRet := U_ZGENUSER( RetCodUsr() ,"ZFATF003" ,.T., .T.)
       lRet := .F.
       If !_lRet 
 		   FWAlertWarning("Usuário sem permissão p/ emitir Nota Fiscal de Veiculo sem Movimento Financeiro.!","ZFATF003")

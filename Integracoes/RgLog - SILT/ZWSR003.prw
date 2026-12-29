@@ -27,7 +27,7 @@ User Function ZWSR003(aParam)   //({"02", "2020012001"})
         cEmpJob := aParam[1]
         cFilJob := aParam[2]
 
-        RpcSetType(3)
+        //RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 	    RpcSetEnv( cEmpJob , cFilJob )
         __lCalcul  := .T.
         Return zProcessa(lJob)

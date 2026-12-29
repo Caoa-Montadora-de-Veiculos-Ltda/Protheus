@@ -11,122 +11,151 @@ O Fluig será solicitado a cancelar a aprovacao caso retorne negativo os dados na
 @return  Nil  Sem retorno.
 @sample
 */
+User Function MT120GRV()
+	Local aArea	As Array
+	Local lOk	As Logical	
 
-USER Function MT120GRV()
-
-	Local nA        		:= 0
-	Local l120Inclui		:= ParamIXB[2]
-	Local lOk       		:= .T.
-	Local cXML      		:= ""
-	Local cWSRetorno		:= ""
-	Local cResposta 		:= ""
-	Local oXML      		:= nil
-	Local cErro     		:= ""
-	Local cAviso    		:= ""
-	Local oWsdl     		:= TWsdlManager():New()
-	Local cURLFluig 		:= GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
-	Local aArea				:= GetArea()
-	Local _cGrpMot  		:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001")) // GAP474 - ANAPOLIS
-	Local _lEnviaFluig      := GetMV("FS_L015591", , .F.) 
-	Local _lAbilitaFluig    := GetMv("MV_KBFLUIG", , .F.)
-
-	Private cFUsuario   	:= GetMV("ES_XFLUIG1",,"integrador")
-	Private cFSenha     	:= GetMV("ES_XFLUIG2",,"integrador")
-	Private cFEmpresa   	:= GetMV("ES_XFLUIG4",,"1")
-	Private cFIdUsuario 	:= GetMV("ES_XFLUIG3",,"integrador")
-	Private cFNumFluig  	:= Alltrim(SC7->C7_XFLUIG5)  //Determina o processo se pedido ou solicitacao.
-	Private cFMensagem  	:= "Pedido cancelado pelo Usuario Protheus"
     Public  cCPY     
 	Public  cINC 
 
-	if _lAbilitaFluig  .and. _lEnviaFluig //Desta Forma da para habilitar o Fluig e deixar desabilitado a Customiza??o
-		If  (Type("INCLUI") == "U")
-			INCLUI := .F.
-			cINC   := .T.
-		EndIf
+	aArea	:= {SC7->(GetArea()), GetArea()}
+	lOk 	:= .T.
 		
-		If  (Type("LCOPIA") == "U")
-			LCOPIA := .F.
-			cCPY   := .T.
-		EndIf
+	If  (Type("INCLUI") == "U")
+		INCLUI := .F.
+		cINC   := .T.
+	EndIf
+	
+	If  (Type("LCOPIA") == "U")
+		LCOPIA := .F.
+		cCPY   := .T.
+	EndIf
 
-		If INCLUI
-			Return lOk  //Ignora na inclusao
-		Endif
+	If INCLUI
+		Return lOk  //Ignora na inclusao
+	Endif
 
-		If ( AllTrim(FWCodFil()) $ _cGrpMot) // GAP474 - ANAPOLIS
-		
-			Begin Sequence
+	If lOk
+		lOk := IntegFluig()
+	EndIf
 
-				//Linha nova
-				oWsdl:lSSLInsecure := .T.
-				If  (l120Inclui  .Or. Empty(cFNumFluig) )
-					U_ZFLUIF02(cEmpAnt,cFilAnt)
-					Break  //Ignora na inclusao
-				EndIf
+	AEval(aArea, {|area| FwRestArea(area)})
 
-				cXML := H_PE_MT110TOK() //Reaproveita o XML em solicitação.
-				ConOut(" ==>> cXML: ")
-				ConOut(cXML)
+Return(.T.)
 
-				If  !( oWsdl:ParseURL(cURLFluig) )   
-					ConOut("MT120GRV: Problema para fazer o parse do WSDL!")
-					ConOut(oWsdl:cError)
-					//Alert("Fluig nao cancelou a aprovacao do pedido!")
-					lOk := .F.
-					Break
-				EndIf
+/*/{Protheus.doc} IntegFluig
+rotina de integração fluig encapsulada em função para melhor controle de manutenção/execução.
 
-				If  !( oWsdl:SetOperation( "cancelInstance" ) ) 
-					ConOut("MT120GRV: Problema para setar o metodo cancelInstance()!")
-					ConOut(oWsdl:cError)
-					//Alert("Fluig nao cancelou a aprovacao do pedido!")
-					lOk := .F.
-					Break
-				EndIf
+@type	User Function
+@author	Rafael Riego
+@since	02/02/2026
+@return logical, verdadeiro em caso de sucesso
+/*/
+Static Function IntegFluig() As Logical
 
-				If  !( oWsdl:SendSoapMsg( cXML ) ) .And. !("Unknown element cancelInstanceResponse" $ oWsdl:cError) 
-					ConOut("MT120GRV: Problema na execucao do metodo cancelInstance()!")
-					ConOut(oWsdl:cError)
-					//Alert("Fluig nao cancelou a aprovacao do pedido!")
-					lOk := .F.
-					Break
-				EndIf
+	Local cAviso		As Character
+	Local cErro			As Character
+	Local cResposta		As Character
+	Local cURLFluig		As Character
+	Local cWSRetorno	As Character
+	Local cXML			As Character
+	Local lOk			As Logical
+	Local l120Inclui	As Logical
+	Local nA			As Numeric
+	Local oWsdl			As Object
+	Local oXML			As Object
 
-				// Pega a mensagem de resposta
-				cWSRetorno := oWsdl:GetSoapResponse()
+	Private cFEmpresa	As Character
+	Private cFIdUsuario	As Character
+	Private cFMensagem	As Character
+	Private cFNumFluig	As Character
+	Private cFSenha		As Character
+	Private cFUsuario	As Character
 
-				ConOut("cWSRetorno")
-				ConOut(cWSRetorno)
+	lOk := .T.
 
-				oXML := XMLParser(cWSRetorno,"_",@cErro,@cAviso)
+	//Id 559 - Parâmetro para desligar e ligar integrações com Fluig
+	If GetMV("FS_L015591", .F., .F.) .And. GetMV("MV_KBFLUIG", .F., .F.) .And. (AllTrim(FwCodFil()) $ AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))) // GAP474 - ANAPOLIS
+		cAviso		:= ""
+		cErro		:= ""
+		cResposta	:= ""
+		cURLFluig	:= GetMV("ES_XFLUIG5",,"https://caoa-fluig.totvscloud.com.br/webdesk/ECMWorkflowEngineService?wsdl")
+		cWSRetorno	:= ""
+		cXML		:= ""
+		l120Inclui	:= ParamIXB[2]
+		oWsdl		:= TWSDLManager():New()
+		cFEmpresa	:= GetMV("ES_XFLUIG4",, "1")
+		cFIdUsuario	:= GetMV("ES_XFLUIG3",, "integrador")
+		cFMensagem	:= "Pedido cancelado pelo Usuario Protheus"
+		cFNumFluig	:= Alltrim(SC7->C7_XFLUIG5)  //Determina o processo se pedido ou solicitacao.
+		cFSenha		:= GetMV("ES_XFLUIG2",, "integrador")
+		cFUsuario	:= GetMV("ES_XFLUIG1",, "integrador")
 
-				If  !( Empty(cErro) )
-					ConOut( "MT120GRV: Erro no XML de retorno: " + cErro )
-					//Alert("Fluig nao cancelou a aprovacao do pedido!")
-					lOk := .F.
-					Break
-				EndIf
+		Begin Sequence
+			//Linha nova
+			oWsdl:lSSLInsecure := .T.
+			If (l120Inclui  .Or. Empty(cFNumFluig))
+				U_ZFLUIF02(cEmpAnt,cFilAnt)
+				Break  //Ignora na inclusao
+			EndIf
 
-				cResposta := oXML:_Soap_Envelope:_Soap_Body:_ns1_cancelInstanceResponse:_Result:Text
+			cXML := H_PE_MT110TOK() //Reaproveita o XML em solicitação.
+			ConOut(" ==>> cXML: ")
+			ConOut(cXML)
 
-				If  (cResposta <> "OK") .And. !(("invalida" $ cResposta) .And. ("inativa" $ cResposta))
+			If !( oWsdl:ParseURL(cURLFluig) )
+				ConOut("MT120GRV: Problema para fazer o parse do WSDL!")
+				ConOut(oWsdl:cError)
 				//Alert("Fluig nao cancelou a aprovacao do pedido!")
 				lOk := .F.
 				Break
-				EndIf
-				
-				For nA := 1 to Len(aCols)
-						GDFieldPut("C7_XFLUIG1", "N"      , nA)
-						GDFieldPut("C7_XFLUIG3", "N"      , nA)
-						GDFieldPut("C7_XFLUIG5", "       ", nA)
-				Next nA
+			EndIf
 
+			If !( oWsdl:SetOperation( "cancelInstance" ) )
+				ConOut("MT120GRV: Problema para setar o metodo cancelInstance()!")
+				ConOut(oWsdl:cError)
+				//Alert("Fluig nao cancelou a aprovacao do pedido!")
+				lOk := .F.
+				Break
+			EndIf
 
-			End Sequence
-		EndIf
+			If !( oWsdl:SendSoapMsg( cXML ) ) .And. !("Unknown element cancelInstanceResponse" $ oWsdl:cError)
+				ConOut("MT120GRV: Problema na execucao do metodo cancelInstance()!")
+				ConOut(oWsdl:cError)
+				//Alert("Fluig nao cancelou a aprovacao do pedido!")
+				lOk := .F.
+				Break
+			EndIf
+
+			// Pega a mensagem de resposta
+			cWSRetorno := oWsdl:GetSoapResponse()
+
+			ConOut("cWSRetorno")
+			ConOut(cWSRetorno)
+
+			oXML := XMLParser(cWSRetorno,"_",@cErro,@cAviso)
+
+			If !( Empty(cErro) )
+				ConOut( "MT120GRV: Erro no XML de retorno: " + cErro )
+				//Alert("Fluig nao cancelou a aprovacao do pedido!")
+				lOk := .F.
+				Break
+			EndIf
+
+			cResposta := oXML:_Soap_Envelope:_Soap_Body:_ns1_cancelInstanceResponse:_Result:Text
+
+			If (cResposta <> "OK") .And. !(("invalida" $ cResposta) .And. ("inativa" $ cResposta))
+				//Alert("Fluig nao cancelou a aprovacao do pedido!")
+				lOk := .F.
+				Break
+			EndIf
+
+			For nA := 1 to Len(aCols)
+					GDFieldPut("C7_XFLUIG1", "N"      , nA)
+					GDFieldPut("C7_XFLUIG3", "N"      , nA)
+					GDFieldPut("C7_XFLUIG5", "       ", nA)
+			Next nA
+		End Sequence
 	EndIf
 
-RestArea(aArea)
-
-Return(.T.) //lOk
+Return lOk

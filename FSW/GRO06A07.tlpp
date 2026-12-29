@@ -1,0 +1,352 @@
+#INCLUDE "TOTVS.CH"
+#INCLUDE 'TLPP-CORE.TH'
+
+//------------------------------------------------------------------
+/*/{Protheus.doc} LayoutConc
+Leitura do cadastro de layout da conciliação (P16) para os programas de leitura
+dos arquivos de cartão (SITEF, Safra, Bradesco). Carrega todas as linhas do layout uma vez,
+procura a posição pelo nome completo do campo (P16_CAMPO) e aplica a máscara de
+P16_MASC ao valor lido, quando o campo existir no dicionário e estiver preenchido.
+@author     TOTVS
+@since      04/11/2026
+@version    12.1.2410
+@history    04/11/2026; TOTVS; Criação: posições dinâmicas e máscara por campo do layout.
+@history    05/11/2026; TOTVS; Completar posições também no SITEF: NUMSITEF (1), ESTADOTRAN (6) e IDPIX (14).
+@type       Class
+/*/
+//------------------------------------------------------------------
+Class LayoutConc
+
+	Public Data cLayout As character
+	Public Data oCampos As object
+
+	Public Method New() Constructor
+	Public Method Existe()
+	Public Method Pos()
+	Public Method Col()
+	Public Method Masc()
+	Public Method Ler()
+	Public Method LerCsv()
+	Public Method Faltam()
+
+EndClass
+
+/*/{Protheus.doc} New
+Carrega as linhas do layout informado.
+@param cLayout, character, código do layout (P16_CODIGO)
+/*/
+Method New(cLayout) Class LayoutConc
+
+	Local aArea   := FWGetArea()
+	Local aAreaP16:= P16->(FWGetArea())
+	Local lMasc   := P16->(FieldPos("P16_MASC")) > 0
+	Local cChave  := ""
+	Local oLinha  := Nil
+
+	::cLayout := Padr(cLayout, TamSX3("P16_CODIGO")[1])
+	::oCampos := JsonObject():New()
+
+	P16->(DbSetOrder(1)) //P16_FILIAL+P16_CODIGO+P16_IDSEQ
+	P16->(DbSeek(xFilial("P16") + ::cLayout))
+	While !P16->(Eof()) .And. P16->P16_FILIAL == xFilial("P16") .And. P16->P16_CODIGO == ::cLayout
+
+		cChave := Upper(AllTrim(P16->P16_CAMPO))
+
+		If !Empty(cChave)
+			oLinha := JsonObject():New()
+			oLinha["csv"]  := P16->P16_POSCSV
+			oLinha["de"]   := P16->P16_POSDE
+			oLinha["tam"]  := P16->P16_POSATE //Nos arquivos de largura fixa o "Pos. Até" é o tamanho
+			oLinha["masc"] := IIf(lMasc, AllTrim(P16->(FieldGet(FieldPos("P16_MASC")))), "")
+			::oCampos[cChave] := oLinha
+		EndIf
+
+		P16->(DbSkip())
+	EndDo
+
+	FWRestArea(aAreaP16)
+	FWRestArea(aArea)
+
+Return Self
+
+/*/{Protheus.doc} Existe
+Indica se o campo está cadastrado no layout.
+/*/
+Method Existe(cNome) Class LayoutConc
+Return ::oCampos:HasProperty(Upper(AllTrim(cNome)))
+
+/*/{Protheus.doc} Pos
+Posição no formato "inicio-tamanho" (arquivo de largura fixa). Vazio quando o campo não está no layout.
+/*/
+Method Pos(cNome) Class LayoutConc
+
+	Local cRet  := ""
+	Local cChave:= Upper(AllTrim(cNome))
+
+	If ::oCampos:HasProperty(cChave)
+		cRet := cValToChar(::oCampos[cChave]["de"]) + "-" + cValToChar(::oCampos[cChave]["tam"])
+	EndIf
+
+Return cRet
+
+/*/{Protheus.doc} Col
+Coluna do campo no arquivo com separador. Zero quando o campo não está no layout.
+/*/
+Method Col(cNome) Class LayoutConc
+
+	Local nRet  := 0
+	Local cChave:= Upper(AllTrim(cNome))
+
+	If ::oCampos:HasProperty(cChave)
+		nRet := ::oCampos[cChave]["csv"]
+	EndIf
+
+Return nRet
+
+/*/{Protheus.doc} Masc
+Máscara cadastrada para o campo (P16_MASC). Vazio quando não há.
+/*/
+Method Masc(cNome) Class LayoutConc
+
+	Local cRet  := ""
+	Local cChave:= Upper(AllTrim(cNome))
+
+	If ::oCampos:HasProperty(cChave)
+		cRet := ::oCampos[cChave]["masc"]
+	EndIf
+
+Return cRet
+
+/*/{Protheus.doc} Ler
+Recorta o campo da linha de largura fixa e aplica a máscara.
+@return character, valor lido; vazio quando o campo não está no layout
+/*/
+Method Ler(cNome, cLinha) Class LayoutConc
+
+	Local cRet  := ""
+	Local cChave:= Upper(AllTrim(cNome))
+	Local nDe   := 0
+	Local nTam  := 0
+
+	If ::oCampos:HasProperty(cChave)
+		nDe  := ::oCampos[cChave]["de"]
+		nTam := ::oCampos[cChave]["tam"]
+		If nDe > 0 .And. nTam > 0
+			cRet := SubStr(cLinha, nDe, nTam)
+			cRet := sfMascara(cRet, ::oCampos[cChave]["masc"])
+		EndIf
+	EndIf
+
+Return cRet
+
+/*/{Protheus.doc} LerCsv
+Pega o campo na linha já separada (array) e aplica a máscara.
+@return character, valor lido; vazio quando o campo não está no layout ou a coluna não existe na linha
+/*/
+Method LerCsv(cNome, aValCsv) Class LayoutConc
+
+	Local cRet  := ""
+	Local cChave:= Upper(AllTrim(cNome))
+	Local nCol  := 0
+
+	If ::oCampos:HasProperty(cChave)
+		nCol := ::oCampos[cChave]["csv"]
+		If nCol > 0 .And. nCol <= Len(aValCsv)
+			cRet := AllTrim(aValCsv[nCol])
+			cRet := sfMascara(cRet, ::oCampos[cChave]["masc"])
+		EndIf
+	EndIf
+
+Return cRet
+
+/*/{Protheus.doc} Faltam
+Lista os campos obrigatórios que não estão no layout ou estão sem posição.
+@param aNomes, array, nomes obrigatórios
+@param lCsv, logical, .T. confere a coluna (separador); .F. confere início e tamanho
+@return array, nomes que faltam
+/*/
+Method Faltam(aNomes, lCsv) Class LayoutConc
+
+	Local aRet  := {}
+	Local nI    := 0
+	Local cChave:= ""
+
+	Default lCsv := .F.
+
+	For nI := 1 To Len(aNomes)
+		cChave := Upper(AllTrim(aNomes[nI]))
+		If !::oCampos:HasProperty(cChave)
+			AAdd(aRet, cChave)
+		ElseIf lCsv .And. ::oCampos[cChave]["csv"] <= 0
+			AAdd(aRet, cChave)
+		ElseIf !lCsv .And. (::oCampos[cChave]["de"] <= 0 .Or. ::oCampos[cChave]["tam"] <= 0)
+			AAdd(aRet, cChave)
+		EndIf
+	Next nI
+
+Return aRet
+
+/*/{Protheus.doc} sfMascara
+Aplica a máscara ao valor lido.
+Máscara só de zeros (ex.: 000000000000): completa com zeros à esquerda até o tamanho da máscara.
+Outra máscara: Transform do valor (ex.: @R 99.999.999/9999-99).
+Máscara vazia: devolve o valor como veio.
+/*/
+Static Function sfMascara(cDado, cMasc)
+
+	Local cRet := cDado
+
+	cMasc := AllTrim(cMasc)
+
+	If !Empty(cMasc)
+		If Empty(StrTran(cMasc, "0", ""))
+			cRet := AllTrim(cDado)
+			If !Empty(cRet) .And. Len(cRet) < Len(cMasc)
+				cRet := PadL(cRet, Len(cMasc), "0")
+			EndIf
+		Else
+			cRet := AllTrim(Transform(AllTrim(cDado), cMasc))
+		EndIf
+	EndIf
+
+Return cRet
+
+//------------------------------------------------------------------
+/*/{Protheus.doc} GRO06A07
+Completa o layout posicionado com as linhas que os programas de leitura passaram a buscar
+no cadastro (antes escritas no fonte), com os valores que valiam até 04/11/2026.
+Só inclui as que faltam; não altera linha existente. Chamado pelo menu do cadastro (GRO06A01).
+@author     TOTVS
+@since      04/11/2026
+@version    12.1.2410
+@type       User Function
+/*/
+//------------------------------------------------------------------
+User Function GRO06A07()
+
+	Local aArea    := FWGetArea()
+	Local cLayout  := P16->P16_CODIGO
+	Local cBanco   := AllTrim(P16->P16_BANCO)
+	Local lDelimi  := !Empty(P16->P16_DELIMI)
+	Local aPadrao  := {}
+	Local aCabec   := {}
+	Local aStru    := P16->(DbStruct())
+	Local oLay     := Nil
+	Local nI       := 0
+	Local nJ       := 0
+	Local nRecCab  := 0
+	Local cSeq     := ""
+	Local cIncluiu := ""
+	Local cCamposChv := "P16_CODIGO;P16_DESCRI;P16_TIPOAR;P16_TRANSA;P16_CABEC;P16_TRAILE;P16_GRUREG;P16_CODTX1;P16_CODTX2;P16_DELIMI;P16_BANCO;P16_FORDAT;P16_BANCOB;P16_AGENCB;P16_CONTA;P16_ACAO;P16_DISP;P16_CLIENT;P16_LOJA;P16_NATURE;P16_PREFIX;P16_TIPO;P16_TAXA"
+
+	If AllTrim(P16->P16_TIPOAR) <> "2"
+		FWAlertInfo("Só há posições a completar para layout de arquivo TXT (largura fixa).", "Completar posições")
+		Return Nil
+	EndIf
+
+	If AllTrim(P16->P16_TRANSA) == "3"  //SITEF (arquivo com separador: 5º elemento = coluna)
+		aPadrao := {;
+			{"NUMSITEF"  , "CODIGO SITEF"          , 0, 0,  1},;
+			{"ESTADOTRAN", "ESTADO DA TRANSACAO"   , 0, 0,  6},;
+			{"IDPIX"     , "ID DO PIX"             , 0, 0, 14}}
+	ElseIf cBanco == "237"      //Bradesco
+		//MEIOPAG e PARCPAG ficam de fora: no programa eram só os números 8 e 11, sem uso na leitura
+		aPadrao := {;
+			{"POSGRUPO" , "GRUPO DE REGISTRO"     ,  1,  2},;
+			{"CNPJENT"  , "CNPJ ESTABELECIMENTO"  , 47, 14}}
+	ElseIf cBanco == "422"  //Safra
+		aPadrao := {;
+			{"POSGRUPO" , "GRUPO DE REGISTRO"     ,   1,  2},;
+			{"VBRPAR"   , "VALOR BRUTO PARCELA"   , 123, 11},;
+			{"DESPAR"   , "DESCONTO PARCELA"      , 134, 11},;
+			{"VLIPAR"   , "VALOR LIQUIDO PARCELA" , 145, 11},;
+			{"DTLANC"   , "DATA LANCAMENTO"       ,  45,  8},;
+			{"CARTAO"   , "NUMERO DO CARTAO"      ,  88, 19},;
+			{"TPLANC"   , "TIPO DO LANCAMENTO"    ,  44,  1},;
+			{"CNPJ"     , "CNPJ ESTABELECIMENTO"  ,   3, 15},;
+			{"OPERPAG"  , "OPERACAO DE PAGAMENTO" , 199,  9},;
+			{"TXANTEC"  , "PERC TAXA ANTECIPACAO" , 323,  5},;
+			{"PADIDLOJA", "ANTEC ID LOJA"         ,   3, 15},;
+			{"PADDATA"  , "ANTEC DATA TRANSACAO"  ,  30,  8},;
+			{"PADBANDEI", "ANTEC BANDEIRA"        , 303,  4},;
+			{"PADNUMOP" , "ANTEC NUM OPERACAO"    , 310,  9},;
+			{"PADVALOR" , "ANTEC VALOR TOTAL"     , 231, 11},;
+			{"PADBTAXA" , "ANTEC VALOR TAXA"      , 242, 11},;
+			{"CBTIPO"   , "TIPO REGISTRO AJ"      ,  77,  4},;
+			{"PCBIDLOJA", "CHARGEBACK AJ ID LOJA" ,   3, 15},;
+			{"PCBID"    , "CHARGEBACK AJ NSU"     ,  18, 12},;
+			{"PCBDATA"  , "CHARGEBACK AJ DATA"    ,  67,  8},;
+			{"PCBPARC"  , "CHARGEBACK AJ PARCELA" ,  38,  2},;
+			{"PCBBRUTO" , "CHARGEBACK AJ BRUTO"   , 231, 11},;
+			{"PCBLIQ"   , "CHARGEBACK AJ LIQUIDO" , 253, 11},;
+			{"PCBBANDEI", "CHARGEBACK AJ BANDEIRA", 303,  4},;
+			{"PCCIDLOJA", "CHARGEBACK CC ID LOJA" ,   3, 15},;
+			{"PCCID"    , "CHARGEBACK CC NSU"     ,  18, 12},;
+			{"PCCDATA"  , "CHARGEBACK CC DATA"    ,  30,  8},;
+			{"PCCPARC"  , "CHARGEBACK CC PARCELA" ,  38,  2},;
+			{"PCCBRUTO" , "CHARGEBACK CC BRUTO"   , 112, 11},;
+			{"PCCLIQ"   , "CHARGEBACK CC LIQUIDO" , 151, 11},;
+			{"PCCTAXA"  , "CHARGEBACK CC TAXA"    , 136, 11},;
+			{"PCCBANDEI", "CHARGEBACK CC BANDEIRA", 166,  4}}
+	Else
+		FWAlertInfo("Este layout não é do SITEF, do Safra (422) nem do Bradesco (237): não há posições a completar.", "Completar posições")
+		Return Nil
+	EndIf
+
+	oLay := LayoutConc():New(cLayout)
+
+	//Cabeçalho: copiado da primeira linha do layout
+	P16->(DbSetOrder(1))
+	P16->(DbSeek(xFilial("P16") + cLayout))
+	nRecCab := P16->(Recno())
+	For nJ := 1 To Len(aStru)
+		If AllTrim(aStru[nJ][1]) $ cCamposChv
+			AAdd(aCabec, {aStru[nJ][1], P16->(FieldGet(FieldPos(aStru[nJ][1])))})
+		EndIf
+	Next nJ
+
+	//Última sequência
+	While !P16->(Eof()) .And. P16->P16_FILIAL == xFilial("P16") .And. P16->P16_CODIGO == cLayout
+		cSeq := P16->P16_IDSEQ
+		P16->(DbSkip())
+	EndDo
+
+	Begin Transaction
+		For nI := 1 To Len(aPadrao)
+			If !oLay:Existe(aPadrao[nI][1])
+				cSeq := Soma1(cSeq)
+				RecLock("P16", .T.)
+				P16->P16_FILIAL := xFilial("P16")
+				For nJ := 1 To Len(aCabec)
+					P16->(FieldPut(FieldPos(aCabec[nJ][1]), aCabec[nJ][2]))
+				Next nJ
+				P16->P16_IDSEQ  := cSeq
+				P16->P16_CAMPO  := aPadrao[nI][1]
+				P16->P16_CAMDES := aPadrao[nI][2]
+				//Com separador preenchido, a validação do cadastro exige "Pos. Layout" em toda linha:
+				//segue a convenção das linhas originais do layout (número da sequência)
+				//(no SITEF a coluna é a real do arquivo, 5º elemento)
+				If Len(aPadrao[nI]) >= 5
+					P16->P16_POSCSV := aPadrao[nI][5]
+				Else
+					P16->P16_POSCSV := IIf(lDelimi, Val(cSeq), 0)
+				EndIf
+				P16->P16_POSDE  := aPadrao[nI][3]
+				P16->P16_POSATE := aPadrao[nI][4]
+				P16->(MsUnlock())
+				cIncluiu += cSeq + " - " + aPadrao[nI][1] + CRLF
+			EndIf
+		Next nI
+	End Transaction
+
+	P16->(DbGoTo(nRecCab))
+
+	If Empty(cIncluiu)
+		FWAlertInfo("O layout " + AllTrim(cLayout) + " já tem todas as posições.", "Completar posições")
+	Else
+		FWAlertSuccess("Linhas incluídas no layout " + AllTrim(cLayout) + ":" + CRLF + cIncluiu, "Completar posições")
+	EndIf
+
+	FWRestArea(aArea)
+
+Return Nil

@@ -1,0 +1,596 @@
+#include "totvs.ch"
+#include "protheus.ch"
+
+Namespace F0110910.monitor.DealerNet.ContasPagar
+Using Namespace F0110910.monitor.Utils
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} codigo
+Codigo da integracao DealerNet Contas a Pagar.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Codigo DN_CP
+/*/
+//-------------------------------------------------------------------
+User Function codigo() as character
+Return "DN_CP"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aliasTabela
+Alias SX2 da integracao.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Alias P19
+/*/
+//-------------------------------------------------------------------
+User Function aliasTabela() as character
+Return "P19"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} titulo
+Titulo da integracao para ParamBox e painel.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Titulo
+/*/
+//-------------------------------------------------------------------
+User Function titulo() as character
+Return "DealerNet x Contas a Pagar"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} perfil
+Nome do perfil ParamBox.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Perfil F11DNCP
+/*/
+//-------------------------------------------------------------------
+User Function perfil() as character
+Return "F11DNCP"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} parametros
+ParamBox exclusivo DealerNet x Contas a Pagar (P19).
+
+@type function
+@author Pedro Oliveira
+@since 17/08/2026
+@version 1.1.0
+@return array, {aPergs, aParam, bOk}
+/*/
+//-------------------------------------------------------------------
+User Function parametros() as array
+    Local aPergs := {} as array
+    Local aParam := {} as array
+    Local aPeriodo := {} as array
+
+    aPeriodo := u_periodoPadrao()
+    aParam := {.T., .T., .T., .T., .T., aPeriodo[1], aPeriodo[2], aPeriodo[1], aPeriodo[2], "", "", "", "", "", ""}
+
+    aAdd(aPergs, {4, "Sucesso", aParam[01], "Sucesso", 90, "", .F.})
+    aAdd(aPergs, {4, "Falha", aParam[02], "Falha", 90, "", .F.})
+    aAdd(aPergs, {4, "Pendente", aParam[03], "Pendente", 90, "", .F.})
+    aAdd(aPergs, {4, "In-Bound", aParam[04], "In-Bound", 90, "", .F.})
+    aAdd(aPergs, {4, "Out-Bound", aParam[05], "Out-Bound", 90, "", .F.})
+    aAdd(aPergs, {1, "Data Recebimento de", aParam[06], u_picSx3Campo("P19_DATREC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Recebimento ate", aParam[07], u_picSx3Campo("P19_DATREC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Processamento de", aParam[08], u_picSx3Campo("P19_DATPRC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Processamento ate", aParam[09], u_picSx3Campo("P19_DATPRC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {11, "Empresa ", aParam[10], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Filial ", aParam[11], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Divisao ", aParam[12], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "ID Integracao ", aParam[13], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Referencia/Titulo ", aParam[14], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Tipo documento CAOA ", aParam[15], ".T.", ".T.", .F.})
+
+Return {aPergs, aParam, {|| u_validarDeAte(aParam, 6, 7, "Data de Recebimento") .and. u_validarDeAte(aParam, 8, 9, "Data de Processamento") .and. u_validarPeriodoMax(aParam, {{6, 7, "Data de Recebimento"}, {8, 9, "Data de Processamento"}})}}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} consultar
+Filtro DealerNet Contas a Pagar (P19) com entrada e saida.
+
+@type function
+@author Pedro Oliveira
+@since 17/08/2026
+@version 1.2.0
+@param aFiltros, array, ParamBox da tela
+@param oSay, object, Mensagem do FWMsgRun
+@param aCampos, array, Campos browse da workarea
+@return character, SELECT da consulta ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function consultar(aFiltros as array, oSay as object, aCampos as array) as character
+    Local cQuery := "" as character
+    Local cWhere := "" as character
+    Local cSelect := "" as character
+    Local cFiltroFluxo := "" as character
+    Local cFiltroStatus := "" as character
+    Local cLegIn := "" as character
+    Local cLegOut := "" as character
+    Local dRecDe := CToD("") as date
+    Local dRecAte := CToD("") as date
+    Local dPrcDe := CToD("") as date
+    Local dPrcAte := CToD("") as date
+    Local lSucesso := .F. as logical
+    Local lFalha := .F. as logical
+    Local lPendente := .F. as logical
+    Local lInBound := .F. as logical
+    Local lOutBound := .F. as logical
+    Local lFiltraStatus := .F. as logical
+
+    Default oSay := Nil
+    Default aCampos := {}
+
+    lSucesso := aFiltros[1]
+    lFalha := aFiltros[2]
+    lPendente := aFiltros[3]
+    lInBound := aFiltros[4]
+    lOutBound := aFiltros[5]
+    If !lInBound .and. !lOutBound
+        Return ""
+    EndIf
+    If lInBound .and. !lOutBound
+        cFiltroFluxo := " WHERE B.TMP_FLUXO = 'D' " + CRLF
+    ElseIf !lInBound .and. lOutBound
+        cFiltroFluxo := " WHERE B.TMP_FLUXO = 'E' " + CRLF
+    EndIf
+    If !(lSucesso .and. lFalha .and. lPendente)
+        If lSucesso .and. !lFalha
+            cLegIn := " NVL(TRIM(B.TMP_STAT1), ' ') = '1' "
+            cLegOut := " NVL(TRIM(B.TMP_STAT2), ' ') IN ('2','3') "
+        ElseIf !lSucesso .and. lFalha
+            cLegIn := " NVL(TRIM(B.TMP_STAT1), ' ') <> '1' "
+            cLegOut := " NVL(TRIM(B.TMP_STAT2), ' ') IN ('4','9') "
+        EndIf
+        If lPendente .and. !(lSucesso .and. lFalha)
+            If !Empty(cLegIn)
+                cLegIn += " OR "
+                cLegOut += " OR "
+            EndIf
+            cLegIn += " NVL(TRIM(B.TMP_STAT2), ' ') IN ('0','1','5') "
+            cLegOut += " NVL(TRIM(B.TMP_STAT2), ' ') IN ('0','1','5') "
+        EndIf
+    EndIf
+    lFiltraStatus := (lSucesso .or. lFalha .or. lPendente) .and. !(Empty(cLegIn) .and. Empty(cLegOut))
+    If lFiltraStatus
+        If lInBound
+            If Empty(cLegIn)
+                cFiltroStatus += " B.TMP_FLUXO = 'D' "
+            Else
+                cFiltroStatus += " ( B.TMP_FLUXO = 'D' AND ( " + cLegIn + " ) ) "
+            EndIf
+        EndIf
+        If lOutBound
+            If !Empty(cFiltroStatus)
+                cFiltroStatus += " OR "
+            EndIf
+            If Empty(cLegOut)
+                cFiltroStatus += " B.TMP_FLUXO = 'E' "
+            Else
+                cFiltroStatus += " ( B.TMP_FLUXO = 'E' AND ( " + cLegOut + " ) ) "
+            EndIf
+        EndIf
+        If Empty(cFiltroFluxo)
+            cFiltroFluxo := " WHERE ( " + cFiltroStatus + " ) " + CRLF
+        Else
+            cFiltroFluxo += " AND ( " + cFiltroStatus + " ) " + CRLF
+        EndIf
+    EndIf
+
+    dRecDe := aFiltros[6]
+    dRecAte := aFiltros[7]
+    dPrcDe := aFiltros[8]
+    dPrcAte := aFiltros[9]
+    cSelect := u_montarSelectBrowse("P19", aCampos)
+    cWhere := "WHERE P19.P19_FILIAL = '" + FWxFilial("P19") + "' " + CRLF
+    cWhere += u_filtroListaIn("P19.P19_EMP", aFiltros[10])
+    cWhere += u_filtroListaIn("P19.P19_FIL", aFiltros[11])
+    cWhere += u_filtroListaIn("P19.P19_DIVIS", aFiltros[12])
+    If !Empty(dRecDe)
+        cWhere += " AND P19.P19_DATREC >= '" + DToS(dRecDe) + "' " + CRLF
+    EndIf
+    If !Empty(dRecAte)
+        cWhere += " AND P19.P19_DATREC <= '" + DToS(dRecAte) + "' " + CRLF
+    EndIf
+    If !Empty(dPrcDe)
+        cWhere += " AND P19.P19_DATPRC >= '" + DToS(dPrcDe) + "' " + CRLF
+    EndIf
+    If !Empty(dPrcAte)
+        cWhere += " AND P19.P19_DATPRC <= '" + DToS(dPrcAte) + "' " + CRLF
+    EndIf
+    cWhere += filtroIdDNCP(aFiltros[13])
+    cWhere += u_filtroListaIn("P19.P19_NUMDOC", aFiltros[14])
+    cWhere += u_filtroListaIn("P19.P19_TPDOC", aFiltros[15])
+    cWhere += "AND P19.D_E_L_E_T_ = ' ' " + CRLF
+
+    cQuery := "SELECT B.* FROM ( " + CRLF
+    If lInBound
+        cQuery += "SELECT " + cSelect + ", " + CRLF
+        cQuery += "       P19.P19_STAREC AS TMP_STAT1, " + CRLF
+        cQuery += "       P19.P19_STATUS AS TMP_STAT2, " + CRLF
+        cQuery += "       'D' AS TMP_FLUXO " + CRLF
+        cQuery += "FROM " + RetSqlName("P19") + " P19 " + CRLF
+        cQuery += cWhere
+    EndIf
+    If lInBound .and. lOutBound
+        cQuery += "UNION ALL " + CRLF
+    EndIf
+    If lOutBound
+        cQuery += "SELECT " + cSelect + ", " + CRLF
+        cQuery += "       P19.P19_STAREC AS TMP_STAT1, " + CRLF
+        cQuery += "       P19.P19_STATUS AS TMP_STAT2, " + CRLF
+        cQuery += "       'E' AS TMP_FLUXO " + CRLF
+        cQuery += "FROM " + RetSqlName("P19") + " P19 " + CRLF
+        cQuery += cWhere
+        cQuery += "AND P19.P19_STATUS IN ('2','3','4') " + CRLF
+    EndIf
+    cQuery += ") B " + CRLF
+    cQuery += cFiltroFluxo
+    cQuery += "ORDER BY B.TMP_RECNO " + CRLF
+    MemoWrite("\query\F0110910.monitor.DealerNet.ContasPagar.TXT",cQuery)
+Return cQuery
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} acao
+Despacha reprocessar/reenviar DealerNet Contas a Pagar.
+
+@type function
+@author Pedro Oliveira
+@since 28/08/2026
+@version 1.0.0
+@param cAcao, character, REPROC ou REENVI
+@param aMarcados, array, RecNos P19 marcados
+@return logical, .T. se executou
+/*/
+//-------------------------------------------------------------------
+User Function acao(cAcao as character, aMarcados as array) as logical
+    Local lOk := .F. as logical
+
+    Default cAcao := ""
+    Default aMarcados := {}
+
+    If cAcao == "REPROC"
+        lOk := reprocessarDNCP(aMarcados)
+    ElseIf cAcao == "REENVI"
+        lOk := reenviarDNCP(aMarcados)
+    Else
+        lOk := u_acaoNaoImplementada()
+    EndIf
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aplicarLegendas
+Legendas Entrada/Retorno da P19.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 2.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+User Function aplicarLegendas(oBrowse as object) as logical
+Return u_aplicarLegendaDealernet(oBrowse, "PAGAR")
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} filtroIdDNCP
+Filtra ID de retorno Dealernet na P19/P20.
+
+@type function
+@author Pedro Oliveira
+@since 17/08/2026
+@version 1.0.0
+@param cLista, character, IDs separados por ;
+@return character, Clausula AND ou vazio
+/*/
+//-------------------------------------------------------------------
+Static Function filtroIdDNCP(cLista as character) as character
+    Local cIn := "" as character
+    Local cRet := "" as character
+
+    If Empty(AllTrim(cLista))
+        Return ""
+    EndIf
+
+    cIn := FormatIn(AllTrim(cLista), ";")
+    cRet := " AND ( RTRIM(P19.P19_ID) IN " + cIn + " " + CRLF
+    cRet += "    OR EXISTS ( SELECT 1 FROM " + RetSqlName("P20") + " P20 " + CRLF
+    cRet += "        WHERE P20.D_E_L_E_T_ = ' ' " + CRLF
+    cRet += "          AND P20.P20_FILIAL = P19.P19_FILIAL " + CRLF
+    cRet += "          AND P20.P20_IDP19 = P19.P19_ID " + CRLF
+    cRet += "          AND ( RTRIM(P20.P20_IDFAT) IN " + cIn + " OR RTRIM(P20.P20_IDLIQ) IN " + cIn + " ) ) ) " + CRLF
+
+Return cRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reprocessarDNCP
+Reprocessa In-Bound Dealernet CP (P19/P20) nos registros marcados.
+
+@type function
+@author Pedro Oliveira
+@since 28/08/2026
+@version 1.0.0
+@param aMarcados, array, RecNos P19 marcados
+@return logical, .T. se processou
+/*/
+//-------------------------------------------------------------------
+Static Function reprocessarDNCP(aMarcados as array) as logical
+    Local aResumo := {} as array
+
+    Default aMarcados := {}
+
+    If !MsgYesNo("Confirma o reprocessamento dos " + cValToChar(Len(aMarcados)) + " registro(s) marcado(s)?", "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    ConOut("[F0110910 REPROC] - Inicio: " + DToC(dDataBase) + " " + Time())
+
+    FWMsgRun(Nil, {|oSay| aResumo := execReprocCP(oSay, aMarcados)}, "Aguarde", "Reprocessando Contas a Pagar")
+
+    If Len(aResumo) < 4
+        aResumo := {0, 0, 0, ""}
+    EndIf
+
+    ConOut("[F0110910 REPROC] - Final: " + DToC(dDataBase) + " " + Time() + " Ok=" + cValToChar(aResumo[1]) + " Erro=" + cValToChar(aResumo[2]) + " Skip=" + cValToChar(aResumo[3]))
+
+    Aviso("Reprocessamento", ;
+        "Processados com sucesso: " + cValToChar(aResumo[1]) + CRLF + ;
+        "Ignorados: " + cValToChar(aResumo[3]) + CRLF + ;
+        "Com erro: " + cValToChar(aResumo[2]) + CRLF + CRLF + aResumo[4], {"Ok"})
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} execReprocCP
+Executa o loop de reprocessamento In-Bound dos P19 marcados.
+
+@type function
+@author Pedro Oliveira
+@since 28/08/2026
+@version 1.0.0
+@param oSay, object, Mensagem do FWMsgRun
+@param aMarcados, array, RecNos P19
+@return array, {nOk, nErro, nSkip, cMsg}
+/*/
+//-------------------------------------------------------------------
+Static Function execReprocCP(oSay as object, aMarcados as array) as array
+    Local aArea := {} as array
+    Local aRet := {} as array
+    Local cMsg := "" as character
+    Local cStaRec := "" as character
+    Local cStatus := "" as character
+    Local nI := 0 as numeric
+    Local nOk := 0 as numeric
+    Local nErro := 0 as numeric
+    Local nSkip := 0 as numeric
+    Local oError as object
+
+    Default oSay := Nil
+    Default aMarcados := {}
+
+    aArea := FWGetArea()
+
+    For nI := 1 To Len(aMarcados)
+        If oSay <> Nil
+            oSay:cCaption := "Reprocessando " + cValToChar(nI) + "/" + cValToChar(Len(aMarcados))
+            ProcessMessages()
+        EndIf
+
+        DbSelectArea("P19")
+        P19->(DbGoTo(aMarcados[nI][1]))
+
+        If P19->(Eof()) .or. P19->(RecNo()) <> aMarcados[nI][1]
+            nSkip := nSkip + 1
+            cMsg += "RecNo " + cValToChar(aMarcados[nI][1]) + " nao localizado." + CRLF
+            Loop
+        EndIf
+
+        cStaRec := AllTrim(P19->P19_STAREC)
+        cStatus := AllTrim(P19->P19_STATUS)
+
+        If cStaRec <> "1" .or. !(cStatus $ "1|5")   //PCCRFO - 04/11/2026 - Chamado 909
+            nSkip := nSkip + 1
+            cMsg += AllTrim(P19->P19_NUMDOC) + " - " + msgSkipReprocCP(cStaRec, cStatus) + CRLF
+            Loop
+        EndIf
+
+        TRY
+            aRet := U_xPrcP19(aMarcados[nI][1])
+        CATCH oError
+            aRet := {.F., oError:Description}
+            ConOut("[F0110910 REPROC] - Erro: " + oError:Description)
+        ENDTRY
+
+        If ValType(aRet) == "A" .and. Len(aRet) >= 2 .and. aRet[1]
+            nOk := nOk + 1
+        Else
+            nErro := nErro + 1
+            If ValType(aRet) == "A" .and. Len(aRet) >= 2
+                cMsg += AllTrim(P19->P19_NUMDOC) + " - " + aRet[2] + CRLF
+            Else
+                cMsg += AllTrim(P19->P19_NUMDOC) + " - falha no reprocessamento." + CRLF
+            EndIf
+        EndIf
+    Next
+
+    FWRestArea(aArea)
+
+Return {nOk, nErro, nSkip, cMsg}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} msgSkipReprocCP
+Mensagem de registro ignorado no reprocessamento.
+
+@type function
+@author Pedro Oliveira
+@since 28/08/2026
+@version 1.0.0
+@param cStaRec, character, P19_STAREC
+@param cStatus, character, P19_STATUS
+@return character, Motivo
+/*/
+//-------------------------------------------------------------------
+Static Function msgSkipReprocCP(cStaRec as character, cStatus as character) as character
+    Local cMsg := "status nao permitido para reprocessar." as character
+
+    If cStaRec == "9"
+        cMsg := "falha no recebimento, nao pode ser reprocessado."
+    ElseIf cStatus == "0"
+        cMsg := "em processamento."
+    ElseIf cStatus $ "23"
+        cMsg := "ja enviado com sucesso."
+    ElseIf cStatus == "9"
+        cMsg := "processamento cancelado."
+    EndIf
+
+Return cMsg
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reenviarDNCP
+Reenvia Out-Bound Dealernet CP dos P19 marcados via U_xEnvP19.
+
+@type function
+@author Pedro Oliveira
+@since 28/08/2026
+@version 1.0.0
+@param aMarcados, array, RecNos P19 marcados
+@return logical, .T. se disparou o envio
+/*/
+//-------------------------------------------------------------------
+Static Function reenviarDNCP(aMarcados as array) as logical
+    Local aArea := {} as array
+    Local aRecSel := {} as array
+    Local aResumo := {} as array
+    Local cMsg := "" as character
+    Local cStaRec := "" as character
+    Local cStatus := "" as character
+    Local nI := 0 as numeric
+    Local nSkip := 0 as numeric
+
+    Default aMarcados := {}
+
+    aArea := FWGetArea()
+
+    For nI := 1 To Len(aMarcados)
+        DbSelectArea("P19")
+        P19->(DbGoTo(aMarcados[nI][1]))
+
+        If P19->(Eof()) .or. P19->(RecNo()) <> aMarcados[nI][1]
+            nSkip := nSkip + 1
+            cMsg += "RecNo " + cValToChar(aMarcados[nI][1]) + " nao localizado." + CRLF
+            Loop
+        EndIf
+
+        cStaRec := AllTrim(P19->P19_STAREC)
+        cStatus := AllTrim(P19->P19_STATUS)
+
+        If cStaRec <> "1" .or. !(cStatus $ "0|4")   //PCCRFO - 04/11/2026 - Chamado 909
+            nSkip := nSkip + 1
+            cMsg += AllTrim(P19->P19_NUMDOC) + " - status nao permitido para reenvio." + CRLF
+            Loop
+        EndIf
+
+        aAdd(aRecSel, aMarcados[nI][1])
+    Next
+
+    FWRestArea(aArea)
+
+    If Len(aRecSel) == 0
+        MsgAlert("Nenhum marcado esta apto para reenvio." + CRLF + CRLF + cMsg, "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    If !MsgYesNo("Confirma o reenvio ao Dealernet de " + cValToChar(Len(aRecSel)) + " registro(s)?" + ;
+            IIf(nSkip > 0, CRLF + CRLF + "Ignorados: " + cValToChar(nSkip) + CRLF + cMsg, ""), ;
+            "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    ConOut("[F0110910 REENVI] - Inicio: " + DToC(dDataBase) + " " + Time())
+
+    FWMsgRun(Nil, {|oSay| aResumo := execReenviCP(oSay, aRecSel)}, "Aguarde", "Reenviando Contas a Pagar")
+
+    If Len(aResumo) < 4
+        aResumo := {0, 0, 0, ""}
+    EndIf
+
+    ConOut("[F0110910 REENVI] - Final: " + DToC(dDataBase) + " " + Time() + " Ok=" + cValToChar(aResumo[1]) + " Erro=" + cValToChar(aResumo[2]))
+
+    Aviso("Reenvio", ;
+        "Enviados com sucesso: " + cValToChar(aResumo[1]) + CRLF + ;
+        "Com erro: " + cValToChar(aResumo[2]) + CRLF + CRLF + aResumo[4], {"Ok"})
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} execReenviCP
+Executa o loop de reenvio Out-Bound dos P19 aptos.
+
+@type function
+@author Pedro Oliveira
+@since 28/08/2026
+@version 1.0.0
+@param oSay, object, Mensagem do FWMsgRun
+@param aRecSel, array, RecNos P19 aptos
+@return array, {nOk, nErro, nSkip, cMsg}
+/*/
+//-------------------------------------------------------------------
+Static Function execReenviCP(oSay as object, aRecSel as array) as array
+    Local aArea := {} as array
+    Local aRet := {} as array
+    Local cMsg := "" as character
+    Local nI := 0 as numeric
+    Local nOk := 0 as numeric
+    Local nErro := 0 as numeric
+    Local oError as object
+
+    Default oSay := Nil
+    Default aRecSel := {}
+
+    aArea := FWGetArea()
+
+    For nI := 1 To Len(aRecSel)
+        If oSay <> Nil
+            oSay:cCaption := "Reenviando " + cValToChar(nI) + "/" + cValToChar(Len(aRecSel))
+            ProcessMessages()
+        EndIf
+
+        DbSelectArea("P19")
+        P19->(DbGoTo(aRecSel[nI]))
+
+        TRY
+            aRet := U_xEnvP19(aRecSel[nI], .F.)
+        CATCH oError
+            aRet := {.F., oError:Description}
+            ConOut("[F0110910 REENVI] - Erro: " + oError:Description)
+        ENDTRY
+
+        If ValType(aRet) == "A" .and. Len(aRet) >= 2 .and. aRet[1]
+            nOk := nOk + 1
+        Else
+            nErro := nErro + 1
+            If ValType(aRet) == "A" .and. Len(aRet) >= 2
+                cMsg += AllTrim(P19->P19_NUMDOC) + " - " + aRet[2] + CRLF
+            Else
+                cMsg += AllTrim(P19->P19_NUMDOC) + " - falha no reenvio." + CRLF
+            EndIf
+        EndIf
+    Next
+
+    FWRestArea(aArea)
+
+Return {nOk, nErro, 0, cMsg}

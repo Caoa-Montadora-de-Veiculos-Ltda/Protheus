@@ -1,0 +1,726 @@
+#include "totvs.ch"
+#include "protheus.ch"
+
+Namespace F0110910.monitor.DealerNet.ContasReceber
+Using Namespace F0110910.monitor.Utils
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} codigo
+Codigo da integracao DealerNet Contas a Receber.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Codigo DN_CR
+/*/
+//-------------------------------------------------------------------
+User Function codigo() as character
+Return "DN_CR"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aliasTabela
+Alias SX2 da integracao.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Alias ZZT
+/*/
+//-------------------------------------------------------------------
+User Function aliasTabela() as character
+Return "ZZT"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} titulo
+Titulo da integracao para ParamBox e painel.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Titulo
+/*/
+//-------------------------------------------------------------------
+User Function titulo() as character
+Return "DealerNet x Contas a Receber"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} perfil
+Nome do perfil ParamBox.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Perfil F11DNCR
+/*/
+//-------------------------------------------------------------------
+User Function perfil() as character
+Return "F11DNCR"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} parametros
+ParamBox exclusivo DealerNet x Contas a Receber.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 2.1.0
+@return array, {aPergs, aParam, bOk}
+/*/
+//-------------------------------------------------------------------
+User Function parametros() as array
+    Local aPergs := {} as array
+    Local aParam := {} as array
+    Local aPeriodo := {} as array
+
+    aPeriodo := u_periodoPadrao()
+    aParam := {.T., .T., .T., .T., .T., aPeriodo[1], aPeriodo[2], aPeriodo[1], aPeriodo[2], "", "", "", "", ""}
+    aAdd(aPergs, {4, "Sucesso", aParam[01], "Sucesso", 90, "", .F.})
+    aAdd(aPergs, {4, "Falha", aParam[02], "Falha", 90, "", .F.})
+    aAdd(aPergs, {4, "Pendente", aParam[03], "Pendente", 90, "", .F.})
+    aAdd(aPergs, {4, "In-Bound", aParam[04], "In-Bound", 90, "", .F.})
+    aAdd(aPergs, {4, "Out-Bound", aParam[05], "Out-Bound", 90, "", .F.})
+    aAdd(aPergs, {1, "Data Recebimento de", aParam[06], u_picSx3Campo("ZZT_DATREC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Recebimento ate", aParam[07], u_picSx3Campo("ZZT_DATREC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Processamento de", aParam[08], u_picSx3Campo("ZZT_DATPRC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Processamento ate", aParam[09], u_picSx3Campo("ZZT_DATPRC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {11, "Empresa", aParam[10], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Divisao", aParam[11], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Filial", aParam[12], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Tipo documento CAOA ", aParam[13], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Doc. Referencia", aParam[14], ".T.", ".T.", .F.})
+
+Return {aPergs, aParam, {|| u_validarDeAte(aParam, 6, 7, "Data de Recebimento") .and. u_validarDeAte(aParam, 8, 9, "Data de Processamento") .and. u_validarPeriodoMax(aParam, {{6, 7, "Data de Recebimento"}, {8, 9, "Data de Processamento"}})}}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} consultar
+Filtro DealerNet Contas a Receber (ZZT/P45) com SELECT browse da ZZT.
+
+@type function
+@author Pedro Oliveira
+@since 22/06/2026
+@version 3.3.0
+@param aFiltros, array, ParamBox da tela
+@param oSay, object, Mensagem do FWMsgRun
+@param aCampos, array, Campos browse da workarea
+@return character, SELECT da consulta ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function consultar(aFiltros as array, oSay as object, aCampos as array) as character
+    Local cQuery := "" as character
+    Local cWhere := "" as character
+    Local cWhereZZT := "" as character
+    Local cSelect := "" as character
+    Local dRecDe := CToD("") as date
+    Local dRecAte := CToD("") as date
+    Local dPrcDe := CToD("") as date
+    Local dPrcAte := CToD("") as date
+    Local lSucesso := .F. as logical
+    Local lFalha := .F. as logical
+    Local lPendente := .F. as logical
+    Local lInBound := .F. as logical
+    Local lOutBound := .F. as logical
+    Local lFiltraStatus := .F. as logical
+    Local cWhereFluxo := "" as character
+    Local cFiltroFluxo := "" as character
+    Local cLegIn := "" as character
+    Local cLegOut := "" as character
+    Local cFiltroStatus := "" as character
+
+    Default oSay := Nil
+    Default aCampos := {}
+
+    lInBound := aFiltros[4]
+    lOutBound := aFiltros[5]
+    If !lInBound .and. !lOutBound
+        Return ""
+    EndIf
+    If lInBound .and. !lOutBound
+        cWhereFluxo := " AND NVL(P45.P45_IDRET, ' ') NOT LIKE '%B%' " + CRLF
+        cFiltroFluxo := " WHERE B.TMP_FLUXO = 'D' " + CRLF
+    ElseIf !lInBound .and. lOutBound
+        cWhereFluxo := " AND P45.P45_IDRET LIKE '%B%' " + CRLF
+        cFiltroFluxo := " WHERE B.TMP_FLUXO = 'E' " + CRLF
+    EndIf
+
+    lSucesso := aFiltros[1]
+    lFalha := aFiltros[2]
+    lPendente := aFiltros[3]
+    If lSucesso .and. lFalha
+        cLegIn := ""
+    ElseIf lSucesso
+        cLegIn := " NVL(TRIM(B.TMP_STAT1), ' ') = '1' "
+    ElseIf lFalha
+        cLegIn := " NVL(TRIM(B.TMP_STAT1), ' ') <> '1' "
+    ElseIf lPendente
+        cLegIn := " 1 = 0 "
+    EndIf
+    If !(lSucesso .and. lFalha .and. lPendente)
+        If lSucesso
+            cLegOut += " NVL(TRIM(B.TMP_STAT2), ' ') = '1' "
+        EndIf
+        If lFalha
+            If !Empty(cLegOut)
+                cLegOut += " OR "
+            EndIf
+            cLegOut += " NVL(TRIM(B.TMP_STAT2), ' ') = '9' "
+        EndIf
+        If lPendente
+            If !Empty(cLegOut)
+                cLegOut += " OR "
+            EndIf
+            cLegOut += " NVL(TRIM(B.TMP_STAT2), ' ') NOT IN ('1','9') "
+        EndIf
+    EndIf
+    lFiltraStatus := (lSucesso .or. lFalha .or. lPendente) .and. !(Empty(cLegIn) .and. Empty(cLegOut))
+    If lFiltraStatus
+        If lInBound
+            If Empty(cLegIn)
+                cFiltroStatus += " B.TMP_FLUXO = 'D' "
+            Else
+                cFiltroStatus += " ( B.TMP_FLUXO = 'D' AND ( " + cLegIn + " ) ) "
+            EndIf
+        EndIf
+        If lOutBound
+            If !Empty(cFiltroStatus)
+                cFiltroStatus += " OR "
+            EndIf
+            If Empty(cLegOut)
+                cFiltroStatus += " B.TMP_FLUXO = 'E' "
+            Else
+                cFiltroStatus += " ( B.TMP_FLUXO = 'E' AND ( " + cLegOut + " ) ) "
+            EndIf
+        EndIf
+        If Empty(cFiltroFluxo)
+            cFiltroFluxo := " WHERE ( " + cFiltroStatus + " ) " + CRLF
+        Else
+            cFiltroFluxo += " AND ( " + cFiltroStatus + " ) " + CRLF
+        EndIf
+    EndIf
+
+    dRecDe:= aFiltros[6]
+    dRecAte:= aFiltros[7]
+    dPrcDe:= aFiltros[8]
+    dPrcAte:= aFiltros[9]
+    cSelect := u_montarSelectBrowse("ZZT", aCampos)
+    cWhere := " WHERE ZZT_FILIAL = '" + FWxFilial("ZZT") + "' " + CRLF
+    cWhere += u_filtroListaIn("ZZT_EMP", aFiltros[10])
+    cWhere += u_filtroListaIn("ZZT_DIVIS", aFiltros[11])
+    cWhere += u_filtroListaIn("ZZT_FIL", aFiltros[12])
+    cWhere += u_filtroListaIn("ZZT_TPDOC", aFiltros[13])
+    cWhere += u_filtroListaIn("ZZT_NUMDOC", aFiltros[14])
+    If !Empty(dRecDe)
+        cWhere += " AND ZZT_DATREC >= '" + DToS(dRecDe) + "' " + CRLF
+    EndIf
+    If !Empty(dRecAte)
+        cWhere += " AND ZZT_DATREC <= '" + DToS(dRecAte) + "' " + CRLF
+    EndIf
+    If !Empty(dPrcDe)
+        cWhere += " AND ZZT_DATPRC >= '" + DToS(dPrcDe) + "' " + CRLF
+    EndIf
+    If !Empty(dPrcAte)
+        cWhere += " AND ZZT_DATPRC <= '" + DToS(dPrcAte) + "' " + CRLF
+    EndIf
+
+    cWhereZZT += " AND ZZT.D_E_L_E_T_ = ' ' " + CRLF
+
+    cQuery := "SELECT B.* FROM ( " + CRLF
+    If lInBound
+        cQuery += "SELECT " + cSelect + ", " + CRLF
+        cQuery += "       ZZT.ZZT_STAREC AS TMP_STAT1, " + CRLF
+        cQuery += "       ( " + CRLF
+        cQuery += "           SELECT P45_STARET FROM " + CRLF
+        cQuery += "               ( " + CRLF
+        cQuery += "                   SELECT " + CRLF
+        cQuery += "                       P45.P45_STARET, " + CRLF
+        cQuery += "                       P45.P45_DATREC " + CRLF
+        cQuery += "                   FROM " + RetSqlName("P45") + " P45 " + CRLF
+        cQuery += "                   WHERE " + CRLF
+        cQuery += "                           P45.D_E_L_E_T_ = ' ' " + CRLF
+        cQuery += "                       AND P45.P45_FILIAL = ZZT.ZZT_FILIAL " + CRLF
+        cQuery += "                       AND P45.P45_IDZZT = ZZT.ZZT_ID " + CRLF
+        cQuery += "                        AND P45.P45_TPLIN IN ('2') " + CRLF // apenas movimentos de contas a receber// tplin= 1 é contabil
+        cQuery += "                   ORDER BY P45.P45_DATREC " + CRLF
+        cQuery += "               ) A WHERE ROWNUM = 1 " + CRLF
+        cQuery += "       ) AS TMP_STAT2, " + CRLF
+        cQuery += "       'D' AS TMP_FLUXO " + CRLF
+        cQuery += "FROM " + RetSqlName("ZZT") + " ZZT " + CRLF
+        cQuery += cWhere + cWhereZZT + CRLF
+    EndIf
+    cSelect := strtran( cSelect, "ZZT.ZZT_IDRET", "P45.P45_IDRET AS ZZT_IDRET" )
+    cSelect := strtran( cSelect, "ZZT.ZZT_MSGULT", "P45.P45_MSGULT AS ZZT_MSGULT" )
+    If lInBound
+        cQuery += "UNION ALL " + CRLF
+    EndIf
+    cQuery += "SELECT DISTINCT " + cSelect + ", " + CRLF
+    cQuery += "       ZZT.ZZT_STAREC AS TMP_STAT1, " + CRLF
+    cQuery += "       P45.P45_STARET AS TMP_STAT2, " + CRLF
+    cQuery += "       CASE WHEN P45.P45_TPLIN = '3' AND P45.P45_IDRET LIKE '%B%' THEN 'E' ELSE 'D' END AS TMP_FLUXO " + CRLF
+    cQuery += "FROM " + RetSqlName("ZZT") + " ZZT " + CRLF
+    cQuery += "INNER JOIN " + RetSqlName("P45") + " P45 " + CRLF
+    cQuery += "   ON P45.D_E_L_E_T_ = ' ' " + CRLF
+    cQuery += "  AND P45.P45_FILIAL = ZZT.ZZT_FILIAL " + CRLF
+    cQuery += "  AND P45.P45_IDZZT = ZZT.ZZT_ID " + CRLF
+    cQuery += "  AND P45.P45_TPLIN = '3' " + CRLF
+    cQuery += cWhereFluxo
+    cQuery += cWhere + cWhereZZT + CRLF
+    cQuery += ") B " + CRLF
+    cQuery += cFiltroFluxo
+    cQuery += "ORDER BY B.TMP_RECNO " + CRLF
+    FWMAKEDIR("\query")
+    MemoWrite("\query\F0110910.monitor.DealerNet.ContasReceber.TXT",cQuery)
+Return cQuery
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} acao
+Despacha reprocessar/reenviar DealerNet Contas a Receber.
+
+@type function
+@author Pedro Oliveira
+@since 21/08/2026
+@version 1.0.0
+@param cAcao, character, REPROC ou REENVI
+@param aMarcados, array, RecNos ZZT marcados
+@return logical, .T. se executou
+/*/
+//-------------------------------------------------------------------
+User Function acao(cAcao as character, aMarcados as array) as logical
+    Local lOk := .F. as logical
+
+    Default cAcao := ""
+
+    If cAcao == "REPROC"
+        lOk := reprocessarDNCR(aMarcados)
+    ElseIf cAcao == "REENVI"
+        lOk := reenviarDNCR(aMarcados)
+    Else
+        lOk := u_acaoNaoImplementada()
+    EndIf
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aplicarLegendas
+Legendas Entrada/Retorno da ZZT e do P45.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 2.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+User Function aplicarLegendas(oBrowse as object) as logical
+Return u_aplicarLegendaDealernet(oBrowse, "RECEBER")
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reprocessarDNCR
+Reprocessa In-Bound Dealernet CR (ZZT/P45 -> SE1) nos registros marcados.
+
+@type function
+@author Pedro Oliveira
+@since 21/08/2026
+@version 1.0.0
+@param aMarcados, array, RecNos ZZT marcados
+@return logical, .T. se processou
+/*/
+//-------------------------------------------------------------------
+Static Function reprocessarDNCR(aMarcados as array) as logical
+    Local aTabSM0 := {} as array
+    Local aBanco := {} as array
+    Local aResumo := {} as array
+    Local cFSOcorAlt := "" as character
+    Local cFSOcorExc := "" as character
+    Local cRetCodUsr := "" as character
+
+    If !MsgYesNo("Confirma o reprocessamento dos " + cValToChar(Len(aMarcados)) + " registro(s) marcado(s)?", "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    aTabSM0 := FWLoadSM0()
+    aBanco := Separa(SuperGetMV("ES_BCOADT", .F., ""), ";")
+    cFSOcorAlt := SuperGetMV("FS_DLRNETM", .F., "06")
+    cFSOcorExc := SuperGetMV("FS_DLRNETN", .F., "02")
+    cRetCodUsr := SuperGetMV("FS_DLRNETU", .F., "000000")
+
+    ConOut("[F0110910 REPROC] - Inicio: " + DToC(dDataBase) + " " + Time())
+
+    FWMsgRun(Nil, {|oSay| aResumo := execReprocCR(oSay, aMarcados, aTabSM0, aBanco, cFSOcorAlt, cFSOcorExc, cRetCodUsr)}, "Aguarde", "Reprocessando Contas a Receber")
+
+    If Len(aResumo) < 4
+        aResumo := {0, 0, 0, ""}
+    EndIf
+
+    ConOut("[F0110910 REPROC] - Final: " + DToC(dDataBase) + " " + Time() + " Ok=" + cValToChar(aResumo[1]) + " Erro=" + cValToChar(aResumo[2]) + " Skip=" + cValToChar(aResumo[3]))
+
+    Aviso("Reprocessamento", ;
+        "Processados com sucesso: " + cValToChar(aResumo[1]) + CRLF + ;
+        "Ignorados: " + cValToChar(aResumo[3]) + CRLF + ;
+        "Com erro: " + cValToChar(aResumo[2]) + CRLF + CRLF + aResumo[4], {"Ok"})
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} execReprocCR
+Executa o loop de reprocessamento In-Bound dos ZZT marcados.
+
+@type function
+@author Pedro Oliveira
+@since 21/08/2026
+@version 1.0.0
+@param oSay, object, Mensagem do FWMsgRun
+@param aMarcados, array, RecNos ZZT
+@param aTabSM0, array, Empresas/filiais
+@param aBanco, array, Bancos de adiantamento
+@param cFSOcorAlt, character, Ocorrencia alteracao
+@param cFSOcorExc, character, Ocorrencia exclusao
+@param cRetCodUsr, character, Usuario lote P18
+@return array, {nOk, nErro, nSkip, cMsg}
+/*/
+//-------------------------------------------------------------------
+Static Function execReprocCR(oSay as object, aMarcados as array, aTabSM0 as array, aBanco as array, cFSOcorAlt as character, cFSOcorExc as character, cRetCodUsr as character) as array
+    Local aRet := {} as array
+    Local cMsg := "" as character
+    Local nI := 0 as numeric
+    Local nOk := 0 as numeric
+    Local nErro := 0 as numeric
+    Local nSkip := 0 as numeric
+
+    Default oSay := Nil
+
+    For nI := 1 To Len(aMarcados)
+        If oSay <> Nil
+            oSay:cCaption := "Reprocessando " + cValToChar(nI) + "/" + cValToChar(Len(aMarcados))
+            ProcessMessages()
+        EndIf
+
+        aRet := processarUmZZT(aMarcados[nI][1], aTabSM0, aBanco, cFSOcorAlt, cFSOcorExc, cRetCodUsr)
+
+        If Len(aRet) >= 2 .and. aRet[1]
+            nOk := nOk + 1
+        ElseIf Len(aRet) >= 3 .and. aRet[3] == "SKIP"
+            nSkip := nSkip + 1
+            cMsg += aRet[2] + CRLF
+        Else
+            nErro := nErro + 1
+            If Len(aRet) >= 2
+                cMsg += aRet[2] + CRLF
+            EndIf
+        EndIf
+    Next
+
+Return {nOk, nErro, nSkip, cMsg}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} processarUmZZT
+Processa um ZZT (P45 filhos) com U_xPrcZ07, no padrao IncAllCR.
+
+@type function
+@author Pedro Oliveira
+@since 21/08/2026
+@version 1.0.0
+@param nRecZZT, numeric, RecNo da ZZT
+@param aTabSM0, array, Empresas/filiais
+@param aBanco, array, Bancos de adiantamento
+@param cFSOcorAlt, character, Ocorrencia alteracao
+@param cFSOcorExc, character, Ocorrencia exclusao
+@param cRetCodUsr, character, Usuario lote P18
+@return array, {lOk, cMsg, cFlag}
+/*/
+//-------------------------------------------------------------------
+Static Function processarUmZZT(nRecZZT as numeric, aTabSM0 as array, aBanco as array, cFSOcorAlt as character, cFSOcorExc as character, cRetCodUsr as character) as array
+    Local aArea := {} as array
+    Local aItensCTB := {} as array
+    Local aRet := {} as array
+    Local cAliasP45 := "" as character
+    Local cQuery := "" as character
+    Local cFilBkp := "" as character
+    Local cNumBkp := "" as character
+    Local cProcess := "" as character
+    Local cTipo := "" as character
+    Local cChaveP18 := "" as character
+    Local cLoteCTB := "" as character
+    Local cTpCtb := "" as character
+    Local cIDRetDeal := "" as character
+    Local cMsgAux := "" as character
+    Local cMsgRet := "" as character
+    Local nAux := 0 as numeric
+    Local lProcessa := .F. as logical
+    Local oError as object
+
+    aArea := FWGetArea()
+    aRet := {.F., "", ""}
+    cFilBkp := cFilAnt
+    cNumBkp := cNumEmp
+
+    DbSelectArea("ZZT")
+    ZZT->(DbGoTo(nRecZZT))
+
+    If ZZT->(Eof()) .or. ZZT->(RecNo()) <> nRecZZT
+        aRet[2] := "ZZT recno " + cValToChar(nRecZZT) + " nao localizado."
+        aRet[3] := "SKIP"
+        FWRestArea(aArea)
+        Return aRet
+    EndIf
+
+    If AllTrim(ZZT->ZZT_STAREC) == "9"
+        aRet[2] := ZZT->ZZT_NUMDOC + " - recebimento com falha, nao pode ser reprocessado."
+        aRet[3] := "SKIP"
+        FWRestArea(aArea)
+        Return aRet
+    EndIf
+
+    If AllTrim(ZZT->ZZT_STAPRC) == "I" .or. AllTrim(ZZT->ZZT_STATUS) == "I"
+        aRet[2] := ZZT->ZZT_NUMDOC + " - integracao inativa."
+        aRet[3] := "SKIP"
+        FWRestArea(aArea)
+        Return aRet
+    EndIf
+
+    If AllTrim(ZZT->ZZT_STAPRC) == "1"
+        aRet[2] := ZZT->ZZT_NUMDOC + " - In-Bound ja processado com sucesso."
+        aRet[3] := "SKIP"
+        FWRestArea(aArea)
+        Return aRet
+    EndIf
+
+    If AllTrim(ZZT->ZZT_STATUS) == "P"
+        aRet[2] := ZZT->ZZT_NUMDOC + " - registro em processamento."
+        aRet[3] := "SKIP"
+        FWRestArea(aArea)
+        Return aRet
+    EndIf
+
+    nAux := aScan(aTabSM0, {|x| x[1] == cEmpAnt .and. x[3] == AllTrim(ZZT->ZZT_EMP) .and. x[5] == AllTrim(ZZT->ZZT_FIL) .and. Right(x[18], 4) == AllTrim(ZZT->ZZT_DIVIS)})
+    If nAux > 0
+        cFilAnt := aTabSM0[nAux][02]
+        cNumEmp := cEmpAnt + cFilAnt
+        lProcessa := .T.
+    EndIf
+
+    If !lProcessa
+        aRet[2] := ZZT->ZZT_NUMDOC + " - Empresa/Filial/Divisao invalidas (" + AllTrim(ZZT->ZZT_EMP) + "/" + AllTrim(ZZT->ZZT_FIL) + "/" + AllTrim(ZZT->ZZT_DIVIS) + ")."
+        aRet[3] := "SKIP"
+        cFilAnt := cFilBkp
+        cNumEmp := cNumBkp
+        FWRestArea(aArea)
+        Return aRet
+    EndIf
+
+    Try
+        cTpCtb := IIf(ZZT->ZZT_MOTOPE == "1", "I", IIf(ZZT->ZZT_MOTOPE == "2", "C", ""))
+        cProcess := "01"
+        cTipo := IIf(ZZT->ZZT_MOTOPE == "2", "2", "1")
+        cChaveP18 := FWxFilial("P18") + cRetCodUsr + cProcess + cTipo
+
+        P18->(DbSetOrder(2))
+        If P18->(MsSeek(cChaveP18))
+            cLoteCTB := P18->P18_LOTE
+            SE1->(DbSetOrder(1))
+
+            cQuery := "SELECT P45.R_E_C_N_O_ AS RECP45, P45.P45_CGC AS CGC " + CRLF
+            cQuery += "FROM " + RetSqlName("P45") + " P45 " + CRLF
+            cQuery += "WHERE D_E_L_E_T_ = ' ' " + CRLF
+            cQuery += "AND P45_FILIAL = '" + FWxFilial("P45") + "' " + CRLF
+            cQuery += "AND P45_IDZZT = '" + ZZT->ZZT_ID + "' " + CRLF
+            cQuery += "ORDER BY P45_TPLIN DESC"
+            cAliasP45 := MPSysOpenQuery(cQuery)
+
+            If (cAliasP45)->(Eof())
+                aRet[2] := ZZT->ZZT_NUMDOC + " - nenhuma linha P45 encontrada."
+                aRet[3] := "SKIP"
+            Else
+                posicionarClienteCR(AllTrim((cAliasP45)->CGC))
+                Begin Transaction
+                    While (cAliasP45)->(!Eof())
+                        P45->(DbGoTo((cAliasP45)->RECP45))
+                        aRet := U_xPrcZ07(.T., aBanco, cFSOcorAlt, cFSOcorExc, aItensCTB)
+                        If Len(aRet) == 0 .or. !aRet[1]
+                            DisarmTransaction()
+                            Exit
+                        EndIf
+                        (cAliasP45)->(DbSkip())
+                    EndDo
+
+                    If Len(aRet) > 0 .and. aRet[1]
+                        cMsgAux := aRet[2]
+                        If P45->P45_CODESP == "F"
+                            cIDRetDeal := U_F0162922(1, cTpCtb)
+                            aAdd(aRet, "")
+                            aAdd(aRet, cIDRetDeal)
+                        ElseIf Len(aItensCTB) > 0
+                            aRet := U_F0162921(1, aItensCTB, cLoteCTB, P45->P45_DATA)
+                        Else
+                            aRet[1] := .F.
+                            aRet[2] := aRet[2] + CRLF + "|Msg CTB" + CRLF + "Itens Contabeis nao localizados" + CRLF + CRLF + "PROCESSO ABORTADO!"
+                            aAdd(aRet, "")
+                            aAdd(aRet, "")
+                            DisarmTransaction()
+                        EndIf
+
+                        If Len(aRet) >= 2
+                            aRet[2] := cMsgAux + CRLF + "|Msg CTB" + CRLF + aRet[2]
+                        EndIf
+
+                        If !aRet[1]
+                            DisarmTransaction()
+                        EndIf
+                    Else
+                        aAdd(aRet, "")
+                        aAdd(aRet, "")
+                    EndIf
+                End Transaction
+            EndIf
+
+            (cAliasP45)->(DbCloseArea())
+        Else
+            cMsgRet := "Falha na execucao dos lancamentos contabeis" + CRLF + ;
+                "Lote Contabil nao localizado" + CRLF + ;
+                "Usuario - " + RetCodUsr() + CRLF + ;
+                "Tipo - Contas a Receber " + IIf(ZZT->ZZT_MOTOPE == "1", "INCLUSAO", "CANCELAMENTO")
+            aRet := {.F., cMsgRet, "", ""}
+        EndIf
+
+        While Len(aRet) < 4
+            aAdd(aRet, "")
+        EndDo
+        If aRet[3] <> "SKIP"
+            U_F01DealB(aRet)
+        EndIf
+    Catch oError
+        aRet := {.F., ZZT->ZZT_NUMDOC + " - " + oError:Description, "", ""}
+        ConOut("[F0110910 REPROC] - Erro: " + oError:Description)
+        U_F01DealB(aRet)
+    EndTry
+
+    If !Empty(cAliasP45) .and. Select(cAliasP45) > 0
+        (cAliasP45)->(DbCloseArea())
+    EndIf
+
+    cFilAnt := cFilBkp
+    cNumEmp := cNumBkp
+    FWRestArea(aArea)
+
+Return aRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reenviarDNCR
+Reenvia Out-Bound Dealernet CR dos ZZT marcados via U_J0170020.
+
+@type function
+@author Pedro Oliveira
+@since 21/08/2026
+@version 1.0.0
+@param aMarcados, array, RecNos ZZT marcados
+@return logical, .T. se disparou o envio
+/*/
+//-------------------------------------------------------------------
+Static Function reenviarDNCR(aMarcados as array) as logical
+    Local aRecSel := {} as array
+    Local aArea := {} as array
+    Local cAliasP45 := "" as character
+    Local cQuery := "" as character
+    Local cMsg := "" as character
+    Local nI := 0 as numeric
+    Local nSkip := 0 as numeric
+
+    aArea := FWGetArea()
+
+    For nI := 1 To Len(aMarcados)
+        DbSelectArea("ZZT")
+        ZZT->(DbGoTo(aMarcados[nI][1]))
+
+        If ZZT->(Eof()) .or. ZZT->(RecNo()) <> aMarcados[nI][1]
+            nSkip := nSkip + 1
+            cMsg += "RecNo " + cValToChar(aMarcados[nI][1]) + " nao localizado." + CRLF
+            Loop
+        EndIf
+
+        If AllTrim(ZZT->ZZT_STAPRC) <> "1"
+            nSkip := nSkip + 1
+            cMsg += AllTrim(ZZT->ZZT_NUMDOC) + " - In-Bound precisa estar com sucesso para reenviar." + CRLF
+            Loop
+        EndIf
+
+        cQuery := "SELECT P45.R_E_C_N_O_ AS RECP45 " + CRLF
+        cQuery += "FROM " + RetSqlName("P45") + " P45 " + CRLF
+        cQuery += "WHERE D_E_L_E_T_ = ' ' " + CRLF
+        cQuery += "AND P45_FILIAL = '" + FWxFilial("P45") + "' " + CRLF
+        cQuery += "AND P45_IDZZT = '" + ZZT->ZZT_ID + "' " + CRLF
+        cQuery += "AND P45_CHVSE1 <> ' ' " + CRLF
+        cQuery += "AND P45_TPLIN <> '1' " + CRLF
+        cAliasP45 := MPSysOpenQuery(cQuery)
+
+        While (cAliasP45)->(!Eof())
+            P45->(DbGoTo((cAliasP45)->RECP45))
+            RecLock("P45", .F.)
+                P45->P45_STATUS := "E"
+            P45->(MsUnlock())
+            (cAliasP45)->(DbSkip())
+        EndDo
+        (cAliasP45)->(DbCloseArea())
+
+        aAdd(aRecSel, aMarcados[nI][1])
+    Next
+
+    FWRestArea(aArea)
+
+    If Len(aRecSel) == 0
+        MsgAlert("Nenhum marcado esta apto para reenvio." + CRLF + CRLF + cMsg, "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    If !MsgYesNo("Confirma o reenvio ao Dealernet de " + cValToChar(Len(aRecSel)) + " registro(s)?" + ;
+            IIf(nSkip > 0, CRLF + CRLF + "Ignorados: " + cValToChar(nSkip) + CRLF + cMsg, ""), ;
+            "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    ConOut("[F0110910 REENVI] - Inicio: " + DToC(dDataBase) + " " + Time())
+    U_J0170020({}, aRecSel)
+    ConOut("[F0110910 REENVI] - Final: " + DToC(dDataBase) + " " + Time())
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} posicionarClienteCR
+Posiciona a SA1 pelo CGC da P45 antes de U_xPrcZ07.
+
+@type function
+@author Pedro Oliveira
+@since 09/11/2026
+@version 1.0.0
+@param cCgc, character, CNPJ ou CPF do cliente
+@return logical, .T. se posicionou
+/*/
+//-------------------------------------------------------------------
+Static Function posicionarClienteCR(cCgc as character) as logical
+    Local cAliasSA1 := "" as character
+    Local cQuery := "" as character
+    Local lOk := .F. as logical
+
+    Default cCgc := ""
+
+    cCgc := StrTran(AllTrim(cCgc), "'", "")
+    If Empty(cCgc)
+        Return .F.
+    EndIf
+
+    cQuery := "SELECT SA1.R_E_C_N_O_ AS RECSA1 " + CRLF
+    cQuery += "FROM " + RetSqlName("SA1") + " SA1 " + CRLF
+    cQuery += "WHERE SA1.A1_FILIAL = '" + FWxFilial("SA1") + "' " + CRLF
+    cQuery += "AND SA1.D_E_L_E_T_ = ' ' " + CRLF
+    cQuery += "AND ( ( SA1.A1_CGC = '" + cCgc + "' AND SA1.A1_EST <> 'EX' ) " + CRLF
+    cQuery += "   OR ( SA1.A1_PFISICA = '" + cCgc + "' AND SA1.A1_EST = 'EX' ) ) "
+    cAliasSA1 := MPSysOpenQuery(cQuery)
+    If (cAliasSA1)->(!Eof())
+        SA1->(DbGoTo((cAliasSA1)->RECSA1))
+        lOk := .T.
+    EndIf
+    (cAliasSA1)->(DbCloseArea())
+
+Return lOk

@@ -28,6 +28,7 @@ Obs......:              Nova regra DI
 					 Implementado Regua 
 					 Implementado retorno nas sub funÃ§Ãµes 
 					 Retirado MVC, Retirado Set Menu
+@history    16/12/2026; Joni; Merge dos ajustes de Produ��o com os do projeto.
 */
 
 Static cEnter := Chr(13)+Chr(10)
@@ -47,7 +48,7 @@ Private cFiltro 	:= " "
 Private aDadosLi	:= {}
 
 	// Cria as perguntas em SX1
-	CriaSX1()
+	//CriaSX1()
 
     // Monta tela de paramentos para usuario, se cancelar sair
 	If !Pergunte(cPerg,.T.)
@@ -467,7 +468,7 @@ Return
 @type 		function
 /*/
 
-Static Function CriaSx1()
+/*Static Function CriaSx1()
 Local aAreaAnt 	:= GetArea()
 Local aAreaSX1 	:= SX1->(GetArea())
 Local nY 		:= 0
@@ -496,7 +497,7 @@ Local aReg 		:= {}
 	RestArea(aAreaSX1)
 	RestArea(aAreaAnt)
 
-Return Nil
+Return Nil*/
 
 
 

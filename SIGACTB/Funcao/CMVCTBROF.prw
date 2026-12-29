@@ -39,7 +39,7 @@ Static Function xProcRat(oSelf)
 	Local aLinha		:= {}
 	Local aItens		:= {}
 	Local lFirst		:= .T.
-	Local cItem     	:= StrZero(1,tamSX3("CT2_LINHA")[1])
+	Local cItem     	:= StrZero(0,tamSX3("CT2_LINHA")[1])
 	Local cPrimItem		:= cItem
 	Local dDataIni		:= dDataBase 
 	Local nSaldo		:= 0
@@ -107,7 +107,7 @@ Static Function xProcRat(oSelf)
 			aLinha := {}
 			aItens := {}
 			lFirst := .T.
-			cItem := StrZero(1,tamSX3("CT2_LINHA")[1])
+			cItem := StrZero(0,tamSX3("CT2_LINHA")[1])
 			cPrimItem := cItem
 			nCount := 0
 			lPassou := .T.
@@ -157,81 +157,49 @@ Static Function xProcRat(oSelf)
 					If nValorLanc < 0
 						
 						nValorLanc := ABS( nValorLanc )
-						
-						//Debito		
-						If cItem <> cPrimItem
-							cItem := Soma1(cItem)
-						EndIf
-						xAddLine(@aLinha,;
-								"1",; //1=Debito 2=Credito
-								cFilCT2,;
-								cItem,;
-								(cNextAlias)->CTQ_CTCPAR,; //Conta contabil
-								(cNextAlias)->CTQ_CCCPAR,; //Centro de Custo
-								(cNextAlias)->CTQ_ITCPAR,; //item Contabil
-								(cNextAlias)->CTQ_CLCPAR,; //Classe de Valor
-								MV_PAR05,; 				 //Historico padrao
-								cHist,;					 //Historico
-								'CMVCTBROF',;				 //Origem
-								nValorLanc,oSelf)				 // Valor do lancto
-						
-						AADD(aItens,aLinha)
-						nCount++
-						
-						//Credito
+
 						cItem := Soma1(cItem)
+
 						xAddLine(@aLinha,;
-								"2",; //1=Debito 2=Credito
+								"3",; //1=Debito 2=Credito 3=Dobrada
 								cFilCT2,;
 								cItem,;
-								(cNextAlias)->CTQ_CTPAR ,; //Conta contabil
-								(cNextAlias)->CTQ_CCPAR ,; //Centro de Custo
-								(cNextAlias)->CTQ_ITPAR ,; //item Contabil
-								(cNextAlias)->CTQ_CLPAR ,; //Classe de Valor
+								(cNextAlias)->CTQ_CTCPAR,; 	//Conta contabil DEBITO
+								(cNextAlias)->CTQ_CCCPAR,; 	//Centro de Custo DEBITO
+								(cNextAlias)->CTQ_ITCPAR,; 	//item Contabil DEBITO
+								(cNextAlias)->CTQ_CLCPAR,; 	//Classe de Valor DEBITO
+								(cNextAlias)->CTQ_CTPAR ,; 	//Conta contabil CREDITO
+								(cNextAlias)->CTQ_CCPAR ,; 	//Centro de Custo CREDITO
+								(cNextAlias)->CTQ_ITPAR ,; 	//item Contabil CREDITO
+								(cNextAlias)->CTQ_CLPAR ,; 	//Classe de Valor CREDITO
 								MV_PAR05,; 				 //Historico padrao
-								cHist,;					 //Historico
-								'CMVCTBROF',;				 //Origem
-								nValorLanc,oSelf)				 // Valor do lancto
+								cHist,;					 	//Historico
+								'CMVCTBROF',;				//Origem
+								nValorLanc,oSelf)			// Valor do lancto
 						
 						AADD(aItens,aLinha)
 						nCount++
 						
 					ElseIf nValorLanc > 0 
-						
-						//Debito		
-						If cItem <> cPrimItem
-							cItem := Soma1(cItem)
-						EndIf
-						xAddLine(@aLinha,;
-								"1",; //1=Debito 2=Credito
-								cFilCT2,;
-								cItem,;
-								(cNextAlias)->CTQ_CTPAR,; //Conta contabil
-								(cNextAlias)->CTQ_CCPAR,; //Centro de Custo
-								(cNextAlias)->CTQ_ITPAR,; //item Contabil
-								(cNextAlias)->CTQ_CLPAR,; //Classe de Valor
-								MV_PAR05,; 				//Historico padrao
-								cHist,;					//Historico
-								'CMVCTBROF',;				//Origem
-								nValorLanc,oSelf)				// Valor do lancto
-						
-						AADD(aItens,aLinha)
-						nCount++
-						
-						//Credito
+
 						cItem := Soma1(cItem)
+
 						xAddLine(@aLinha,;
-								"2",; //1=Debito 2=Credito
+								"3",; //1=Debito 2=Credito 3=Dobrada
 								cFilCT2,;
 								cItem,;
-								(cNextAlias)->CTQ_CTCPAR ,; //Conta contabil
-								(cNextAlias)->CTQ_CCCPAR ,; //Centro de Custo
-								(cNextAlias)->CTQ_ITCPAR ,; //item Contabil
-								(cNextAlias)->CTQ_CLCPAR ,; //Classe de Valor
-								MV_PAR05,; 				  //Historico padrao
-								cHist,;					  //Historico
-								'CMVCTBROF',;				  //Origem
-								nValorLanc,oSelf)				  // Valor do lancto
+								(cNextAlias)->CTQ_CTPAR ,; //Conta contabil CREDITO
+								(cNextAlias)->CTQ_CCPAR ,; //Centro de Custo CREDITO
+								(cNextAlias)->CTQ_ITPAR ,; //item Contabil CREDITO
+								(cNextAlias)->CTQ_CLPAR ,; //Classe de Valor CREDITO
+								(cNextAlias)->CTQ_CTCPAR,; //Conta contabil DEBITO
+								(cNextAlias)->CTQ_CCCPAR,; //Centro de Custo DEBITO
+								(cNextAlias)->CTQ_ITCPAR,; //item Contabil DEBITO
+								(cNextAlias)->CTQ_CLCPAR,; //Classe de Valor DEBITO
+								MV_PAR05,; 				 //Historico padrao
+								cHist,;					 //Historico
+								'CMVCTBROF',;				 //Origem
+								nValorLanc,oSelf)				 // Valor do lancto
 						
 						AADD(aItens,aLinha)
 						nCount++
@@ -296,8 +264,9 @@ Static Function xHisPd(cCod)
 	
 Return cRet
 
-Static Function xAddLine(aLinha,cTipo,cFilCT2,cLinha,cConta,cCC,cItemCtb,cClasse,cHistPad,cHist,cOrigem,nValor,oSelf)
-
+//Static Function xAddLine(aLinha,cTipo,cFilCT2,cLinha,cConta,cCC,cItemCtb,cClasse,cHistPad,cHist,cOrigem,nValor,oSelf)
+Static Function xAddLine(aLinha,cTipo,cFilCT2,cLinha,cConta,cCC,cItemCtb,cClasse,cContaCre,cCCCre,cItemCtbCre,cClasseCre,cHistPad,cHist,cOrigem,nValor,oSelf)
+				
 	Local cMen := ""
 
 	CT1->(dbSetOrder(1))
@@ -333,6 +302,36 @@ Static Function xAddLine(aLinha,cTipo,cFilCT2,cLinha,cConta,cCC,cItemCtb,cClasse
 		Endif	
 	Endif		
 
+	CT1->(dbSetOrder(1))
+	If CT1->(dbSeek(xFilial("CT1")+cContaCre))
+		If CT1->CT1_CCOBRG == "1" .and. Empty(cCCCre)
+			cMen := "Conta: "+Alltrim(cConta)+" Centro Custo obrigatório e não informado "
+			If aScan(aMen,cMen) == 0
+				Aadd(aMen,cMen)
+				//ProcLogAtu( "MENSAGEM", cMen , cMen )
+				oSelf:Savelog(cMen)
+			Endif	
+		Endif	
+
+		If CT1->CT1_ITOBRG == "1" .and. Empty(cItemCtbCre)
+			cMen := "Conta: "+Alltrim(cContaCre)+" Item Cont. obrigatório e não informado " // "Rateio Off-Line" ## 
+			If aScan(aMen,cMen) == 0
+				Aadd(aMen,cMen)
+				//ProcLogAtu( "MENSAGEM", cMen , cMen )
+				oSelf:Savelog(cMen)
+			Endif	
+		Endif	
+
+		If CT1->CT1_CLOBRG == "1" .and. Empty(cClasseCre)
+			cMen := "Conta: "+Alltrim(cConta)+" Classe Valor obrigatória e não informado " // "Rateio Off-Line" ## 
+			If aScan(aMen,cMen) == 0
+				Aadd(aMen,cMen)
+				//ProcLogAtu( "MENSAGEM", cMen , cMen )
+				oSelf:Savelog(cMen)
+			Endif	
+		Endif	
+	Endif		
+
 		aLinha := {}
 	
 		AADD(aLinha,{'CT2_FILIAL'	,Alltrim(cFilCT2)					,Nil})
@@ -342,8 +341,34 @@ Static Function xAddLine(aLinha,cTipo,cFilCT2,cLinha,cConta,cCC,cItemCtb,cClasse
 		AADD(aLinha,{'CT2_HIST'		,cHist 								,Nil})
 		AADD(aLinha,{'CT2_VALOR'	,nValor								,Nil})			
 		AADD(aLinha,{'CT2_ORIGEM'	,cOrigem 							,Nil})
+		AADD(aLinha,{'CT2_DEBITO'	,Alltrim(cConta)					,Nil})
+		AADD(aLinha,{'CT2_CREDIT'	,Alltrim(cContaCre)					,Nil})
+		
+		If !Empty(cCC)
+			AADD(aLinha,{'CT2_CCD'	,Alltrim(cCC)	,Nil})
+		EndIf
+		
+		If !Empty(cItemCtb)
+			AADD(aLinha,{'CT2_ITEMD',Alltrim(cItemCtb)	,Nil})
+		EndIf
+		
+		If !Empty(cClasse)
+			AADD(aLinha,{'CT2_CLVLDB',Alltrim(cClasse)	,Nil})
+		EndIf
+		
+		If !Empty(cCCCre)
+			AADD(aLinha,{'CT2_CCC'	,Alltrim(cCCCre)	,Nil})
+		EndIf
+		
+		If !Empty(cItemCtbCre)
+			AADD(aLinha,{'CT2_ITEMC',Alltrim(cItemCtbCre)	,Nil})
+		EndIf
+		
+		If !Empty(cClasseCre)
+			AADD(aLinha,{'CT2_CLVLCR',Alltrim(cClasseCre)	,Nil})
+		EndIf
 
-		If cTipo == "1"//Debito
+		/*If cTipo == "1"//Debito
 			AADD(aLinha,{'CT2_DEBITO'	,Alltrim(cConta)	,Nil})
 
 			If !Empty(cCC)
@@ -373,7 +398,7 @@ Static Function xAddLine(aLinha,cTipo,cFilCT2,cLinha,cConta,cCC,cItemCtb,cClasse
 				AADD(aLinha,{'CT2_CLVLCR',Alltrim(cClasse)	,Nil})
 			EndIf
 			
-		EndIf
+		EndIf*/
 
 return
 
@@ -764,7 +789,7 @@ IF __lClVL
 Endif
 
 
-cQuery := ChangeQuery( cQuery )
+//cQuery := ChangeQuery( cQuery )
 
 If ( Select ( cAliasRT ) <> 0 )
 	dbSelectArea ( cAliasRT )

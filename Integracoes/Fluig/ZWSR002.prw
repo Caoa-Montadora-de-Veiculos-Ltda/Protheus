@@ -164,8 +164,8 @@ WSMETHOD POST WSSERVICE mtaprovacaocompras
         If  (oObj:empresa <> cEmpAnt)
 		   //cEmpAnt := "02"
 		   RpcClearEnv()
-		   RpcSetType(3)
-		   RpcSetEnv(AllTrim(oObj:empresa),AllTrim(oObj:filial),,,,GetEnvServer(),{ })
+		   //RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+		   RpcSetEnv(AllTrim(oObj:empresa),AllTrim(oObj:filial)) //,,,,GetEnvServer(),{ })
 		Endif   
 
     	If  (oObj:empresa <> cEmpAnt)

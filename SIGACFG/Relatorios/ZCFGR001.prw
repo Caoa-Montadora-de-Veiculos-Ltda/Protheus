@@ -15,25 +15,25 @@ Obs......:
 */
 User Function ZCFGR001() // u_ZFISR001()
 
-	Local cExtens   := "Arquivo XML | *.XML"
-	Local cTitulo	:= "Escolha o caminho para salvar o arquivo.!"
-	Local cMainPath := "\"
-	Local cArquivo	:= ""
+    Local cExtens   := "Arquivo XML | *.XML"
+    Local cTitulo    := "Escolha o caminho para salvar o arquivo.!"
+    Local cMainPath := "\"
+    Local cArquivo    := ""
     Local aPergs    := {}
     Private aRetP   := {}
 
     aAdd(aPergs,    {2, "Mostra Usuário Bloqueados ?"                , "NÃO"      , {"NÃO", "SIM"}    ,     050, ".T.", .F.})
     aAdd(aPergs,    {2, "Mostra Usuário Administrador ?"             , "NÃO"      , {"NÃO", "SIM"}    ,     050, ".T.", .F.})
-    
+
     If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.T.) 
 
-	    cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
-	    If !Empty(cArquivo)
-	        Processa({|| zRel0001(cArquivo)}	,"Gerando Relatório de Usuários.."	)
-	    EndIf
+        cArquivo := cGetFile(cExtens,cTitulo,,cMainPath,.F.,)
+        If !Empty(cArquivo)
+            Processa({|| zRel0001(cArquivo)}    ,"Gerando Relatório de Usuários.."    )
+        EndIf
 
     EndIf
-	
+
 Return()
 
 /*
@@ -50,24 +50,24 @@ Obs......:
 */
 Static Function zRel0001(cArquivo)
 
-	Local cQryUsr		:= ""
-    Local cQryGrp		:= ""
-    Local cQryMod		:= ""
-    Local cQryUsM		:= ""
-	Local cTmpUsr		:= GetNextAlias()
-    Local cTmpGrp		:= GetNextAlias()
-    Local cTmpMod		:= GetNextAlias()
-    Local cTmpUsM		:= GetNextAlias()
-	Local cAba1			:= "Analitico"
-	Local cAba2			:= "Sintetico"
-    Local cAba3			:= "SIGAEIC"
-    Local cAba4			:= "SIGAMNT"
-    Local cAba5			:= "SIGAVEI"
-	Local cTabela1		:= "Relação Analitica"
-	Local cTabela2		:= "Relação Sintetica"
-    Local cTabela3		:= "SIGAEIC"
-    Local cTabela4		:= "SIGAMNT"
-    Local cTabela5		:= "SIGAVEI"
+    Local cQryUsr        := ""
+    Local cQryGrp        := ""
+    Local cQryMod        := ""
+    Local cQryUsM        := ""
+    Local cTmpUsr        := GetNextAlias()
+    Local cTmpGrp        := GetNextAlias()
+    Local cTmpMod        := GetNextAlias()
+    Local cTmpUsM        := GetNextAlias()
+    Local cAba1            := "Analitico"
+    Local cAba2            := "Sintetico"
+    Local cAba3            := "SIGAEIC"
+    Local cAba4            := "SIGAMNT"
+    Local cAba5            := "SIGAVEI"
+    Local cTabela1        := "Relação Analitica"
+    Local cTabela2        := "Relação Sintetica"
+    Local cTabela3        := "SIGAEIC"
+    Local cTabela4        := "SIGAMNT"
+    Local cTabela5        := "SIGAVEI"
     Local aGrpAcess     := {}
     Local cGrpAcess     := ""
     Local cGrpTOut      := ""
@@ -84,8 +84,8 @@ Static Function zRel0001(cArquivo)
     Local _nZ           := 0
     Local nMnt          := 0
     Local nMntPt        := 0
-	Local oFWMsExcel
-	Local oExcel
+    Local oFWMsExcel
+    Local oExcel
     Local aModulos       := {}
     Local aLicenca       := {}
     Local aSigaEIC       := {}
@@ -96,15 +96,15 @@ Static Function zRel0001(cArquivo)
     cUserMNT      := GetMV("CMV_MNTAC1")
     cUserVEI      := GetMV("CMV_VEIAC1")
     cUserPTMnt    := GetMV("CMV_MNTPT1")
-	
-	/*If !ApOleClient( "MSExcel" )
-		MsgAlert( "Microsoft Excel não instalado!!" )
-		Return
-	EndIf*/
 
-	If Select( (cTmpUsr) ) > 0
-		(cTmpUsr)->(DbCloseArea())
-	EndIf
+    /*If !ApOleClient( "MSExcel" )
+        MsgAlert( "Microsoft Excel não instalado!!" )
+        Return
+    EndIf*/
+
+    If Select( (cTmpUsr) ) > 0
+        (cTmpUsr)->(DbCloseArea())
+    EndIf
 
     //SELECIONA TODOS OS USUÁRIOS DO SISTEMA
     cQryUsr := ""
@@ -114,154 +114,154 @@ Static Function zRel0001(cArquivo)
     If aRetP[1] == "NÃO"
         cQryUsr += " AND USR_MSBLQL = '2' "                                                              + CRLF
     EndIf
-    
+
     If aRetP[2] == "NÃO"
         cQryUsr += " AND USR_ID <> '000000' "                                                            + CRLF
     EndIf
-    
+
     //cQryUsr += " AND USR_ID = '000028' "                                                            + CRLF
 
     cQryUsr += " ORDER BY USR_ID "                                                                       + CRLF
 
-	//cQryUsr := ChangeQuery(cQryUsr)
+    //cQryUsr := ChangeQuery(cQryUsr)
 
-	// Executa a consulta.
-	DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryUsr), cTmpUsr, .T., .T. )
+    // Executa a consulta.
+    DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryUsr), cTmpUsr, .T., .T. )
 
-	DbSelectArea((cTmpUsr))
-	nTotReg := Contar(cTmpUsr,"!Eof()")
-	(cTmpUsr)->(dbGoTop())
-	If (cTmpUsr)->(!Eof())
+    DbSelectArea((cTmpUsr))
+    nTotReg := Contar(cTmpUsr,"!Eof()")
+    (cTmpUsr)->(dbGoTop())
+    If (cTmpUsr)->(!Eof())
 
-		// Criando o objeto que irá gerar o conteúdo do Excel.
-		oFWMsExcel := FWMSExcelEx():New()
+        // Criando o objeto que irá gerar o conteúdo do Excel.
+        oFWMsExcel := FWMSExcelEx():New()
 
-		// Aba 01
-		oFWMsExcel:AddworkSheet(cAba1) // Não utilizar número junto com sinal de menos. Ex.: 1-.
+        // Aba 01
+        oFWMsExcel:AddworkSheet(cAba1) // Não utilizar número junto com sinal de menos. Ex.: 1-.
 
-		// Criando a Tabela.
-		oFWMsExcel:AddTable( cAba1	,cTabela1	)                                                
+        // Criando a Tabela.
+        oFWMsExcel:AddTable( cAba1    ,cTabela1    )                                                
 
-		// Criando Colunas.
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"ID"					        ,1	,1	,.F.	) // Left - Texto
-		oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Código"					    ,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Nome" 					    ,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Status"					    ,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Regra"					    ,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Ult.Logon"					,2	,4	,.F.	) // Center - Data
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Módulo por Grupo"			    ,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"Módulo por Usuário"			,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAATF"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGACOM"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGACON"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAEST"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAFAT"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAFIN"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGPE"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAFAS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAFIS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPCP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAVEI"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGALOJA"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGATMK"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAOFI"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGARPM"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPON"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAEIC"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGATCF"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAMNT"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGARSP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAQIE"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAQMT"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAFRT"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAQDO"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAQIP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGATRM"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAEIF"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGATEC"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAEEC"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAEFF"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAECO"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAAFV"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPLS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGACTB"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAMDT"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAQNC"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAQAD"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAQCP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAOMS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGACSA"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPEC"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAWMS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGATMS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPMS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGACDA"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAACD"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPPAP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAREP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGE "      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAEDC"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAHSP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAVDOC"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAAPD"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGSP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGACRD"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGASGA"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPCO"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGPR"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGAC"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPRA"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGFP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAHHG"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAHPL"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAAPT"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGAV"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAICE"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAAGR"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAARM"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGCT"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAORG"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGALVE"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPHOTO"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGACRM"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGABPM"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAAPON"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAJURI"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPFS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGFE"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGASFC"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAACV"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGALOG"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGADPR"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAVPON"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGATAF"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAESS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAVDF"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGCP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGTP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGATUR"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAGCV"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAPDS"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGATFL"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAESP"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAESP1"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGAESP2"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"SIGACFG"      				,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"ADMIN"      				    ,2	,1	,.F.	) // Center - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"GRUPOS"				        ,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"TIME OUT GROUP"		        ,1	,1	,.F.	) // Left - Texto
-        oFWMsExcel:AddColumn( cAba1	,cTabela1	,"TIME OUT USER"      		    ,2	,1	,.F.	) // Center - Texto
+        // Criando Colunas.
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"ID"                            ,1    ,1    ,.F.    ) // Left - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"Código"                        ,1    ,1    ,.F.    ) // Left - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"Nome"                         ,1    ,1    ,.F.    ) // Left - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"Status"                        ,1    ,1    ,.F.    ) // Left - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"Regra"                        ,1    ,1    ,.F.    ) // Left - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"Ult.Logon"                    ,2    ,4    ,.F.    ) // Center - Data
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"Módulo por Grupo"                ,1    ,1    ,.F.    ) // Left - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"Módulo por Usuário"            ,1    ,1    ,.F.    ) // Left - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAATF"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGACOM"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGACON"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAEST"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAFAT"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAFIN"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGPE"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAFAS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAFIS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPCP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAVEI"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGALOJA"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGATMK"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAOFI"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGARPM"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPON"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAEIC"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGATCF"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAMNT"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGARSP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAQIE"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAQMT"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAFRT"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAQDO"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAQIP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGATRM"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAEIF"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGATEC"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAEEC"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAEFF"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAECO"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAAFV"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPLS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGACTB"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAMDT"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAQNC"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAQAD"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAQCP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAOMS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGACSA"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPEC"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAWMS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGATMS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPMS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGACDA"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAACD"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPPAP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAREP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGE "                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAEDC"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAHSP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAVDOC"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAAPD"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGSP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGACRD"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGASGA"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPCO"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGPR"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGAC"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPRA"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGFP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAHHG"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAHPL"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAAPT"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGAV"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAICE"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAAGR"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAARM"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGCT"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAORG"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGALVE"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPHOTO"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGACRM"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGABPM"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAAPON"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAJURI"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPFS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGFE"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGASFC"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAACV"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGALOG"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGADPR"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAVPON"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGATAF"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAESS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAVDF"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGCP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGTP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGATUR"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAGCV"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAPDS"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGATFL"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAESP"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAESP1"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGAESP2"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"SIGACFG"                      ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"ADMIN"                          ,2    ,1    ,.F.    ) // Center - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"GRUPOS"                        ,1    ,1    ,.F.    ) // Left - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"TIME OUT GROUP"                ,1    ,1    ,.F.    ) // Left - Texto
+        oFWMsExcel:AddColumn( cAba1    ,cTabela1    ,"TIME OUT USER"                  ,2    ,1    ,.F.    ) // Center - Texto
 
-		// Conta quantos registros existem, e seta no tamanho da régua.
-		ProcRegua( nTotReg )
+        // Conta quantos registros existem, e seta no tamanho da régua.
+        ProcRegua( nTotReg )
 
-		DbSelectArea((cTmpUsr))
-		(cTmpUsr)->(dbGoTop())
+        DbSelectArea((cTmpUsr))
+        (cTmpUsr)->(dbGoTop())
 
-		While (cTmpUsr)->(!EoF())
+        While (cTmpUsr)->(!EoF())
 
-			// Incrementa a mensagem na régua.
-			IncProc("Exportando informações para Excel...")            
+            // Incrementa a mensagem na régua.
+            IncProc("Exportando informações para Excel...")            
 
             cRegra := ""
             If (cTmpUsr)->USR_GRPRULE == '1'
@@ -272,10 +272,10 @@ Static Function zRel0001(cArquivo)
                 cRegra := "3 - Soma"
             EndIf
 
-	        //SELECIONA O GRUPO QUE CADA USUÁRIO PERTENCE
+            //SELECIONA O GRUPO QUE CADA USUÁRIO PERTENCE
             If Select( (cTmpGrp) ) > 0
-		        (cTmpGrp)->(DbCloseArea())
-	        EndIf
+                (cTmpGrp)->(DbCloseArea())
+            EndIf
 
             cQryGrp := ""
             cQryGrp += " SELECT USR_GRUPO FROM U_CXZLUY_PR.SYS_USR_GROUPS "             + CRLF
@@ -286,18 +286,18 @@ Static Function zRel0001(cArquivo)
 
             //cQryGrp := ChangeQuery(cQryGrp)
 
-	        // Executa a consulta.
-	        DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryGrp), cTmpGrp, .T., .T. )
+            // Executa a consulta.
+            DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryGrp), cTmpGrp, .T., .T. )
 
-	        DbSelectArea((cTmpGrp))
+            DbSelectArea((cTmpGrp))
             (cTmpGrp)->(dbGoTop())
-	        If (cTmpGrp)->(!Eof())
+            If (cTmpGrp)->(!Eof())
                 While (cTmpGrp)->(!Eof())
 
                     //SELECIONA O MODULO DE CADA GRUPO
                     If Select( (cTmpMod) ) > 0
-		                (cTmpMod)->(DbCloseArea())
-	                EndIf
+                        (cTmpMod)->(DbCloseArea())
+                    EndIf
 
                     cQryMod := ""
                     cQryMod += " SELECT GR__ID, GR__ACESSO, GR__MODULO FROM U_CXZLUY_PR.SYS_GRP_MODULE "    + CRLF
@@ -308,12 +308,12 @@ Static Function zRel0001(cArquivo)
 
                     //cQryMod := ChangeQuery(cQryMod)
 
-	                // Executa a consulta.
-	                DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryMod), cTmpMod, .T., .T. )
+                    // Executa a consulta.
+                    DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryMod), cTmpMod, .T., .T. )
 
-	                DbSelectArea((cTmpMod))
+                    DbSelectArea((cTmpMod))
                     (cTmpMod)->(dbGoTop())
-	                If (cTmpMod)->(!Eof())
+                    If (cTmpMod)->(!Eof())
                         While (cTmpMod)->(!Eof())
                             aAdd( aModulos, {   Alltrim( (cTmpUsr)->USR_ID ) + AllTrim( Str( (cTmpMod)->GR__MODULO ) ) ,; //CHAVE DE PESQUISA
                                                 Alltrim( (cTmpUsr)->USR_ID )        ,; //ID DO USUÁRIO
@@ -420,7 +420,7 @@ Static Function zRel0001(cArquivo)
                                                 IIf( PadL( (cTmpMod)->GR__MODULO, 2, "0" ) == "97" , "SIM", " " ) ,; // TEM ACESSO AO SIGAESP   
                                                 IIf( PadL( (cTmpMod)->GR__MODULO, 2, "0" ) == "98" , "SIM", " " ) ,; // TEM ACESSO AO SIGAESP1  
                                                 IIf( PadL( (cTmpMod)->GR__MODULO, 2, "0" ) == "99" , "SIM", " " ) }) // TEM ACESSO AO SIGACFG   
-                            	                
+                                                
                             (cTmpMod)->(DbSkip())
                         EndDo
                     EndIf
@@ -432,8 +432,8 @@ Static Function zRel0001(cArquivo)
 
             // Verifica se tem acesso ao módulo por usuári
             If Select( (cTmpUsM) ) > 0
-		        (cTmpUsM)->(DbCloseArea())
-	        EndIf
+                (cTmpUsM)->(DbCloseArea())
+            EndIf
 
             cQryUsM := ""
             cQryUsM += " SELECT USR_MODULO FROM U_CXZLUY_PR.SYS_USR_MODULE "        + CRLF
@@ -444,14 +444,14 @@ Static Function zRel0001(cArquivo)
 
             //cQryUsM := ChangeQuery(cQryUsM)
 
-	        // Executa a consulta.
-	        DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryUsM), cTmpUsM, .T., .T. )
+            // Executa a consulta.
+            DbUseArea( .T., "TOPCONN", TcGenQry(,,cQryUsM), cTmpUsM, .T., .T. )
 
-	        DbSelectArea((cTmpUsM))
+            DbSelectArea((cTmpUsM))
             (cTmpUsM)->(dbGoTop())
-	        If (cTmpUsM)->(!Eof())
+            If (cTmpUsM)->(!Eof())
                 While (cTmpUsM)->(!Eof())
-                
+
                     nPos := aScan( aModulos,{|x| AllTrim(x[01]) == Alltrim( (cTmpUsr)->USR_ID ) + AllTrim( Str( (cTmpUsM)->USR_MODULO ) ) } )
                     If nPos > 0
                         aModulos[nPos][09] := "SIM"
@@ -562,20 +562,20 @@ Static Function zRel0001(cArquivo)
                                             IIf( PadL( (cTmpUsM)->USR_MODULO , 2, "0" ) == "98" , "SIM", " " ) ,; // TEM ACESSO AO SIGAESP1  
                                             IIf( PadL( (cTmpUsM)->USR_MODULO , 2, "0" ) == "99" , "SIM", " " ) }) // TEM ACESSO AO SIGACFG 
                     EndIf
-                
+
                 (cTmpUsM)->(DbSkip())
                 EndDo
             EndIf
             (cTmpUsM)->(DbCloseArea())
-    
-    		(cTmpUsr)->(DbSkip())
-		EndDo
+
+            (cTmpUsr)->(DbSkip())
+        EndDo
         (cTmpUsr)->(DbCloseArea())
 
         If Len(aModulos) > 0
 
             aPrinter := ZTrataArray(aModulos)
-            
+
             For _nX := 1 to Len(aPrinter)
 
                 cUserAdmin  := ""
@@ -596,7 +596,7 @@ Static Function zRel0001(cArquivo)
                     Else
                         cGrpAcess += ""+ CRLF + AllTrim( aGrpAcess[_nZ][001] )
                     EndIf
-                    
+
                     If Empty(cGrpTOut)
                         cGrpTOut := AllTrim( aGrpAcess[_nZ][002] )
                     Else
@@ -605,9 +605,8 @@ Static Function zRel0001(cArquivo)
                 Next
 
                 cUsrTOut    := '0' //zTOutUsr(aPrinter[_nX][002])
-                
 
-                oFWMSExcel:AddRow( cAba1	,cTabela1	,{  Alltrim( aPrinter[_nX][002] ) ,; // ID DO USUÁRIO
+                oFWMSExcel:AddRow( cAba1    ,cTabela1    ,{  Alltrim( aPrinter[_nX][002] ) ,; // ID DO USUÁRIO
                                                             Alltrim( aPrinter[_nX][003] ) ,; // CÓDIGO DO USUÁRIO
                                                             Alltrim( aPrinter[_nX][004] ) ,; // NOME DO USUÁRIO
                                                             Alltrim( aPrinter[_nX][005] ) ,; // STATUS DO USUÁRIO
@@ -715,7 +714,7 @@ Static Function zRel0001(cArquivo)
                                                             cGrpAcess                     ,; // QUAIS GRUPOS O USER PERTENCE  
                                                             cGrpTOut                      ,; // TIME OUT CONFIGURADO POR Grupo
                                                             cUsrTOut                       })// TIME OUT CONFIGURADO POR USUÁRIO
-                
+
                 If !( Empty( aPrinter[_nX][010] ) ) // TEM ACESSO AO SIGAATF   
                     nPosLinc := aScan( aLicenca,{|x| AllTrim(x[001]) == "SIGAATF"  } )
                     If nPosLinc > 0
@@ -850,7 +849,7 @@ Static Function zRel0001(cArquivo)
                     aAdd( aSigaVEI, {  "SIGAVEI" ,;                 // MODULO
                                         aPrinter[_nX][002] ,;       // ID DO USUÁRIO
                                         aPrinter[_nX][003] })       // NOME DO USUÁRIO
-                    
+
                     nPosLinc := aScan( aLicenca,{|x| AllTrim(x[001]) == "SIGAVEI"  } )
                     If nPosLinc > 0
                         aLicenca[nPosLinc][002] := aLicenca[nPosLinc][002] + 1
@@ -1720,9 +1719,8 @@ Static Function zRel0001(cArquivo)
                     EndIf
                 EndIf
 
-
             Next
-		
+
         
             If Len(aLicenca) > 0
 
@@ -1730,18 +1728,17 @@ Static Function zRel0001(cArquivo)
                 oFWMsExcel:AddworkSheet(cAba2) //Não utilizar número junto com sinal de menos. Ex.: 1-.
 
                 // Criando a Tabela.
-                oFWMsExcel:AddTable( cAba2	,cTabela2	)
+                oFWMsExcel:AddTable( cAba2    ,cTabela2    )
 
                 // Criando Colunas.
-                oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Módulo"				,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba2	,cTabela2	,"Qtde Habilitada"	    ,3	,2	,.F.	) // Right - Number
-                
+                oFWMsExcel:AddColumn( cAba2    ,cTabela2    ,"Módulo"                ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba2    ,cTabela2    ,"Qtde Habilitada"        ,3    ,2    ,.F.    ) // Right - Number
 
                 aSort(aLicenca, , , { | x,y | x[1] < y[1] } )
 
                 For _nX := 1 to Len(aLicenca)
-                    
-                    oFWMSExcel:AddRow( cAba2	, cTabela2	, { aLicenca[_nX][1],;    //--Empresa
+
+                    oFWMSExcel:AddRow( cAba2    , cTabela2    , { aLicenca[_nX][1],;    //--Empresa
                                                                 aLicenca[_nX][2] } )    //--Descrição
                 Next
 
@@ -1755,13 +1752,13 @@ Static Function zRel0001(cArquivo)
                 oFWMsExcel:AddworkSheet(cAba3) //Não utilizar número junto com sinal de menos. Ex.: 1-.
 
                 // Criando a Tabela.
-                oFWMsExcel:AddTable( cAba3	,cTabela3	)
+                oFWMsExcel:AddTable( cAba3    ,cTabela3    )
 
                 // Criando Colunas.
-                oFWMsExcel:AddColumn( cAba3	,cTabela3	,"Módulo"				,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba3	,cTabela3	,"Id User"				,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba3	,cTabela3	,"Nome"				    ,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba3	,cTabela3	,"Status"				,1	,1	,.F.	) // Left - Texto	
+                oFWMsExcel:AddColumn( cAba3    ,cTabela3    ,"Módulo"                ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba3    ,cTabela3    ,"Id User"                ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba3    ,cTabela3    ,"Nome"                    ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba3    ,cTabela3    ,"Status"                ,1    ,1    ,.F.    ) // Left - Texto    
 
                 For _nX := 1 to Len(aSigaEIC)
 
@@ -1772,7 +1769,7 @@ Static Function zRel0001(cArquivo)
                         cStatus := "NÃO POSSUI ACESSO"
                     EndIf
 
-                    oFWMSExcel:AddRow( cAba3	, cTabela3	, { aSigaEIC[_nX][01],;     // MODULO
+                    oFWMSExcel:AddRow( cAba3    , cTabela3    , { aSigaEIC[_nX][01],;     // MODULO
                                                                 aSigaEIC[_nX][02],;     // ID DO USER
                                                                 aSigaEIC[_nX][03],;     // NOME DO USUARIO
                                                                 cStatus          } )    // STATUS
@@ -1801,13 +1798,13 @@ Static Function zRel0001(cArquivo)
                 oFWMsExcel:AddworkSheet(cAba4) //Não utilizar número junto com sinal de menos. Ex.: 1-.
 
                 // Criando a Tabela.
-                oFWMsExcel:AddTable( cAba4	,cTabela4	)
+                oFWMsExcel:AddTable( cAba4    ,cTabela4    )
 
                 // Criando Colunas.
-                oFWMsExcel:AddColumn( cAba4	,cTabela4	,"Módulo"				,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba4	,cTabela4	,"Id User"				,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba4	,cTabela4	,"Nome"				    ,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba4	,cTabela4	,"Status"				,1	,1	,.F.	) // Left - Texto	
+                oFWMsExcel:AddColumn( cAba4    ,cTabela4    ,"Módulo"                ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba4    ,cTabela4    ,"Id User"                ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba4    ,cTabela4    ,"Nome"                    ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba4    ,cTabela4    ,"Status"                ,1    ,1    ,.F.    ) // Left - Texto    
 
                 _nX := 0
                 For _nX := 1 to Len(aSigaMNT)
@@ -1823,7 +1820,7 @@ Static Function zRel0001(cArquivo)
                         EndIf
                     EndIf
 
-                    oFWMSExcel:AddRow( cAba4	, cTabela4	, { aSigaMNT[_nX][01],;     // MODULO
+                    oFWMSExcel:AddRow( cAba4    , cTabela4    , { aSigaMNT[_nX][01],;     // MODULO
                                                                 aSigaMNT[_nX][02],;     // ID DO USER
                                                                 aSigaMNT[_nX][03],;     // NOME DO USUARIO
                                                                 cStatus          } )    // STATUS
@@ -1839,13 +1836,13 @@ Static Function zRel0001(cArquivo)
                 oFWMsExcel:AddworkSheet(cAba5) //Não utilizar número junto com sinal de menos. Ex.: 1-.
 
                 // Criando a Tabela.
-                oFWMsExcel:AddTable( cAba5	,cTabela5	)
+                oFWMsExcel:AddTable( cAba5    ,cTabela5    )
 
                 // Criando Colunas.
-                oFWMsExcel:AddColumn( cAba5	,cTabela5	,"Módulo"				,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba5	,cTabela5	,"Id User"				,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba5	,cTabela5	,"Nome"				    ,1	,1	,.F.	) // Left - Texto	
-                oFWMsExcel:AddColumn( cAba5	,cTabela5	,"Status"				,1	,1	,.F.	) // Left - Texto	
+                oFWMsExcel:AddColumn( cAba5    ,cTabela5    ,"Módulo"                ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba5    ,cTabela5    ,"Id User"                ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba5    ,cTabela5    ,"Nome"                    ,1    ,1    ,.F.    ) // Left - Texto    
+                oFWMsExcel:AddColumn( cAba5    ,cTabela5    ,"Status"                ,1    ,1    ,.F.    ) // Left - Texto    
 
                 For _nX := 1 to Len(aSigaVEI)
 
@@ -1856,7 +1853,7 @@ Static Function zRel0001(cArquivo)
                         cStatus := "NÃO POSSUI ACESSO"
                     EndIf
 
-                    oFWMSExcel:AddRow( cAba5	, cTabela5	, { aSigaVEI[_nX][01],;     // MODULO
+                    oFWMSExcel:AddRow( cAba5    , cTabela5    , { aSigaVEI[_nX][01],;     // MODULO
                                                                 aSigaVEI[_nX][02],;     // ID DO USER
                                                                 aSigaVEI[_nX][03],;     // NOME DO USUARIO
                                                                 cStatus          } )    // STATUS
@@ -1865,22 +1862,25 @@ Static Function zRel0001(cArquivo)
             EndIf
 
         EndIf
-		// Ativando o arquivo e gerando o xml.
-		oFWMsExcel:Activate()
-		oFWMsExcel:GetXMLFile(cArquivo)
+        // Ativando o arquivo e gerando o xml.
+        oFWMsExcel:Activate()
+        oFWMsExcel:GetXMLFile(cArquivo)
 
-		oFWMsExcel:DeActivate()
-		FreeObj(oFWMsExcel)
+        oFWMsExcel:DeActivate()
+        FreeObj(oFWMsExcel)
 
-		// Abrindo o excel e abrindo o arquivo xml.
-		oExcel := MsExcel():New()           // Abre uma nova conexão com Excel.
-		oExcel:WorkBooks:Open(cArquivo)     // Abre uma planilha.
-		oExcel:SetVisible(.T.)              // Visualiza a planilha.
-		oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
+        // Abrindo o excel e abrindo o arquivo xml.
+        // Trecho descontinuado BSO MigCli
+        // oExcel := MsExcel():New()           // Abre uma nova conexão com Excel.
+        // oExcel:WorkBooks:Open(cArquivo)     // Abre uma planilha.
+        // oExcel:SetVisible(.T.)              // Visualiza a planilha.
+        // oExcel:Destroy()                    // Encerra o processo do gerenciador de tarefas.
+        // Nova versão
+        ShellExecute("OPEN", "excel.exe", cArquivo, "", 5)
 
-	Else
-		ApMsgAlert( "Não foi encontrado nenhuma nota fiscal com os parâmetros informados!!" )
-	EndIf
+    Else
+        ApMsgAlert( "Não foi encontrado nenhuma nota fiscal com os parâmetros informados!!" )
+    EndIf
 
 Return()
 
@@ -1903,7 +1903,7 @@ Local cRet  := ""
 
 Do Case
     Case PadL( cMod, 2, "0" ) == "01" 
-	    cRet := "01 - SIGAATF"   
+        cRet := "01 - SIGAATF"   
     Case PadL( cMod, 2, "0" ) == "02" 
         cRet := "02 - SIGACOM"   
     Case PadL( cMod, 2, "0" ) == "03" 
@@ -2095,16 +2095,14 @@ Do Case
     Case PadL( cMod, 2, "0" ) == "99" 
         cRet := "99 - SIGACFG"   
     OtherWise
-		cRet := "Módulo não encontrado"
+        cRet := "Módulo não encontrado"
 EndCase
-
 
 If aScan(aLicenca,{|x| AllTrim(x[01]) == PadL( cMod, 2, "0" )  }) > 0
     aLicenca[aScan(aLicenca,{|x| AllTrim(x[01]) == PadL( cMod, 2, "0" ) })][02] := aLicenca[aScan(aLicenca,{|x| AllTrim(x[01]) == PadL( cMod, 2, "0" ) })][02] + 1
 Else 
-    aAdd( aLicenca, { PadL( cMod, 2, "0" )  ,	1	} ) 
+    aAdd( aLicenca, { PadL( cMod, 2, "0" )  ,    1    } ) 
 EndIf
-
 
 Return(cRet)
 */
@@ -2635,7 +2633,6 @@ For _nX := 1 to Len(aCopia)
     EndIf
 Next
 
-
 Return(aReturn)
 
 /*
@@ -2727,7 +2724,7 @@ DbSelectArea((cTable))
 (cTable)->(dbGoTop())
 If (cTable)->(!Eof())
     While (cTable)->(!Eof())
-        
+
         aAdd( aGrpRet, {  Alltrim((cTable)->USR_GRUPO) + " | " + Alltrim( (cTable)->GR__NOME ) , AllTrim( Str( (cTable)->GR__TIMEOUT ) )  })   //Grupo de acesso
 
         (cTable)->(DbSkip())

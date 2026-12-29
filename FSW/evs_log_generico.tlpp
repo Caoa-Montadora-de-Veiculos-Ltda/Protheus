@@ -1,0 +1,409 @@
+#Include "Totvs.ch"
+
+Static fAlias := ""
+
+/*/{Protheus.doc} EVS_LOG_GENERICO
+Classe  gerenciamento de Logs
+@type class
+@version  12.1.22
+@author Victor Ramon DV2 
+@since 22/11/2024
+/*/
+Class EVS_LOG_GENERICO
+
+	DATA fUSUARIO as CHARACTER
+	DATA fDATA    as DATE
+	DATA fHORA    as CHARACTER
+	DATA fROTINA  as CHARACTER
+	DATA fSERIE   as CHARACTER
+	DATA fCLIFOR  as CHARACTER
+	DATA fLOJA    as CHARACTER
+	DATA fNOCLI   as CHARACTER
+	DATA fVALOR   as NUMERIC
+	DATA fPARCELA as CHARACTER
+	DATA fTIPO    as CHARACTER
+	DATA fDOCUME  as CHARACTER
+	DATA fACAO    as CHARACTER
+	DATA fDETALH  as CHARACTER
+	DATA fTABELA  as CHARACTER
+	DATA fRECNO   as NUMERIC
+	DATA fUSERM   as CHARACTER
+	DATA fPC      as CHARACTER
+	DATA fCGC     as CHARACTER
+	METHOD NEW() CONSTRUCTOR
+	METHOD AddLog()
+	METHOD Interface() 
+	Static METHOD Relatorio()
+	Static METHOD Parametros()
+	PRIVATE METHOD GrvLog()	
+
+EndClass
+
+/*/{Protheus.doc} EVS_LOG_GENERICO::NEW
+Metodo Contrutor
+@type method
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@param pAlias, variant, Tabela de Logs
+@return variant, Objeto
+/*/
+METHOD NEW() CLASS EVS_LOG_GENERICO
+	fAlias     := "ZH1"
+	::fROTINA  := ""
+	::fACAO    := ""
+	::fDETALH  := ""
+	::fDOCUME  := ""
+	::fTABELA  := ""
+	::fRECNO   := 0
+	::fUSUARIO := cUserName
+	::fDATA    := dDatabase
+	::fHORA    := Time()
+	::fUSERM   := ""
+	::fPC      := ""
+	::fSERIE   := ""
+	::fCLIFOR  := ""
+	::fLOJA    := ""
+	::fNOCLI   := ""
+	::fVALOR   := 0
+	::fPARCELA := ""
+	::fTIPO    := ""
+	::fCGC	   := ""
+Return Self
+
+/*/{Protheus.doc} EVS_LOG_GENERICO::AddLog
+Metodo para adicionar dados as propriedades
+@type method
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@param pTabela, variant, Tabela a ser registrada
+@param pRecno, variant, registro da tabela
+@param pRotina, variant, Tipo do Documento
+@param pDocume, variant, Documento
+@param pSerie, variant, Serie
+@param pClifor, variant, Cliente/Fornecedor
+@param pLoja, variant, Loja Cliente/Fornecedor
+@param pNome, variant, Nome Cliente/Fornecedor
+@param pValor, variant, Valor Cliente/Fornecedor
+@param pParcela, variant, Parcela
+@param pTipo, variant, Tipo
+@param pAcao, variant, Acao[ Incluir/Alterar/Excluir]
+@param pDetalhe, variant, Detalhamento
+@return variant, Logico
+Log:AddLog("SF1", SF1->(RECNO()), "DOCUMENTO ENTRADA", cNF,cSer,cCliFor,cLoja,cParcela,cTipo, "EXCLUSAO", "Nota fiscal excluida")
+/*/
+METHOD AddLog(pTabela, pRecno, pRotina, pDocume, pSerie, pClifor, pLoja, pNome ,pValor, pParcela, pTipo, pAcao, pDetalhe, pCGC) CLASS EVS_LOG_GENERICO
+
+	::fTABELA  := pTabela
+	::fRECNO   := pRecno
+	::fROTINA  := pRotina
+	::fDOCUME  := pDocume
+	::fSERIE   := pSerie
+	::fCLIFOR  := pClifor
+	::fLOJA    := pLoja
+	::fNOCLI   := pNome
+	::fVALOR   := pValor
+	::fPARCELA := pParcela
+	::fTIPO    := pTipo
+	::fACAO    := pAcao
+	::fDETALH  := pDetalhe
+	::fCGC     := pCGC
+	::GrvLog()
+
+Return .T.
+
+/*/{Protheus.doc} EVS_LOG_GENERICO::GrvLog
+Metodo para Gravar dados das propriedades
+@type method
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@return variant, logico
+/*/
+METHOD GrvLog() CLASS EVS_LOG_GENERICO
+	Local cAlias := fALIAS
+	dbSelectArea("ZH1")
+	RecLock(cAlias,.T.)
+	&(cAlias+"_FILIAL") := XFILIAL(cAlias)
+	&(cAlias+"_DOC")    := ::fDOCUME
+    &(cAlias+"_SERIE")  := ::fSERIE   
+	&(cAlias+"_CLIFOR") := ::fCLIFOR  
+	&(cAlias+"_LOJA")   := ::fLOJA    
+	&(cAlias+"_NOME")	:= ::fNOCLI  
+	&(cAlias+"_VALOR")  := ::fVALOR 
+	&(cAlias+"_PARCEL") := ::fPARCELA 
+	&(cAlias+"_TIPO")   := ::fTIPO    
+	&(cAlias+"_TAB")    := ::fTABELA  
+	&(cAlias+"_DATA")   := DDATABASE
+	&(cAlias+"_HORA")   := TIME()
+	&(cAlias+"_USERP")  := cUserName
+	&(cAlias+"_ROTINA") := ::fROTINA
+	&(cAlias+"_ACAO")   := ::fACAO
+	&(cAlias+"_HIST")   := ::fDETALH
+	&(cAlias+"_RECNO")  := ::fRECNO
+	&(cAlias+"_USERM")  := LogUserName()
+	&(cAlias+"_PC")     := ComputerName()
+	&(cAlias+"_CGC")     := ::fCGC
+	MsUnlock()
+
+Return .T.
+
+/*/{Protheus.doc} EVS_LOG_GENERICO::Interface
+Metodo de montagem da interface para controle
+@type method
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@return variant, logico
+/*/
+METHOD Interface() CLASS EVS_LOG_GENERICO
+	Local aArea       := GetArea()
+	Local cTabela     := fALIAS
+	Private cCadastro := "Controle de Log Generico"
+	Private aRotina   := {}
+
+	//Montando o Array aRotina, com funções que serão mostradas no menu
+	aAdd(aRotina,{"Pesquisar",  "AxPesqui", 0, 1})
+	aAdd(aRotina,{"Visualizar", "AxVisual", 0, 2})
+	//aAdd(aRotina,{"Relatorio",  "U_RZH1LOG",0, 2})
+	//aAdd(aRotina,{"Incluir",    "AxInclui", 0, 3})
+	//aAdd(aRotina,{"Alterar",    "AxAltera", 0, 4})
+	//aAdd(aRotina,{"Excluir",    "AxDeleta", 0, 5})
+
+	//Selecionando a tabela e ordenando
+	DbSelectArea(cTabela)
+	(cTabela)->(DbSetOrder(1))
+
+	//Montando o Browse
+	mBrowse(6, 1, 22, 75, cTabela)
+
+	//Encerrando a rotina
+	(cTabela)->(DbCloseArea())
+	RestArea(aArea)
+
+Return .T.
+
+/*/{Protheus.doc} RZH1LOG
+Relatorio de Log chamada externa
+@type function
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 11/08/2023
+@return variant, Nil
+/*/
+User Function RZH1LOG()
+	EVS_LOG_GENERICO():Relatorio()
+Return
+
+/*/{Protheus.doc} EVS_LOG_GENERICO::Parametros
+Metodo para criação das perguntas utilizada na
+classe
+@type method
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@return variant, logico
+/*/
+METHOD Parametros() CLASS EVS_LOG_GENERICO
+	Local lRET    as logical
+	Local aPergs  as Array
+	Local aResps  as Array
+	Local aAcao   as Array
+	Local aROTINA as Array
+
+
+	// Inicia Variavel
+	lRET   := .T.
+	aAcao  := {"TODAS","INCLUSAO","ALTERACAO","EXCLUSAO","APROVACAO"}
+	aROTINA:= {"TODAS","SOLICITAÇÃO COMPRA","DOCUMENTO ENTRADA","PRÉ DOCUMENTO ENTRAD"}
+	aPergs := {}
+	aResps := {}
+	AAdd(aPergs,{1,"Data De"  		, dDATABASE ,"@D 99/99/9999",,"",,60, .F.})
+	AAdd(aPergs,{1,"Data Ate"  		, dDATABASE	,"@D 99/99/9999",,"",,60, .T.})
+	AAdd(aPergs,{2,"Rotina"  		,"TODAS",aROTINA,100 ,"" , .F.})
+	AAdd(aPergs,{2,"Ação"           ,"TODAS",aAcao  ,100 ,"" , .F.})
+	AAdd(aPergs,{1,"Documento"	    , CriaVar(fALIAS+"_DOC", .F.),,,"",,60, .F.})
+	AAdd(aPergs,{1,"Usuario"	    , CriaVar(fALIAS+"_USERP", .F.),,,"",,60, .F.})
+	AAdd(aPergs,{1,"Filial De"	    , CriaVar(fALIAS+"_FILIAL", .F.),,,"SM0",,60, .F.})
+	AAdd(aPergs,{1,"Filial ATE"	    , "ZZZZZZZZ",,,"SM0",,60, .F.})
+
+	lRET := Parambox(aPergs, "Log de Sistemas", aResps,,,,,,,, .F.)
+
+Return lRET
+
+/*/{Protheus.doc} EVS_LOG_GENERICO::Relatorio
+Metodo para geração do relatório
+@type method
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@return variant, logico
+/*/
+METHOD Relatorio() CLASS EVS_LOG_GENERICO
+	Private oReport
+
+	if EVS_LOG_GENERICO():Parametros()
+		oReport := ReportDef()
+		oReport:PrintDialog()
+	endif
+
+Return .t.
+
+/*/{Protheus.doc} ReportDef
+Funcao Statica para montagem 
+das colunas do relatório
+@type function
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@return variant, Objeto
+/*/
+Static Function ReportDef()
+	Local oReport
+	Local oSection1
+
+	oReport := TReport():New("ZH1LOG","LOG GENERICO SISTEMAS","",{ |oReport| ReportPrint(oReport)},"Imprime LOG com os erros de importacao das reservas.")
+	oReport:SetLandScape(.T.)
+
+	oSection1 := TRSection():New(oReport,"LOG GENERICO SISTEMAS",{"ZH1"})
+
+	TRCell():New(oSection1, "FILIAL", , "Filial"      , , 020, .F.,)
+	TRCell():New(oSection1, "USUARI", , "Usuario"     , , 050, .F.,)
+	TRCell():New(oSection1, "DATA"  , , "Data"        , , 020, .F.,)
+	TRCell():New(oSection1, "HORA"  , , "Hora"        , , 020, .F.,)
+	TRCell():New(oSection1, "ROTINA", , "Rotina"      , , 050, .F.,)
+	TRCell():New(oSection1, "DOCUME", , "Documento"   , , 018, .F.,)
+	TRCell():New(oSection1, "ACAO"  , , "Acao"        , , 050, .F.,)
+	TRCell():New(oSection1, "TABELA", , "Tabela"      , , 015, .F.,)
+	TRCell():New(oSection1, "RECNO" , , "Registro"    , , 015, .F.,)
+	TRCell():New(oSection1, "DETALH", , "Detalhamento", , 250, .f.,,,.T.)
+
+	oSection1:SetHeaderSection(.T.)
+	oSection1:Setnofilter("ZH1")
+
+Return oReport
+
+/*/{Protheus.doc} ReportPrint
+Funcao statica que carrega os dados
+a serem apresentado no relatório
+@type function
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@param oReport, object, Objeto Relatorio
+@return variant, Objeto
+/*/
+Static Function ReportPrint(oReport)
+	Local cALIAS    := ""
+	Local nTotReg   := 0
+	Local oSection1 := oReport:Section(1)
+	Local aLogErr   := Array(10)
+
+	oSection1:Cell("FILIAL"):SetBlock( {|| aLogErr[01] } )
+	oSection1:Cell("USUARI"):SetBlock( {|| aLogErr[02] } )
+	oSection1:Cell("DATA"  ):SetBlock( {|| aLogErr[03] } )
+	oSection1:Cell("HORA"  ):SetBlock( {|| aLogErr[04] } )
+	oSection1:Cell("ROTINA"):SetBlock( {|| aLogErr[05] } )
+	oSection1:Cell("DOCUME"):SetBlock( {|| aLogErr[06] } )
+	oSection1:Cell("ACAO"  ):SetBlock( {|| aLogErr[07] } )
+	oSection1:Cell("TABELA"):SetBlock( {|| aLogErr[08] } )
+	oSection1:Cell("RECNO" ):SetBlock( {|| aLogErr[09] } )
+	oSection1:Cell("DETALH"):SetBlock( {|| aLogErr[10] } )
+
+	oReport:SetTitle("Relatorio Controle de Log Generico")
+
+	Processa({|| cALIAS := getFiltra() },"Compondo Relatorio")
+
+	(cALIAS)->( dbEval( {|| nTotReg++},,{ || !Eof() }))
+	(cALIAS)->( dbGotop() )
+	aFill(aLogErr,Nil)
+	oSection1:Init()
+	oReport:SetMeter(nTotReg)
+
+	While (cALIAS)->( ! Eof() )
+		ZH1->( dbGoto( (cALIAS)->REG ) )
+		oReport:IncMeter()
+		aLogErr[01] := ZH1->ZH1_FILIAL
+		aLogErr[02] := ZH1->ZH1_USERP
+		aLogErr[03] := ZH1->ZH1_DATA
+		aLogErr[04] := ZH1->ZH1_HORA
+		aLogErr[05] := ZH1->ZH1_ROTINA
+		aLogErr[06] := ZH1->ZH1_DOC
+		aLogErr[07] := ZH1->ZH1_ACAO
+		aLogErr[08] := ZH1->ZH1_TABELA
+		aLogErr[09] := ZH1->ZH1_RECNO
+		aLogErr[10] := ZH1->ZH1_HIST
+
+		oSection1:PrintLine()
+		aFill(aLogErr,Nil)
+		(cALIAS)->( dbSkip() )
+	EndDo
+
+	oSection1:PrintLine()
+
+Return oReport
+
+/*/{Protheus.doc} getFiltra
+Funcao Statica para Filtrar os 
+Dados informado no parametro
+@type function
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@return variant, TabelaTemporria
+/*/
+Static Function getFiltra()
+	Local cAliasTMP as Character
+	Local cCondicao as Character
+	Local nTpEst    as Numeric
+
+	nTpEst := 0
+
+	// Inicializador
+	cAliasTMP := GetNextALias()
+	cCondicao += "%ZH1_DATA BETWEEN '"+DTOS(MV_PAR01)+"' AND '"+DTOS(MV_PAR02)+"' " + CRLF
+	IF (MV_PAR03 != "TODAS")
+		cCondicao += " AND RTRIM(ZH1_ROTINA)='"+ALLTRIM(MV_PAR03)+"' " + CRLF
+	ENDIF
+
+	cTpEst	:= Iif(ValType(MV_PAR04) == "C", MV_PAR04, MV_PAR04)
+
+	IF (MV_PAR04 != "TODAS")
+		cCondicao += " AND RTRIM(ZH1_ACAO)='"+ALLTRIM(MV_PAR04)+"' " + CRLF
+	ENDIF
+	IF !EMPTY(MV_PAR05)
+		cCondicao += " AND RTRIM(ZH1_DOC)='"+ALLTRIM(MV_PAR05)+"' " + CRLF
+	ENDIF
+	IF !EMPTY(MV_PAR06)
+		cCondicao += " AND RTRIM(ZH1_USERP)='"+ALLTRIM(MV_PAR06)+"' " + CRLF
+	ENDIF
+	IF !EMPTY(MV_PAR08)
+		cCondicao += " AND ZH1_FILIAL BETWEEN '"+MV_PAR07+"' AND '" +MV_PAR08+"' "+ CRLF
+	ENDIF
+	cCondicao += "%"
+
+	BeginSql Alias cAliasTMP
+            SELECT
+                R_E_C_N_O_ REG
+            FROM %Table:ZH1% ZH1
+            WHERE ZH1.%NotDel%
+             AND %EXP:cCondicao%
+	EndSql
+
+Return cAliasTMP
+
+
+/*/{Protheus.doc} TevsLog
+Rotina para chamar a interface de Logs
+@type function
+@version  12.1.22
+@author Victor Ramon - DV2
+@since 22/11/2024
+@return variant, Nil 
+/*/
+User Function TevsLog()
+	Local oLog := EVS_LOG_GENERICO():New()
+	oLog:Interface()
+	FreeObj(oLog)
+Return

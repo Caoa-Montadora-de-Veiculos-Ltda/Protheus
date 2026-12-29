@@ -39,7 +39,7 @@ Begin Sequence
 			CONOUT("INICIANDO EMPRESA " + _cEmpresa)
 			CONOUT("INICIANDO FILIAL "  + _cFilial)
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "COM"
 			_lAbre		:= .T.
 		ElseIf Type("cFilAnt") <> "C"
@@ -49,7 +49,7 @@ Begin Sequence
 	  		CONOUT("INICIANDO EMPRESA "+_cEmpresa)
 			CONOUT("INICIANDO FILIAL "+_cFilial)
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "COM"
 			_lAbre		:= .T.
 		EndIf
@@ -115,6 +115,7 @@ STATIC Function fProcessar(lJob)
 	Local cTipo       := "PC"
 	Local cXFilial    := ""
 	Local cNumPed     := ""
+	Local cFilBkp	  := cFilAnt
 
 	//Obter somente as solicitação do Grupo de Aprovação com descrição que contém "FLUIG".
 	cQuery := "SELECT C7_FILIAL, C7_NUM "
@@ -174,7 +175,6 @@ STATIC Function fProcessar(lJob)
 				TRB->(DbSkip())
 				Loop
 			EndIf
-
 			If  SC7->( DbRLock(Recno()) )
 
 				cNumFluig := fIntegrar( aSC7, cLoginFluig, @aProblema  )
@@ -204,10 +204,11 @@ STATIC Function fProcessar(lJob)
 
 			TRB->(DbSkip())
 		EndDo
-
-		TRB->( DbCloseArea() )
-
 	End Sequence
+
+	TRB->( DbCloseArea() )
+
+	cFilAnt := cFilBkp
 
 	If  !( Empty(cMensagem) )
 		If  lJob
@@ -236,7 +237,7 @@ USER Function FLUIG021(cXFilial, cTipo, cNumPed, aProblema, nRegSCR, cXLoginFlui
 	Local aRegSCR     := {} 
 	Local nA          := 0
 	Local cSZH        := .F.
-	Local cObs        := ""
+	//Local cObs        := ""
 	Private bPegaLogin     := {|| fPegaLogin() }
 	Private cAprovs        := ""
 	Private cCodAprovs     := ""
@@ -389,7 +390,7 @@ USER Function FLUIG021(cXFilial, cTipo, cNumPed, aProblema, nRegSCR, cXLoginFlui
 		cAprovs    := ""
 		cCodAprovs := ""
 		
-//---------------- Obtem os aprovadores a serem enviados neste nivel da alçada --------------------
+	//---------------- Obtem os aprovadores a serem enviados neste nivel da alçada --------------------
 		
 		nReg := SCR->( Recno() )
 		 
@@ -421,7 +422,7 @@ USER Function FLUIG021(cXFilial, cTipo, cNumPed, aProblema, nRegSCR, cXLoginFlui
 		
 		SCR->( DbGoto(nReg) )
 
-//-------------------------------------------
+	//-------------------------------------------
 
 		cItensAprov := ""
 		
@@ -594,7 +595,6 @@ STATIC Function fIntegrar(aSC7, cLoginFluig, aProblema)
 			ConOut(oWsdl:cError)
 			Break
 		EndIf
-
 		// Pega a mensagem de resposta
 		cWSRetorno := oWsdl:GetSoapResponse()
 

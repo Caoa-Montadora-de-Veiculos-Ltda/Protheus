@@ -4860,8 +4860,8 @@ User Function XFUNPRRGlog(_cAglutina, _cEmpresa, _cFilial, _nReprocessado, _oSay
 			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
 				Conout("XFUNPRRGlog - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
 				RpcClearEnv() 
-				RPCSetType(3) 
-				RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
+				//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+				RpcSetEnv(_cEmpresa,_cFilial) //,,,,GetEnvServer(),{ })
 			EndIf
 			_lRet := XENCPICKRGlog(_cAglutina, @_nReprocessado, _oSay, _lJob)
 		Else
@@ -5013,8 +5013,8 @@ User Function XFUNIPOSTO(_cNumOrc, _cEmpresa, _cFilial, _lJob )
 			If Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial
 				Conout("XFUNIPOSTO - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
 				RpcClearEnv() 
-				RPCSetType(3) 
-				RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
+				//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+				RpcSetEnv(_cEmpresa,_cFilial) //,,,,GetEnvServer(),{ })
 			EndIf
 			_lRet :=  U_ORCCALFIS(_cNumOrc /*_cNumOrc*/,/*_lAtuaPreco*/)  
 		Else
@@ -5158,9 +5158,9 @@ User Function CAOA_TRFO( _cAglutina, _cEmpresa, _cFilial )
 
 		If _lJob .and. (Type("cEmpAnt") <> "C" .or. cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilial)
 			Aadd(_aMens,"Orcamento - Abrindo empresa "+_cEmpresa+" Filial "+_cFilial)
-			RpcClearEnv() 
-			RPCSetType(3) 
-			RpcSetEnv(_cEmpresa,_cFilial,,,,GetEnvServer(),{ })
+			RpcClearEnv()
+			//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+			RpcSetEnv(_cEmpresa,_cFilial) //,,,,GetEnvServer(),{ })
 		EndIf
 		//Carrego após abrir empresa caso antes ocorre erro
 		_cAliasPesq := GetNextAlias()

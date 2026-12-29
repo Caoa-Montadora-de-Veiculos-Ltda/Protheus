@@ -98,3 +98,4 @@ Static Function RetPosicao()
 // Se não encontrou retorna {0, 0}
 Return {nLin, nCol}
 
+

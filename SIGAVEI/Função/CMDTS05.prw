@@ -38,7 +38,7 @@ Static Function CMDTS05a( aRet )
 	Local cQuery1 		:=""
 	Local cDirDocs		:= __RelDir
 	Local cCrLf			:=Chr(13)+Chr(10)
-	Local cArquivo		:=CriaTrab(,.F.)
+	Local cArquivo		:=GetNextAlias()
 	Local cPath			:=AllTrim(GetTempPath())
 	Local cARQ			:=""
 	Local cDirDest		:=""

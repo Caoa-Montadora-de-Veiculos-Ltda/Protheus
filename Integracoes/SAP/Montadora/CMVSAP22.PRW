@@ -22,24 +22,28 @@ oMBrowse := FWmBrowse():New()
 oMBrowse:SetAlias("SZG")
 oMBrowse:SetDescription("Cadastro de Responsáveis - Integração SAP")
 oMBrowse:SetMenudef("CMVSAP22")
-	
+
 oMBrowse:Activate()
-	
+
 Return
 
-
 Static Function MenuDef()
-	
-Local aRotina := {}
-	
-ADD OPTION aRotina TITLE "Pesquisar"  	  ACTION "PesqBrw"         OPERATION 1                       ACCESS 0
-ADD OPTION aRotina TITLE "Visualizar" 	  ACTION "VIEWDEF.CMVSAP22" OPERATION MODEL_OPERATION_VIEW   ACCESS 0
-ADD OPTION aRotina TITLE "Incluir"    	  ACTION "VIEWDEF.CMVSAP22" OPERATION MODEL_OPERATION_INSERT ACCESS 0
-ADD OPTION aRotina TITLE "Alterar"    	  ACTION "VIEWDEF.CMVSAP22" OPERATION MODEL_OPERATION_UPDATE ACCESS 0
-ADD OPTION aRotina TITLE "Excluir"    	  ACTION "VIEWDEF.CMVSAP22" OPERATION MODEL_OPERATION_DELETE ACCESS 0
-	
-Return aRotina
 
+Local aRotina := {}
+
+// Trecho descontinuado BSO MigCli
+//ADD OPTION aRotina TITLE "Pesquisar"        ACTION "PesqBrw"         OPERATION 1                       ACCESS 0
+//ADD OPTION aRotina TITLE "Visualizar"       ACTION "VIEWDEF.CMVSAP22" OPERATION MODEL_OPERATION_VIEW   ACCESS 0
+//ADD OPTION aRotina TITLE "Incluir"          ACTION "VIEWDEF.CMVSAP22" OPERATION MODEL_OPERATION_INSERT ACCESS 0
+//ADD OPTION aRotina TITLE "Alterar"          ACTION "VIEWDEF.CMVSAP22" OPERATION MODEL_OPERATION_UPDATE ACCESS 0
+//ADD OPTION aRotina TITLE "Excluir"          ACTION "VIEWDEF.CMVSAP22" OPERATION MODEL_OPERATION_DELETE ACCESS 0
+aAdd(aRotina, {"Pesquisar" , "PesqBrw", 0, 1, 0, .F.})
+aAdd(aRotina, {"Visualizar", "VIEWDEF.CMVSAP22", 0, 2, 0, .F.})
+aAdd(aRotina, {"Incluir"   , "VIEWDEF.CMVSAP22", 0, 3, 0, .F.})
+aAdd(aRotina, {"Alterar"   , "VIEWDEF.CMVSAP22", 0, 4, 0, .F.})
+aAdd(aRotina, {"Excluir"   , "VIEWDEF.CMVSAP22", 0, 5, 0, .F.})
+
+Return aRotina
 
 Static Function ModelDef()
 
@@ -60,7 +64,6 @@ oModel:GetModel( 'SZGMASTER' ):SetDescription( 'Cadastro de Responsáveis - Integ
 
 Return oModel
 
-
 Static Function ViewDef()
 // Cria um objeto de Modelo de Dados baseado no ModelDef do fonte informado
 
@@ -68,7 +71,7 @@ Local oModel := FWLoadModel( 'CMVSAP22' )
 Local oStruSZG := FWFormStruct( 2, 'SZG' )
 Local oView
 //Local cCampos := {}
-			
+
 oView := FWFormView():New()
 
 oView:SetModel( oModel )
@@ -79,4 +82,4 @@ oView:CreateHorizontalBox( 'TELA' , 100 )
 
 oView:SetOwnerView( 'VIEW_SZG', 'TELA' )
 
-Return oView	
+Return oView    

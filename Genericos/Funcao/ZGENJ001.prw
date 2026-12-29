@@ -25,7 +25,7 @@ Private _aMatriz    := {"01","2010022001" }
 
     If _lJob  //Rodando via job.
 
-        RpcSetType(3)
+        //RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
         RpcSetEnv(_aMatriz[1],_aMatriz[2])
 
         ConOut("["+Left(DtoC(Date()),5)+"]["+Left(Time(),5)+"][ZMSBLQUSR] Abertura da empresa. Empresa: " + cEmpAnt + " | Filial: " + cFilAnt)

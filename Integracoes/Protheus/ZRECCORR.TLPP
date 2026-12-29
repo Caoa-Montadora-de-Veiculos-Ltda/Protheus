@@ -146,8 +146,8 @@ Begin Sequence
 	//Tratar abertura da empresa conforme enviado no parametro
 	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
     	RpcClearEnv() 
-    	RPCSetType(3) 
-    	If !RpcSetEnv( _cEmpresa , _cFilAtu , , , , GetEnvServer() , { } )
+    	//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+    	If !RpcSetEnv( _cEmpresa , _cFilAtu) // , , , , GetEnvServer() , { } )
 			U_ZRETMsgJson( "ambiente" , "Nao foi possivel acessar ambiente" )
         	Break
 		Endif

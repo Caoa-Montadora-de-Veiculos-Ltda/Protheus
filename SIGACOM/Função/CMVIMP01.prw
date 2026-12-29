@@ -1,7 +1,7 @@
 #include "protheus.ch"
 #include "rwmake.ch"
 #include "TOTVS.ch"
-#INCLUDE "TBICONN.CH"  
+#INCLUDE "TBICONN.CH"
 #INCLUDE "DBSTRUCT.CH"
 #INCLUDE "MSGRAPHI.CH"
 #INCLUDE "Eicsi400.ch"
@@ -20,6 +20,7 @@ Solicitante:            Cliente
 Uso......:              CAOA
 Obs......:              Tela de Importação de cadastros
 Obs......:              Requer biblioteca CMVZFUNA.PRW
+History..:              #VIRADA 2510 - Variavel __cUserId não pode ser alterada
 =====================================================================================
 */
 
@@ -45,15 +46,15 @@ User Function CMVIMP01()    // U_CMVIMP01()
 	//private lMsErroAuto     := .F.
 	//private lAutoErrNoFile  := .T. // Precisa estar como .T. para GetAutoGRLog() retornar o array com erros
 
-	Private cArqTop	//:= CriaTrab(,.F.)
+	Private cArqTop
 
 	//Verificar se o Usuário esta habilitado no padrão CAOA
-	If !U_ZGENUSER( RetCodUsr() ,"CMVIMP01" ,.T.)	
+	If !U_ZGENUSER( RetCodUsr() ,"CMVIMP01" ,.T.)
 		Return Nil
 	EndIf
-	
+
 	//MsgStop(cArqTop)
-	
+
 	dbSelectArea("NNR")
 	dbSetOrder(1)
 
@@ -79,14 +80,14 @@ User Function CMVIMP01()    // U_CMVIMP01()
 	aadd(aOpcoes,"Endereço de Entrega SZ9")       						   //15 SZ9
 	aadd(aOpcoes,"Complemento de Produtos SB5")					   		   //16 SB5
 	aadd(aOpcoes,"Contrato de Parceria SC3")     						   //17 SC3
-	aadd(aOpcoes,"Veículos VV1")                						   //18 VV1	
+	aadd(aOpcoes,"Veículos VV1")                						   //18 VV1
 	aadd(aOpcoes,"Pedido de Venda Veículo Montadora VRJ/VRK")   		   //19 VRJ/VRK
 	aadd(aOpcoes,"Nota Entrada Veículo Montadora VVF/VVG")   		   	   //20 VVF/VVG
-	aadd(aOpcoes,"Purchase Order - 2 arquivos SW2/SW3")                    //21 SW2/SW3	
-	aadd(aOpcoes,"Cadastro Produto x Fornecedor SA5")                      //22 SA5	 
+	aadd(aOpcoes,"Purchase Order - 2 arquivos SW2/SW3")                    //21 SW2/SW3
+	aadd(aOpcoes,"Cadastro Produto x Fornecedor SA5")                      //22 SA5
 	aadd(aOpcoes,"Inventário SB7")                      				   //23 SB7
 	aadd(aOpcoes,"Custo Standart SB1 (B1_CUSTD)")          				   //24 SB1 (B1_CUSTD)
-	
+
 	DEFINE MSDIALOG oDlg3 TITLE "Importação de Cadastros CAOA" FROM 000, 000  TO 480, 400 COLORS 0, 16777215 PIXEL
 	oRadMenu1:= tRadMenu():New(20,06,aOpcoes,{|u|if(PCount()>0,nRadMenu1:=u,nRadMenu1)}, oDlg3,,,,,,,,159,130,,,,.T.)
 	@ 006, 006 SAY oSay1 PROMPT "Selecione o cadastro a importar :" SIZE 091, 007 OF oDlg3 COLORS 0, 16777215 PIXEL
@@ -167,45 +168,45 @@ Static Function ImpCad
 	//Private lMsHelpAuto	   := .F.
 	//Private lAutoErrNoFile := .T.
 	Private aTabExclui     := 	{	{'B1',{"SB1"} },;										//01 SB1
-									{'G1',{"SG1"} },;										//02 SG1
-									{'A1',{"SA1"} },;										//03 SA1
-									{'A2',{"SA2"} },;										//04 SA2
-									{'A3',{"SA3"} },;										//05 SA3
-									{'DA3',{"DA3"} },;										//06 DA3
-									{'A4',{"SA4"} },;										//07 SA4
-									{'N1',{"SN1","SN2","SN3","SN4","SN5","SN6","SNC"} },;	//08 SN1/SN3
-									{'D3',{"SB2","SB8","SBF","SD3","SD5","SDA","SDB"} },;	//09 SD3
-									{'C7',{"SC7","SCR"} },;									//10 SC7
-									{'C5',{"SC5","SC6"} },;									//11 SC5/SC6
-									{'E2',{"SE2","SCR"} },;									//12 SE2
-									{'E1',{"SE1"} },;										//13 SE1
-									{'C1',{"SC1","SCR"} },;									//14 SC1
-									{'Z9',{"SZ9"} } ,;										//15 SZ9
-									{'B5',{"SB5"} } ,;										//16 SB5
-									{'C3',{"SC3"} } ,;										//17 SC3
-									{'VV1',{"VV1"} } ,;										//18 VV1
-									{'VRJ',{"VRJ","VRK"} } ,;								//19 VRJ/VRK
-									{'VVF',{"VVF","VVG"} } ,;								//20 VVF/VVG
-									{'W2',{"SW2","SW3"} }  ,;   							//21 SW2/SW3
-									{'A5',{"SA5"} } ,;   									//22 SA5	
-									{'B7',{"SB7"} } ,;   									//23 SB7	
-									{'B1',{"SB1"} } }   									//24 SB1
-	
+	{'G1',{"SG1"} },;										//02 SG1
+	{'A1',{"SA1"} },;										//03 SA1
+	{'A2',{"SA2"} },;										//04 SA2
+	{'A3',{"SA3"} },;										//05 SA3
+	{'DA3',{"DA3"} },;										//06 DA3
+	{'A4',{"SA4"} },;										//07 SA4
+	{'N1',{"SN1","SN2","SN3","SN4","SN5","SN6","SNC"} },;	//08 SN1/SN3
+	{'D3',{"SB2","SB8","SBF","SD3","SD5","SDA","SDB"} },;	//09 SD3
+	{'C7',{"SC7","SCR"} },;									//10 SC7
+	{'C5',{"SC5","SC6"} },;									//11 SC5/SC6
+	{'E2',{"SE2","SCR"} },;									//12 SE2
+	{'E1',{"SE1"} },;										//13 SE1
+	{'C1',{"SC1","SCR"} },;									//14 SC1
+	{'Z9',{"SZ9"} } ,;										//15 SZ9
+	{'B5',{"SB5"} } ,;										//16 SB5
+	{'C3',{"SC3"} } ,;										//17 SC3
+	{'VV1',{"VV1"} } ,;										//18 VV1
+	{'VRJ',{"VRJ","VRK"} } ,;								//19 VRJ/VRK
+	{'VVF',{"VVF","VVG"} } ,;								//20 VVF/VVG
+	{'W2',{"SW2","SW3"} }  ,;   							//21 SW2/SW3
+	{'A5',{"SA5"} } ,;   									//22 SA5
+	{'B7',{"SB7"} } ,;   									//23 SB7
+	{'B1',{"SB1"} } }   									//24 SB1
+
 	Private lGrid	:= GetMv("CMV_IMP01F",,.F.) .And. nRadMenu1 <> 8			// Uso de grid de Processamento
 
 	nThrMax			:= IIF(nRadMenu1 == 8 .Or. nRadMenu1 == 2 .Or. nRadMenu1 == 18,1,nThrMax)
 
 	cLogFile   := ""
-	
+
 	//MsgStop( "02 - xFilial NNR " + xFilial("NNR") )
 	//MsgStop( "02 - cFilAnt     " + cFilAnt )
-	
+
 	If !FWMakeDir( cLogDir , .T. ) //!U_zMakeDir( cLogDir , "Pasta Servidor" )
 
 		Return
 
 	EndIf
-	
+
 	//MsgStop( "03 - xFilial NNR " + xFilial("NNR") )
 	//MsgStop( "03 - cFilAnt     " + cFilAnt )
 
@@ -223,7 +224,7 @@ Static Function ImpCad
 
 	//MsgStop( "04 - xFilial NNR " + xFilial("NNR") )
 	//MsgStop( "04 - cFilAnt     " + cFilAnt )
-	
+
 	If lGrid
 
 		oGrid := GridClient():New()
@@ -258,13 +259,13 @@ Static Function ImpCad
 
 	//MsgStop( "05 - xFilial NNR " + xFilial("NNR") )
 	//MsgStop( "05 - cFilAnt     " + cFilAnt )
-	
+
 	If .F. //!lGrid
 
 		oGrid := FWIPCWait():New('U_XEXEC' , 10000)
 		oGrid:SetThreads( nThrMax * nThrSlv )
 		oGrid:SetEnvironment(cEmpAnt, cFilAnt)
-		oGrid:Start('U_XEXEC') 	
+		oGrid:Start('U_XEXEC')
 		Sleep( 600 )
 
 		dDataFim	:= Date()
@@ -353,13 +354,13 @@ Static Function ImpCad
 
 	//MsgStop( "06 - xFilial NNR " + xFilial("NNR") )
 	//MsgStop( "06 - cFilAnt     " + cFilAnt )
-	
+
 	FT_FUSE(cArq)
 	FT_FGOTOP()
 	cLinha    := FT_FREADLN()
 	aTipoImp  := Separa(cLinha,";",.T.)
 	cTipo     := SUBSTR(aTipoImp[1],1,2)
-	If cTiPO $ ("DA/VV/") 
+	If cTiPO $ ("DA/VV/")
 		cTipo     := SUBSTR(aTipoImp[1],1,3)
 	EndIf
 	/*
@@ -373,11 +374,11 @@ Static Function ImpCad
 		MsgAlert('Não é possível importar a tabela: '+cTipo+ '  !!')
 		Return
 	EndIf
-	
+
 	If nRadMenu1 == 24 .And. ( aScan( aTipoImp, { |x| AllTrim( x )  == "B1_COD" } ) == 0 .Or. aScan( aTipoImp, { |x| AllTrim( x ) == "B1_CUSTD" } ) == 0 .Or. Len(aTipoImp)>2)
 
-	  MsgAlert('Atualização de Custo Standart de ter SOMENTE os campos B1_COD e B1_CUSTD !!')
-	  Return
+		MsgAlert('Atualização de Custo Standart de ter SOMENTE os campos B1_COD e B1_CUSTD !!')
+		Return
 
 	Else
 		aAreaSX3	:= SX3->( GetArea() )
@@ -385,20 +386,20 @@ Static Function ImpCad
 		SX3->(DbSetOrder(2))
 		For nI := 1 To Len(aTipoImp)
 			IF SUBSTR(cTipo,1,1) <> "V"
-			   IF cTipo <> SUBSTR(aTipoImp[nI],1,2) .AND.;
-			      !("CNUMCON" $ aTipoImp[nI] .OR. "CBANCOADT" $ aTipoImp[nI] .OR. "CAGENCIAADT" $ aTipoImp[nI] )//.OR. "AUTO" $ aTipoImp[nI])  
-				  MsgAlert('Todos os campos devem pertencer a mesma tabela !!')
-				  Return
-			   ENDIF
+				IF cTipo <> SUBSTR(aTipoImp[nI],1,2) .AND.;
+						!("CNUMCON" $ aTipoImp[nI] .OR. "CBANCOADT" $ aTipoImp[nI] .OR. "CAGENCIAADT" $ aTipoImp[nI] )//.OR. "AUTO" $ aTipoImp[nI])
+					MsgAlert('Todos os campos devem pertencer a mesma tabela !!')
+					Return
+				ENDIF
 			Endif
-			
+
 			IF !SX3->(dbSeek(Alltrim(aTipoImp[nI]))) .AND. !aTipoImp[nI] $ "IMOBILIZADO;NUMERO_DI;DT_DI;NOTA_FISCAL;SERIE_NOTA;DATA_FATURAMENTO;FORNECEDOR;LOJA;CUSTO_MEDIO;VV1_PRODUTO"
 				MsgStop( "01 "+aTipoImp[nI] )
-			//!("CNUMCON" $ aTipoImp[nI] .OR. "CBANCOADT" $ aTipoImp[nI] .OR. "CAGENCIAADT" $ aTipoImp[nI] )//.OR. "AUTO" $ aTipoImp[nI])  
+				//!("CNUMCON" $ aTipoImp[nI] .OR. "CBANCOADT" $ aTipoImp[nI] .OR. "CAGENCIAADT" $ aTipoImp[nI] )//.OR. "AUTO" $ aTipoImp[nI])
 				MsgAlert('Campo não encontrado na tabela :'+aTipoImp[nI]+' !!')
 				Return
 				//ELSEIF ( /*S/->X3_VISUAL $ ('V') .OR.*/ SX3->X3_CONTEXT == "V" ) .And. !AllTrim( SX3->X3_CAMPO )+"/" $ "C1_ITEM/C6_FILIAL/C6_ITEM/A1_COD/A1_LOJA/C7_ITEM/C7_UM/C7_OPER/A2_COD/A2_LOJA/"
-			//ELSEIF ( SX3->X3_CONTEXT == "V" ) .And. !(AllTrim( SX3->X3_CAMPO ) $ "C1_ITEM|C6_FILIAL|C6_ITEM|A1_COD|A1_LOJA|C7_ITEM|C7_UM|C7_OPER|A2_COD|A2_LOJA")
+				//ELSEIF ( SX3->X3_CONTEXT == "V" ) .And. !(AllTrim( SX3->X3_CAMPO ) $ "C1_ITEM|C6_FILIAL|C6_ITEM|A1_COD|A1_LOJA|C7_ITEM|C7_UM|C7_OPER|A2_COD|A2_LOJA")
 			ELSEIF ( SX3->X3_CONTEXT == "V" ) .And. !(AllTrim( SX3->X3_CAMPO ) $ "B1_VM_I|B1_VM_GI|B1_VM_P"	)//Incluída validação por conta do EIC
 				MsgAlert('Campo marcado na tabela como visual (X3_CONTEXT) :'+aTipoImp[nI]+' !!')
 				Return
@@ -410,7 +411,7 @@ Static Function ImpCad
 
 	//MsgStop( "08 - xFilial NNR " + xFilial("NNR") )
 	//MsgStop( "08 - cFilAnt     " + cFilAnt )
-	
+
 	nTipoImp  := aScan( aTabExclui, { |x| AllTrim( x[1] ) == cTipo } )
 
 	cTab := ''
@@ -420,8 +421,8 @@ Static Function ImpCad
 
 	//msgStop( "09 - xFilial NNR " + xFilial("NNR") )
 	//MsgStop( "09 - cFilAnt     " + cFilAnt )
-	
-	
+
+
 	//Arquivo Itens
 	If nRadMenu1 == 8 .Or. nRadMenu1 == 11 .Or. nRadMenu1 == 21  /*.Or. nRadMenu1 == 22*/
 		MsgAlert("Agora é o arquivo de DETALHE!","ATENÇÃO")
@@ -447,12 +448,12 @@ Static Function ImpCad
 		SX3->(DbSetOrder(2))
 		For nId := 1 To Len(aTipoImpd)
 			IF cTipod <> SUBSTR(aTipoImpd[nId],1,2) .AND. ;
-			!("CNUMCON" $ aTipoImpd[nId] .OR. "CBANCOADT" $ aTipoImpd[nId] .OR. "CAGENCIAADT" $ aTipoImpd[nId] )//.OR. "AUTO" $ aTipoImpd[nId])  
+					!("CNUMCON" $ aTipoImpd[nId] .OR. "CBANCOADT" $ aTipoImpd[nId] .OR. "CAGENCIAADT" $ aTipoImpd[nId] )//.OR. "AUTO" $ aTipoImpd[nId])
 				MsgAlert('Todos os campos devem pertencer a mesma tabela !!')
 				Return
 			ENDIF
 			IF !SX3->(dbSeek(Alltrim(aTipoImpd[nId]))) .AND. ;
-			!("CNUMCON" $ aTipoImpd[nId] .OR. "CBANCOADT" $ aTipoImpd[nId] .OR. "CAGENCIAADT" $ aTipoImpd[nId] )//.OR. "AUTO" $ aTipoImpd[nId])
+					!("CNUMCON" $ aTipoImpd[nId] .OR. "CBANCOADT" $ aTipoImpd[nId] .OR. "CAGENCIAADT" $ aTipoImpd[nId] )//.OR. "AUTO" $ aTipoImpd[nId])
 				MsgStop( "02 "+aTipoImp[nI] )
 				MsgAlert('Campo não encontrado na tabela :'+aTipoImpd[nId]+' !!')
 				Return
@@ -468,12 +469,12 @@ Static Function ImpCad
 
 	//msgStop( "10 - xFilial NNR " + xFilial("NNR") )
 	//MsgStop( "10 - cFilAnt     " + cFilAnt )
-	
+
 	SX3->( RestArea(aAreaSX3) )
 
 	//msgStop( "11 - xFilial NNR " + xFilial("NNR") )
 	//MsgStop( "11 - cFilAnt     " + cFilAnt )
-	
+
 	dDataFim	:= Date()
 	cHoraFim	:= Time()
 
@@ -483,7 +484,7 @@ Static Function ImpCad
 
 	dDataAux	:= Date()
 	cHoraAux	:= Time()
-	
+
 	/*########EXCLUSAO REGISTROS
 	If ! aTabExclui[nTipoImp,2,1] $ "VV1/SB1/"
 		If MsgYesNo("Deseja excluir os dados da(s) tabela(s):"+cTab+"antes da Importação ? ")
@@ -523,8 +524,7 @@ Static Function ImpCad
 	// Detalhe - Montagem de Arquivo de Trabalho
 	If nRadMenu1 == 8 .Or. nRadMenu1 == 11 .Or. nRadMenu1 == 14 .Or. nRadMenu1 == 10  .Or. nRadMenu1 == 2 .or. nRadMenu1 == 17 /*.or. nRadMenu1 == 18*/ .or. nRadMenu1 == 21  .or. nRadMenu1 == 22
 	
-		cArqTRB := Criatrab(aStru,.T.)
-		//MsgStop("cArqTRB "+cArqTRB)
+		cArqTRB := GetNextAlias()
 
 		If Select("TRB1") > 0
 			dbSelectArea("TRB1")
@@ -659,7 +659,7 @@ Static Function ImpCad
 		EndIf
 	EndIf
 */
-	
+
 	cCpoCab	:= ""
 	nPosCod	:= 0
 
@@ -739,7 +739,7 @@ Static Function ImpCad
 		EndIf
 	ElseIf nRadMenu1 == 8 // SN1- Ativo FIxo
 		cCpoCab  := ""
-		nPosCod	:= aScan(aTipoImp,{|x| alltrim(x) == "N1_CBASE"}) 
+		nPosCod	:= aScan(aTipoImp,{|x| alltrim(x) == "N1_CBASE"})
 		nPosGrp	:= aScan(aTipoImp,{|x| alltrim(x) == "N1_GRUPO"}) // "N1_CBASE"})
 		nPosChv1	:= aScan(aTipoImp,{|x| alltrim(x) == "N1_CBASE"})
 		nPosChv2	:= aScan(aTipoImp,{|x| alltrim(x) == "N1_ITEM"})
@@ -751,7 +751,7 @@ Static Function ImpCad
 		EndIf
 	ElseIf nRadMenu1 == 9 // SD3 - Saldos de Estoque
 		cCpoCab  := ""
-		nPosCod	:= aScan(aTipoImp,{|x| alltrim(x) == "D3_COD"}) 
+		nPosCod	:= aScan(aTipoImp,{|x| alltrim(x) == "D3_COD"})
 		//D3_COD;D3_LOCAL;D3_CUSTO1;D3_LOTECTL;D3_LOCALIZ
 		nPosChv1	:= aScan(aTipoImp,{|x| alltrim(x) == "D3_COD"})
 		nPosChv2	:= aScan(aTipoImp,{|x| alltrim(x) == "D3_LOCAL"})
@@ -900,26 +900,26 @@ Static Function ImpCad
 	AADD(aCampos,{"CODIGO"	,"C", 50	, 00	}) // G1_COD (23) + G1_COMP (23) + G1_TRT (03)
 	AADD(aCampos,{"STATUS"	,"C", 09	, 00	})
 	AADD(aCampos,{"ERRO"	,"M", 20	, 00	})
-	
-	cArqTop	:= CriaTrab(,.F.)
+
+	cArqTop	:= GetNextAlias()
 	If Select("TMPLOG") > 0
 		dbSelectArea( "TMPLOG" )
 		dbCloseArea()
 		TCDelFile(cArqTop)
 	EndIf
-	
+
 	dbCreate( cArqTop , aCampos , "TOPCONN" )
-	
+
 	dbUseArea( .T. , "TOPCONN" , cArqTop , "TMPLOG" , .T. , .F. )
 	dbCreateIndex( cArqTop , "LINHA" )
-	
+
 	dbSelectArea( "TMPLOG" )
 	dbSetOrder(1)
-	
+
 	FT_FUSE(cArq)
 	ProcRegua(FT_FLASTREC())
 	FT_FGOTOP()
-	
+
 	cLinha	:= FT_FREADLN()
 	cLinCab	:= cLinha
 	cLinDet	:= ""
@@ -934,7 +934,7 @@ Static Function ImpCad
 		IncProc("Importando registros...")
 
 		nI++
-		
+
 		//MsgStop('IncProc("Importando registros...") ' + AllTrim(Str(nI)))
 
 		If Empty( cLinha )
@@ -947,7 +947,7 @@ Static Function ImpCad
 		//	If nRadMenu1 <> 12
 		//		FT_FSKIP()
 		//	EndIf
-		
+
 		//ElseIf !Empty(cLinha)
 
 		aDados	:= Separa(cLinha,";",.T.)
@@ -960,8 +960,8 @@ Static Function ImpCad
 
 		If nPosCod > 0
 			cCod	:= aDados[nPosCod]
-		
-			If nRadMenu1 == 12  
+
+			If nRadMenu1 == 12
 				cLoj	:= aDados[nPosLoj]
 			ElseIf nRadMenu1 == 8 // SN1- Ativo FIxo
 				cGrupo	:= aDados[nPosGrp]
@@ -973,7 +973,7 @@ Static Function ImpCad
 
 		cVldReg	:= ""
 		If nPosChv1 > 0
-		
+
 			//cVldReg	:= Stuff( Space( TamSX3(Upper(aCampos[nPosChv1]))[1] ) , 1 , Len(AllTrim(cCod)) , AllTrim(cCod) )
 			If nPosChv1 > 0
 				cVldReg	+= Stuff( Space( TamSX3(Upper(aCampos[nPosChv1]))[1] ) , 1 , Len(AllTrim(aDados[nPosChv1])) , AllTrim(aDados[nPosChv1]) )
@@ -993,9 +993,9 @@ Static Function ImpCad
 			If nPosChv6 > 0
 				cVldReg	+= Stuff( Space( TamSX3(Upper(aCampos[nPosChv6]))[1] ) , 1 , Len(AllTrim(aDados[nPosChv6])) , AllTrim(aDados[nPosChv6]) )
 			EndIf
-		
+
 		EndIf
-			
+
 		RecLock("TMPLOG",.T.)
 		TMPLOG->LINHA	:= StrZero(nI,6)
 		TMPLOG->CODIGO	:= IIF(Empty(cVldReg),aTabExclui[nRadMenu1][2][1],cVldReg)
@@ -1022,7 +1022,7 @@ Static Function ImpCad
 				cPrdPai	:= Stuff( Space( TamSX3(Upper(aCampos[nPosChv1]))[1] ) , 1 , Len(AllTrim(aDados[nPosChv1])) , AllTrim(aDados[nPosChv1]) )
 				cPrdFil	:= Stuff( Space( TamSX3(Upper(aCampos[nPosChv2]))[1] ) , 1 , Len(AllTrim(aDados[nPosChv2])) , AllTrim(aDados[nPosChv2]) )
 				cSeqTRT	:= Stuff( Space( TamSX3(Upper(aCampos[nPosChv3]))[1] ) , 1 , Len(AllTrim(aDados[nPosChv3])) , AllTrim(aDados[nPosChv3]) )
-				//cQtdEst	:= Stuff( Space( TamSX3(Upper(aCampos[nPosQtd]))[1] ) , 1 , Len(AllTrim(aDados[nPosQtd])) , AllTrim(aDados[nPosQtd]) ) 
+				//cQtdEst	:= Stuff( Space( TamSX3(Upper(aCampos[nPosQtd]))[1] ) , 1 , Len(AllTrim(aDados[nPosQtd])) , AllTrim(aDados[nPosQtd]) )
 				lLoop := .F.
 				If  cPrdPai == cPrdFil
 					TMPLOG->STATUS	:= "N/A"
@@ -1040,25 +1040,25 @@ Static Function ImpCad
 					TMPLOG->STATUS	:= "Sucesso"
 					TMPLOG->ERRO	:= "Cadastro Existente"
 					lLoop := .T.
-				//ElseIf Val(cQtdEst)
-				//	TMPLOG->STATUS	:= "N/A"
-				//	TMPLOG->ERRO	:= "Quantidade 0"
+					//ElseIf Val(cQtdEst)
+					//	TMPLOG->STATUS	:= "N/A"
+					//	TMPLOG->ERRO	:= "Quantidade 0"
 				ElseIf SG1->( dbSeek( xFilial("SG1")+cPrdPai ) )
 					TMPLOG->STATUS	:= "Erro"
 					TMPLOG->ERRO	:= "Existe estrutura cadastrada para produto "+AllTrim(cPrdPai)
 					lLoop := .T.
 				Else
 					// Verifica se chave já existe na carga (G1_COD || G1_COMP || G1_TRT)
-	
+
 					cQuery := "SELECT  LINHA "
-					cQuery += "FROM "+ cArqTop +" "    
+					cQuery += "FROM "+ cArqTop +" "
 					cQuery += "WHERE CODIGO = '"+cVldReg+"' "
 					cQuery += "		AND LINHA <> '"+StrZero(nI,6)+"'  "
-					
+
 					cQuery := ChangeQuery(cQuery)
 					dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cAliasTRB,.T.,.T.)
 					dbSelectArea(cAliasTRB)
-				
+
 					If !Empty( (cAliasTRB)->LINHA )
 						TMPLOG->STATUS	:= "N/A"
 						TMPLOG->ERRO	:= "Registro duplicado, verificar linha "+(cAliasTRB)->LINHA
@@ -1069,9 +1069,9 @@ Static Function ImpCad
 						//	TRB1->( msUnlock() )
 						//EndIf
 					EndIf
-					
+
 					(cAliasTRB)->( dbCloseArea() )
-					
+
 					If lLoop
 						FT_FSKIP()
 						Loop
@@ -1081,7 +1081,7 @@ Static Function ImpCad
 			EndIf
 		ElseIf nRadMenu1 == 2 // "SG1"
 			cPrdPai	:= Stuff( Space( TamSX3(Upper(aCampos[nPosChv1]))[1] ) , 1 , Len(AllTrim(aDados[nPosChv1])) , AllTrim(aDados[nPosChv1]) )
-			cPrdFil	:= Stuff( Space( TamSX3(Upper(aCampos[nPosChv2]))[1] ) , 1 , Len(AllTrim(aDados[nPosChv2])) , AllTrim(aDados[nPosChv2]) ) 
+			cPrdFil	:= Stuff( Space( TamSX3(Upper(aCampos[nPosChv2]))[1] ) , 1 , Len(AllTrim(aDados[nPosChv2])) , AllTrim(aDados[nPosChv2]) )
 			If  cPrdPai == cPrdFil
 				TMPLOG->STATUS	:= "N/A"
 				TMPLOG->ERRO	:= "Codigos de Produto se repete no Componente"
@@ -1098,14 +1098,14 @@ Static Function ImpCad
 				// Verifica se chave já existe na carga (G1_COD || G1_COMP || G1_TRT)
 
 				cQuery := "SELECT  LINHA "
-				cQuery += "FROM "+ cArqTop +" "    
+				cQuery += "FROM "+ cArqTop +" "
 				cQuery += "WHERE CODIGO = '"+cVldReg+"' "
 				cQuery += "		AND LINHA <> '"+StrZero(nI,6)+"'  "
-				
+
 				cQuery := ChangeQuery(cQuery)
 				dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cAliasTRB,.T.,.T.)
 				dbSelectArea(cAliasTRB)
-			
+
 				If !Empty( (cAliasTRB)->LINHA )
 					TMPLOG->STATUS	:= "N/A"
 					TMPLOG->ERRO	:= "Registro duplicado, verificar linha "+(cAliasTRB)->LINHA
@@ -1115,7 +1115,7 @@ Static Function ImpCad
 					//	TRB1->( msUnlock() )
 					//EndIf
 				EndIf
-				
+
 				(cAliasTRB)->( dbCloseArea() )
 
 			EndIf
@@ -1139,23 +1139,23 @@ Static Function ImpCad
 				// Verifica se chave já existe na carga (D3_COD || D3_LOCAL || D3_LOTECTL || D3_LOCALIZ)
 
 				cQuery := "SELECT  LINHA "
-				cQuery += "FROM "+ cArqTop +" "    
+				cQuery += "FROM "+ cArqTop +" "
 				cQuery += "WHERE CODIGO = '"+cVldReg+"' "
 				cQuery += "		AND LINHA <> '"+StrZero(nI,6)+"'  "
-				
+
 				cQuery := ChangeQuery(cQuery)
 				dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),cAliasTRB,.T.,.T.)
 				dbSelectArea(cAliasTRB)
-			
+
 				If !Empty( (cAliasTRB)->LINHA )
 					TMPLOG->STATUS	:= "N/A"
 					TMPLOG->ERRO	:= "Registro duplicado, verificar linha "+(cAliasTRB)->LINHA
 				EndIf
-				
+
 				(cAliasTRB)->( dbCloseArea() )
-				
+
 				If Empty(TMPLOG->STATUS)
-						
+
 					// Verifica se chave já existe na carga (D3_COD || D3_LOCAL || D3_LOTECTL || D3_LOCALIZ)
 					BeginSql Alias cAliasTRB
 				
@@ -1169,14 +1169,14 @@ Static Function ImpCad
 							
 				
 					EndSql
-				
+
 					If !Empty( (cAliasTRB)->D3_FILIAL )
 						TMPLOG->STATUS	:= "Sucesso"
 						TMPLOG->ERRO	:= "Codigo localizado"
 					EndIf
-					
+
 					(cAliasTRB)->( dbCloseArea() )
-					
+
 				EndIf
 			EndIf
 
@@ -1185,9 +1185,9 @@ Static Function ImpCad
 		TMPLOG->( msUnlock() )
 
 		//MsgStop( "TMPLOG " + TMPLOG->(LINHA+"-"+CODIGO+"-"+STATUS+"-"+ERRO) )
-		
+
 		If !Empty(TMPLOG->STATUS)
-				
+
 			FT_FSKIP()
 			Loop
 
@@ -1206,7 +1206,7 @@ Static Function ImpCad
 				If IIF(Empty(cCpoCab),.T.,AllTrim(Upper(aCampos[nCampos]))+"/"$cCpoCab)
 					IF  SUBSTR(Upper(aCampos[nCampos]),4,6)=='FILIAL' //.OR. SUBSTR(Upper(aCampos[nCampos]),5,6)=='FILIAL' //Por conta das VV
 						IF !Empty(aDados[nCampos])
-							//msgStop( "12C - xFilial NNR " + xFilial("NNR") ) 
+							//msgStop( "12C - xFilial NNR " + xFilial("NNR") )
 							//MsgStop( "12C - cFilAnt     " + cFilAnt )
 							//MsgStop( "12C - aDados      " + aDados[nCampos] )
 
@@ -1214,7 +1214,7 @@ Static Function ImpCad
 						ENDIF
 					Else
 						If ("CNUMCON" $ aCampos[nCampos] .OR. "CBANCOADT" $ aCampos[nCampos] .OR. "CAGENCIAADT" $ aCampos[nCampos] ) .Or. ;
-							aCampos[nCampos] $ "IMOBILIZADO;NUMERO_DI;DT_DI;NOTA_FISCAL;SERIE_NOTA;DATA_FATURAMENTO;FORNECEDOR;LOJA;CUSTO_MEDIO;VV1_PRODUTO" //.OR. "AUTO" $ aCampos[nCampos])
+								aCampos[nCampos] $ "IMOBILIZADO;NUMERO_DI;DT_DI;NOTA_FISCAL;SERIE_NOTA;DATA_FATURAMENTO;FORNECEDOR;LOJA;CUSTO_MEDIO;VV1_PRODUTO" //.OR. "AUTO" $ aCampos[nCampos])
 							aAdd(aExecAuto ,{Upper(aCampos[nCampos]), 	aDados[nCampos]	,Nil})
 						ElseIF  TamSx3(Upper(aCampos[nCampos]))[3] =='N'
 							aDados[nCampos]	:= StrTran( aDados[nCampos] , "," , "." )
@@ -1240,7 +1240,7 @@ Static Function ImpCad
 								xValor	:= Stuff( Space( TamSX3(Upper(aCampos[nCampos]))[1] ) , 1 , Len(aDados[nCampos]) , aDados[nCampos] )
 								If Upper(aCampos[nCampos]) == "G1_FIXVAR" .And. xValor == "F"
 									xValor := "V"
-								EndIf 
+								EndIf
 								aAdd(aExecAuto ,{Upper(aCampos[nCampos]), 	xValor	, IIF(Upper(aCampos[nCampos]) == "B1_LOCPAD", ".T." , Nil ) })
 								If Upper(aCampos[nCampos]) $ "N1_CBASE/C1_NUM/C5_NUM/C7_NUM/A1_COD/G1_COD/C3_NUM/VV1_CHAINT/W2_PO_NUM/W3_PO_NUM/A5_PRODUTO/"
 									cBemN1  := xValor
@@ -1286,7 +1286,7 @@ Static Function ImpCad
 				ElseIf nRadMenu1 == 17
 					cChave	:= "TRB1->("+IIF( TRB1->( FieldPos( "C3_FILIAL" ) ) > 0,"C3_FILIAL+","")+"C3_NUM)"
 					cFilChv	:= IIF( TRB1->( FieldPos( "C3_FILIAL" ) ) > 0,xFilial("SC3"),"") + cBemN1
-    			ElseIf nRadMenu1 == 18
+				ElseIf nRadMenu1 == 18
 					cChave	:= "TRB1->("+IIF( TRB1->( FieldPos( "VV1_FILIAL" ) ) > 0,"VV1_FILIAL+","")+"VV1_CHAINT)"
 					cFilChv	:= IIF( TRB1->( FieldPos( "VV1_FILIAL" ) ) > 0,xFilial("VV1"),"") + cBemN1
 				ElseIf nRadMenu1 == 19
@@ -1329,24 +1329,24 @@ Static Function ImpCad
 					cFilChv	:= ""
 				EndIf
 
-                //If nRadMenu1 <> 21
-					lSeek	:= TRB1->( dbSeek( cFilChv ) )
-	
-					While !TRB1->( eof() ) .And. &(cChave) == cFilChv
-						For nCamposd := 1 to Len( aCamposd )
-							If IIF(Empty(cCpoCab) .Or. nRadMenu1 == 2,.T.,!aCamposd[nCamposd]+"/" $ cCpoCab )
-								If !Empty( &("TRB1->"+aCamposd[nCamposd]) )
-									aAdd( aExecAutol , { aCamposd[nCamposd] , &("TRB1->"+aCamposd[nCamposd]) , NIL } )
-								ElseIf aCamposd[nCamposd] == "G1_QUANT"
-									aAdd( aExecAutol , { aCamposd[nCamposd] , 0.001 , NIL } )
-								EndIf
+				//If nRadMenu1 <> 21
+				lSeek	:= TRB1->( dbSeek( cFilChv ) )
+
+				While !TRB1->( eof() ) .And. &(cChave) == cFilChv
+					For nCamposd := 1 to Len( aCamposd )
+						If IIF(Empty(cCpoCab) .Or. nRadMenu1 == 2,.T.,!aCamposd[nCamposd]+"/" $ cCpoCab )
+							If !Empty( &("TRB1->"+aCamposd[nCamposd]) )
+								aAdd( aExecAutol , { aCamposd[nCamposd] , &("TRB1->"+aCamposd[nCamposd]) , NIL } )
+							ElseIf aCamposd[nCamposd] == "G1_QUANT"
+								aAdd( aExecAutol , { aCamposd[nCamposd] , 0.001 , NIL } )
 							EndIf
-						Next nCamposd
-						aAdd( aExecAutod , aExecAutol )
-						aExecAutol	:= {}
-						TRB1->( dbSkip() )
-					EndDo
-                //EndIF
+						EndIf
+					Next nCamposd
+					aAdd( aExecAutod , aExecAutol )
+					aExecAutol	:= {}
+					TRB1->( dbSkip() )
+				EndDo
+				//EndIF
 /*
 				If nRadMenu1 == 8
 
@@ -1375,7 +1375,7 @@ Static Function ImpCad
 
 				EndIf
 */
-			ElseIf nRadMenu1 == 12  
+			ElseIf nRadMenu1 == 12
 
 				FT_FSKIP()
 
@@ -1414,7 +1414,7 @@ Static Function ImpCad
 				cLinha := FT_FREADLN()
 
 				aDados	:= Separa(cLinha,";",.T.)
-							
+
 				If cCod	== aDados[nPosCod] // .Or. cGrupo	== aDados[nPosGrp]
 					lCodBase	:= .F.
 				EndIf
@@ -1422,10 +1422,10 @@ Static Function ImpCad
 			EndIf
 
 		EndIf
-		
+
 //						xValor	:= StrTran(aDadosd[nCamposd],'"')
 
-		
+
 		/*If nRadMenu1 == 18
 		   aCamposD := {}
 		   FOR nY := 1 TO LEN(aCampos)
@@ -1464,14 +1464,14 @@ Static Function ImpCad
 		ElseIf Len( aThrCab ) >= nThrTrn .And. lCodBase
 */		
 		If Len( aThrCab ) >= nThrTrn .And. lCodBase
-		
+
 			//ConOut("Len( aThrCab ) " + Str(Len( aThrCab )))
 
 			aAdd( aThrDat , {	aThrCab	,;
-			aThrDet	,;
-			aThrLin ,;
-			cEmpAnt ,;
-			aThrFil , cLogDir+"IMP_"+aTabExclui[nRadMenu1][1]+"-"+DTOS(Date())+StrTran(Time(),":")+".LOG" , nRadMenu1 } )
+				aThrDet	,;
+				aThrLin ,;
+				cEmpAnt ,;
+				aThrFil , cLogDir+"IMP_"+aTabExclui[nRadMenu1][1]+"-"+DTOS(Date())+StrTran(Time(),":")+".LOG" , nRadMenu1 } )
 
 			aThrCab := {}
 			aThrDet := {}
@@ -1586,7 +1586,7 @@ Static Function ImpCad
 
 		//EndIf
 
-		If nRadMenu1 <> 12 .And. nRadMenu1 <> 8 
+		If nRadMenu1 <> 12 .And. nRadMenu1 <> 8
 			FT_FSKIP()
 			// ConOut("FT_FSKIP()")
 		EndIf
@@ -1631,7 +1631,7 @@ Static Function ImpCad
 				If aMonThread[1] < nThrMax
 
 					ConOut("## CMVIMP01 - Nr de Threads ["+StrZero(aMonThread[1],03,0)+"] - Memoria ["+StrZero(aMonThread[2],12,0)+"] ##")
-					
+
 					// 26/09/2019 - Desabilitar multi-threasd
 					StartJob ("U_XEXEC",GEtEnvServer(),.F.,aThrDat[1][7],aThrDat[1][3],aThrDat[1][1],aThrDat[1][2],aThrDat[1][4],aThrDat[1][5],aThrDat[1][6],dDataBase,lGrid,cArqTop)
 					//StartJob ("U_XEXEC",GEtEnvServer(),.T.,aThrDat[1][7],aThrDat[1][3],aThrDat[1][1],aThrDat[1][2],aThrDat[1][4],aThrDat[1][5],aThrDat[1][6],dDataBase,lGrid,cArqTop)
@@ -1707,7 +1707,7 @@ Static Function ImpCad
 				aSize( aThrDat , Len( aThrDat ) - 1 )
 
 				nThrTrn	:= GetMv("CMV_IMP01B",,20)			// Número de Transações x Thread
-				
+
 				If nRadMenu1 <> 8
 					nThrMax	:= GetMv("CMV_IMP01C",,20)			// Número de Transações x Thread
 				EndIf
@@ -1807,16 +1807,16 @@ Static Function ImpCad
 */
 
 	aTxtLog := {}
-	
+
 	FT_FGoTop()
 	nI	:= 1
 	dbSelectArea( "TMPLOG" )
 	dbGoTop()
 	While !TMPLOG->(eof())
-	
+
 		If nRadMenu1 == 2 .And. Empty(TMPLOG->STATUS)
 			RecLock("TMPLOG",.F.)
-			If SG1->( dbSeek( xFilial("SG1") + AllTrim(TMPLOG->CODIGO) ) ) 
+			If SG1->( dbSeek( xFilial("SG1") + AllTrim(TMPLOG->CODIGO) ) )
 				TMPLOG->STATUS	:= "Sucesso"
 				TMPLOG->ERRO	:= "Codigo localizado"
 			Else
@@ -1825,21 +1825,21 @@ Static Function ImpCad
 			EndIf
 			TMPLOG->( msUnlock() )
 		EndIf
-		
+
 
 		aAdd( aTxtLog , { TMPLOG->LINHA , TMPLOG->CODIGO , TMPLOG->STATUS , TMPLOG->ERRO } )
-		
+
 		If AllTrim(TMPLOG->STATUS) == "Erro" .Or. Empty(TMPLOG->STATUS)
 
 			nLinha	:= Val(TMPLOG->LINHA)
-			
+
 			While !FT_FEOF() .And. nLinha > nI
-			
+
 				FT_FSkip()
-				
+
 				ni++
-				
-			EndDo 
+
+			EndDo
 
 			If nLinha == nI
 				//cLinDet	+= FT_FReadLn() + CRLF
@@ -1848,42 +1848,42 @@ Static Function ImpCad
 
 
 		EndIf
-	
+
 		TMPLOG->(dbSkip())
 
 	EndDo
 
 	FT_FUSE()
-	
+
 	dbSelectArea( "TMPLOG" )
 	dbCloseArea()
 	TCDelFile(cArqTop)
 
 	If Len(aTxtLog) > 0
 		//aColunas := {"  Linha  ","  Codigo  "," Status ","     Observacao     "}
-		
+
 		cLogProc	:= "LOG_"+aTabExclui[nRadMenu1][1]+"-"+DTOS(Date())+StrTran(Time(),":")+".XML"
 		cTxtProc	:= "Carga "+aTabExclui[nRadMenu1][1] +" - Arquivo " + Subs(cArq,Rat("\",cArq)+1 )
-		
+
 		//If !Empty(cLinDet)
 		//	MemoWrite(cArqPen,cLinCab+CRLF+cLinDet)
 		//EndIf
-		
+
 		//U_zGeraExc(aColunas,aTxtLog,cLogProc,cLogDir,IIf(!Empty( cPatLoc ) .And. ":\" $ cPatLoc , cPatLoc , "" ),cTxtProc)
-		
-		xWorkSheet	:= {"Resumo",cTxtProc} 
-		
+
+		xWorkSheet	:= {"Resumo",cTxtProc}
+
 		xTable		:= {"Resumo","Log"}
-		
+
 		aColunas := {{"Etapa","Descrição","Inicio","Final","Intervalo"},{"  Linha  ","  Codigo  "," Status ","     Observacao     "}}
-		
+
 		aTxtLog	:= {aTxtProc,aTxtLog}
-		
+
 		zGeraExcel(aColunas,aTxtLog,cLogProc,cLogDir,IIf(!Empty(cPatLoc).And.":\"$cPatLoc,cPatLoc,""),xWorkSheet,xTable)
 
-	//	MsgInfo("Fim de Processamento!!")
-	//Else
-	//	MsgInfo("Não foi gerado log de carga!!"+CRLF+CRLF+"Verifique conteúdo do arquivo processado e logs do sistema.")
+		//	MsgInfo("Fim de Processamento!!")
+		//Else
+		//	MsgInfo("Não foi gerado log de carga!!"+CRLF+CRLF+"Verifique conteúdo do arquivo processado e logs do sistema.")
 	EndIf
 
 	dDataAux	:= Date()
@@ -1907,8 +1907,8 @@ Static Function ImpCad
 				MsgStop("O arquivo " +cArqPen + " não foi copiado para pasta local!","ATENÇÃO")
 			Else
 			EndIf
-		//Else
-		//	MsgStop("O arquivo " +cArqPen + " não foi localizado no servidor!","ATENÇÃO")
+			//Else
+			//	MsgStop("O arquivo " +cArqPen + " não foi localizado no servidor!","ATENÇÃO")
 		EndIf
 
 	Else
@@ -1983,19 +1983,19 @@ User function xExec(nOpc,xI,aAutoCab,aAutoDet,cEmpresa,aFil,cLogFile,dData,lGrid
 
 				RpcSetEnv( cEmpresa , IIF(ValType(aFil)=="A",aFil[1],aFil))
 
-			//Else
+				//Else
 
-			//	RpcSetEnv( cEmpresa , IIF(ValType(aFil)=="A",aFil[1],aFil),"t1004690","123")
+				//	RpcSetEnv( cEmpresa , IIF(ValType(aFil)=="A",aFil[1],aFil),"t1004690","123")
 
 			EndIf
 		EndIf
-		
+
 		If ValType( dData ) == "D"
 			dDataBase	:= dData
 		EndIf
 
 		//ConOut("Select('SX6') "+Str(Select('SX6')))
-		
+
 		dbUseArea( .T. , "TOPCONN" , cArqTop , "TMPLOG" , .T. , .F. )
 		//ConOut("cArqTop "+cArqTop)
 		//ConOut("Select('TMPLOG') "+Str(Select('TMPLOG')))
@@ -2012,7 +2012,7 @@ User function xExec(nOpc,xI,aAutoCab,aAutoDet,cEmpresa,aFil,cLogFile,dData,lGrid
 			cErro	:= ""
 			cErro	:= u_myExec(nOpc,aAutoCab[nX],IIF(Len(aAutoDet)>0,aAutoDet[nX],aAutoDet))
 
-            IF !Empty(cErro)
+			IF !Empty(cErro)
 
 				cLogWrite	+= Replicate("-",80)+CRLF
 				cLogWrite	+= "Linha do erro no arquivo CSV: "+str(xI[nX])+CRLF+CRLF
@@ -2106,7 +2106,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 	Local aAux	:= {}
 	Local cCod	:= cItem	:= ""
 	Local cBkpFunName	:= ""
-	
+
 	Local nBkpModulo	:= 0
 	//Local nCont	:= 0
 	Local nI	:= 0
@@ -2120,6 +2120,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 	Local cNumDoc, cSerDoc, cDatFat, cCodFor, cLojFor, cCodPro, cCusMed, cCodCha
 	Local nRecSD1
 
+	Private oTmpTab1
 
 	Private lMsHelpAuto     := .T.
 	Private lMsErroAuto		:= .F.
@@ -2127,13 +2128,13 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 
 	If nOpc == 1
 		//cErro := ImportMVC( "MATA010","SB1","SB1MASTER",aExecAuto )  // SB1 com MVC
-		
+
 		//M010BrwAuto(3,aExecAuto,"SB1")
-		
+
 		dbSelectArea("NNR")
 
 		cCod	:=	aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "B1_COD"})][2]
-		
+
 		MSExecAuto({|x,y| MATA010(x,y)},aExecAuto,3) // SB1 Produto
 
 		If lMsErroAuto
@@ -2159,7 +2160,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 	ElseIf nOpc == 3
 		cCod	:=	aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "A1_COD"})][2]
 		cLoja	:=	aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "A1_LOJA"})][2]
-		
+
 		MSExecAuto({|x,y| MATA030(x,y)},aExecAuto,3) // SA1 Cliente
 
 		If lMsErroAuto
@@ -2203,7 +2204,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		aAdd( aParamATF , {"MV_PAR04", 2 } ) // Exibe Painel de Detalhes	- 2 = Não
 		aAdd( aParamATF , {"MV_PAR05", 2 } ) // Contabilizar Online			- 2 = Não
 		aAdd( aParamATF , {"MV_PAR06", 2 } ) // Aglutina Lançamentos		- 2 = Não
-		
+
 		MSExecAuto({|x,y,z| ATFA012(x,y,z)},aExecAuto,aExecAutod,3,aParamATF) // SN1/SN3 Bens Ativo Fixo CABECALHO/ITENS
 		//MSExecAuto({|x,y,z| U_ATFZ012(x,y,z)},aExecAuto,aExecAutod,3) // SN1/SN3 Bens Ativo Fixo CABECALHO/ITENS
 	ElseIf nOpc == 9
@@ -2280,22 +2281,22 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 			aAdd(aExecAuto, {"AUTCONTA","0000000001",nil})
 		EndIf
 		aAux	:= {PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_PREFIXO'}),2],TAMSX3('E2_PREFIXO')[1]	),;
-					PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_NUM'}),	2],TAMSX3('E2_NUM')[1]		),;
-					PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_PARCELA'}),2],TAMSX3('E2_PARCELA')[1]	),;
-					PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_TIPO'}),	2],TAMSX3('E2_TIPO')[1]		),;
-					PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_FORNECE'}),2],TAMSX3('E2_FORNECE')[1]	),;
-					PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_LOJA'}),	2],TAMSX3('E2_LOJA')[1]		)	}
+			PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_NUM'}),	2],TAMSX3('E2_NUM')[1]		),;
+			PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_PARCELA'}),2],TAMSX3('E2_PARCELA')[1]	),;
+			PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_TIPO'}),	2],TAMSX3('E2_TIPO')[1]		),;
+			PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_FORNECE'}),2],TAMSX3('E2_FORNECE')[1]	),;
+			PADR(aExecAuto[ascan(aExecAuto,{|x| x[1]='E2_LOJA'}),	2],TAMSX3('E2_LOJA')[1]		)	}
 		DbSelectArea("SE2")
 		DbSetOrder(1)
 		//If !DbSeek(xFilial("SE2")+aAux[1]+aAux[2]+aAux[3]+aAux[4]+aAux[5]+aAux[6])
-			pergunte("FINA050",.F.)
-			//MSExecAuto({|y,z| FINA050(y,z)},aExecAuto,3)   // SE2 Contas a Pagar em aberto MESTRE
-			
-			public lPaMovBco := .F.
-			
-			MSExecAuto({|y,z| FINA050(y,z)},aExecAuto,3,/*nOpcAuto*/,/*bExecuta*/,/*aDadosBco*/,/*lExibeLanc*/,/*lOnline*/,/*aDadosCTB*/,/*aTitPrv*/,/*lMsBlQl*/,.F.)   // SE2 Contas a Pagar em aberto MESTRE
-			//aRotAuto,nOpcion,nOpcAuto,bExecuta,aDadosBco,lExibeLanc,lOnline,aDadosCTB,aTitPrv,lMsBlQl,lPaMovBco
-			
+		pergunte("FINA050",.F.)
+		//MSExecAuto({|y,z| FINA050(y,z)},aExecAuto,3)   // SE2 Contas a Pagar em aberto MESTRE
+
+		public lPaMovBco := .F.
+
+		MSExecAuto({|y,z| FINA050(y,z)},aExecAuto,3,/*nOpcAuto*/,/*bExecuta*/,/*aDadosBco*/,/*lExibeLanc*/,/*lOnline*/,/*aDadosCTB*/,/*aTitPrv*/,/*lMsBlQl*/,.F.)   // SE2 Contas a Pagar em aberto MESTRE
+		//aRotAuto,nOpcion,nOpcAuto,bExecuta,aDadosBco,lExibeLanc,lOnline,aDadosCTB,aTitPrv,lMsBlQl,lPaMovBco
+
 		//EndIf
 	ElseIf nOpc == 13
 		MSExecAuto({|x,y| FINA040(x,y)},aExecAuto,3)   // SE1 Contas a Receber em aberto MESTRE
@@ -2319,7 +2320,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		cErro := ImportMVC( "CMVFAT01","SZ9","FAT01MASTER",aExecAuto )  // SZ9 Endereço de Entrega
 	ElseIf nOpc == 16
 		//MSExecAuto({|x,y| OMSA040(x,y)},aExecAuto,3)   // DA4 Motoristas
-		MSExecAuto({|x,y| Mata180(x,y)},aExecAuto,3)   // SB5 Complemento Produto 
+		MSExecAuto({|x,y| Mata180(x,y)},aExecAuto,3)   // SB5 Complemento Produto
 	ElseIf nOpc == 17
 		dbSelectArea("SC3")
 		dbSetOrder(1)
@@ -2344,9 +2345,9 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		If ascan(aExecAuto,{|x| x[1]=='VV1_SITVEI'}) == 0
 			aAdd( aExecAuto , { 'VV1_SITVEI' , '0'       } )
 		EndIf
-		
+
 		cErro := ImportMVC( "VEIA070","VV1","MODEL_VV1",aExecAuto )  //Veículos ,"MODEL_VV1",aExecAutod
-        //                   cModel,cAlias,cModelCab,aCpoCab,cModelDet,aCpoDet
+		//                   cModel,cAlias,cModelCab,aCpoCab,cModelDet,aCpoDet
 		//cErro := ImptVeic(aDados)  //Cadastro de Veículos
 		If Empty( cErro )
 
@@ -2371,11 +2372,11 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 
 			cNumDoc	:=	Stuff( Space( TamSX3("F1_DOC")[1] )		, 1 , Len(cNumDoc) , cNumDoc )
 			cSerDoc	:=	Stuff( Space( TamSX3("F1_SERIE")[1] )	, 1 , Len(cSerDoc) , cSerDoc )
-			//cDatFat	:=	
+			//cDatFat	:=
 			cCodFor	:=	Stuff( Space( TamSX3("F1_FORNECE")[1] ) , 1 , Len(cCodFor) , cCodFor )
 			cLojFor	:=	Stuff( Space( TamSX3("F1_LOJA")[1] )	, 1 , Len(cLojFor) , cLojFor )
 			cCodPro	:=	Stuff( Space( TamSX3("D1_COD")[1] )		, 1 , Len(cCodPro) , cCodPro )
-			//cCusMed	:=	
+			//cCusMed	:=
 			cCodCha	:=	Stuff( Space( TamSX3("D1_CHASSI")[1] )	, 1 , Len(cCodCha) , cCodCha )
 
 			// -- Cria array com o cabeçalho da Nota Fiscal de Entrada (SF1)
@@ -2393,10 +2394,10 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 			aadd( aCab, { "F1_DESPESA" , 0				, nil } )
 			aadd( aCab, { "F1_COND"	   , '001'			, nil } )
 			aadd( aCab, { "F1_STATUS"  , "A"			, nil } )
-		
+
 
 			cTes	:= SuperGetMv( "CMV_VE1TES"	, , "200"	)
-			
+
 			aTmp   := {}
 			aItens := {}
 			// -- Cria array com os Itens da NFE (SD1)
@@ -2408,27 +2409,27 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 			aadd( aTmp, { "D1_TES"	  ,	cTes		, nil } )   //TES da NF de Entrada para carga de Veículos
 			aadd( aTmp, { "D1_CHASSI" ,	cCodCha		, nil } )
 			aadd( aTmp, { "AUTDELETA" ,	"N"			, nil } )
-		
+
 			aadd( aItens, aClone( aTmp ) )
 
 			MSExecAuto({|x,y| MATA103(x,y)}, aCab, aItens, 3)
-			
+
 			If !lMsErroAuto
 				// Endereçar
 				cLocal	:= allTrim( superGetMv( "CMV_VE1LOC"	, , "VEICULO NOVO"		) )
-				
+
 				nRecSD1	:= 0
 				If SD1->( D1_FILIAL+D1_DOC+D1_SERIE+D1_FORNECE+D1_LOJA+D1_COD ) <> xFilial("SD1")+cNumDoc+CSerDoc+cCodFor+cLojFor+cCodPro
 					SD1->( dbSetOrder(1) ) // D1_FILIAL+D1_DOC+D1_SERIE+D1_FORNECE+D1_LOJA+D1_COD+D1_ITEM
 					If !SD1->( dbSeek( xFilial("SD1")+cNumDoc+CSerDoc+cCodFor+cLojFor+cCodPro ) )
-						cErro := 'Item de NFE não localizado. Chave xFilial("SD1")+cNumDoc+CSerDoc+cCodFor+cLojFor+cCodPro: '+xFilial("SD1")+cNumDoc+CSerDoc+cCodFor+cLojFor+cCodPro 
+						cErro := 'Item de NFE não localizado. Chave xFilial("SD1")+cNumDoc+CSerDoc+cCodFor+cLojFor+cCodPro: '+xFilial("SD1")+cNumDoc+CSerDoc+cCodFor+cLojFor+cCodPro
 					Else
 						nRecSD1	:= SD1->( Recno() )
 					EndIf
 				Else
 					nRecSD1	:= SD1->( Recno() )
 				EndIf
-				
+
 				If Empty( cErro )
 
 					aCabSDA := {}
@@ -2438,7 +2439,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 					aAdd( aCabSDA, {"DA_NUMSEQ" 	, SD1->D1_NUMSEQ 	, Nil} )
 					aAdd( aCabSDA, {"DA_DOC"		, SD1->D1_DOC		, Nil}	)
 					aAdd( aCabSDA, {"INDEX"			, 1					, NIL}	)
-					
+
 					aItSDB := {}
 					//DB_FILIAL+DB_PRODUTO+DB_LOCAL+DB_LOTECTL+DB_NUMLOTE+DB_NUMSERI+DB_LOCALIZ+DB_NUMSEQ
 					aAdd( aItSDB, {"DB_ITEM" 	, '0001' 				, Nil}	)
@@ -2451,21 +2452,21 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 					aAdd( aItSDB, {"DB_LOTECTL"	, SD1->D1_LOTECTL		, Nil}	)
 					aAdd( aItSDB, {"DB_NUMLOTE"	, SD1->D1_NUMLOTE		, Nil}	)
 					aAdd( aItSDB, {"DB_NUMSERI" , SD1->D1_CHASSI	 	, Nil}	)
-					
+
 					aItensSDB := {}
 					aadd( aItensSDB, aitSDB )
 					MATA265( aCabSDA, aItensSDB, 3)
-					
+
 					If !lMsErroAuto
 						cNatNf	  := allTrim( superGetMv( "CMV_VE1NAT"	, , "2104"		) )	// Natureza para Nota fiscal SIGAVEI
-						
+
 						If SF1->( F1_FILIAL+F1_DOC+F1_SERIE+F1_FORNECE+F1_LOJA ) <> xFilial("SF1")+cNumDoc+CSerDoc+cCodFor+cLojFor
 							SF1->( dbSetOrder(1) ) // F1_FILIAL+F1_DOC+F1_SERIE+F1_FORNECE+F1_LOJA+F1_TIPO
 							If !SF1->( dbSeek( xFilial("SF1")+cNumDoc+CSerDoc+cCodFor+cLojFor ) )
-								cErro := 'NFE não localizada. Chave xFilial("SF1")+cNumDoc+CSerDoc+cCodFor+cLojFor: '+xFilial("SF1")+cNumDoc+CSerDoc+cCodFor+cLojFor 
+								cErro := 'NFE não localizada. Chave xFilial("SF1")+cNumDoc+CSerDoc+cCodFor+cLojFor: '+xFilial("SF1")+cNumDoc+CSerDoc+cCodFor+cLojFor
 							EndIf
 						EndIf
-						
+
 						ConOut("nRecSD1 "+Str(nRecSD1))
 						ConOut("SD1->( Recno() ) "+Str(SD1->( Recno() )))
 						//If nRecSD1	<> SD1->( Recno() )
@@ -2492,10 +2493,10 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 							aAdd(aCab,{"VVF_SERNFI"  ,SF1->F1_SERIE      		,Nil})
 							aAdd(aCab,{"VVF_NATURE"	 ,"1101"					,Nil})
 							aAdd(aCab,{"VVF_CHVNFE"  ,SF1->F1_CHVNFE    		,Nil})
-							aAdd(aCab,{"VVF_RECSF1"	 ,SF1->(Recno())    		,Nil})					
-							
+							aAdd(aCab,{"VVF_RECSF1"	 ,SF1->(Recno())    		,Nil})
+
 							// ConOut( VarInfo("aCab",aCab) )
-							
+
 							axItem	:= {}
 							aItens	:= {}
 							aAdd(axItem,{"VVG_FILIAL"  , SD1->D1_FILIAL   , nil})
@@ -2509,30 +2510,30 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 							aAdd(axItem,{"VVG_VBAICM"  , SD1->D1_BASEICM  , nil})
 							aAdd(axItem,{"VVG_ICMCOM"  , SD1->D1_VALICM   , nil})
 							aAdd(axItem,{"VVG_VCNVEI"  , SD1->D1_TOTAL    , nil})
-							
+
 							//ConOut( "SD1->D1_CHASSI "+SD1->D1_CHASSI )
 							//ConOut( SD1->( Recno() ) )
 							//ConOut( VarInfo("axItem",axItem) )
-									
+
 							AADD(aItens,axItem)
-									
+
 							cBkpFunName := FunName()
 							nBkpModulo  := nModulo
 							SetFunName('VEIXA001')
-							nModulo := 11		
-								
+							nModulo := 11
+
 							aCols := {}
-									
+
 							MSExecAuto(;
 								{ |a,b,c,d,e,f,g,h,i| ;
 								VEIXX000(a       ,b         ,c      ,d   ,e      ,f       ,g         ,h          ,i      ) },;
-							     aCab,aItens,{}     ,3   ,"0"    ,        ,.f.       ,           ,"3"    )
+								aCab,aItens,{}     ,3   ,"0"    ,        ,.f.       ,           ,"3"    )
 							SetFunName(cBkpFunName)
 							nModulo := nBkpModulo
 						EndIf
 					EndIf
 				EndIf
-			
+
 			EndIf
 
 		EndIf
@@ -2545,14 +2546,14 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		cBkpFunName := FunName()
 		nBkpModulo  := nModulo
 		SetFunName('VEIXA001')
-		nModulo := 11		
+		nModulo := 11
 
 		aCols := {}
 
 		MSExecAuto(;
 			{ |a,b,c,d,e,f,g,h,i| ;
 			VEIXX000(a       ,b         ,c      ,d   ,e      ,f       ,g         ,h          ,i      ) },;
-			         aExecAuto,aExecAutod,{}     ,3   ,"0"    ,        ,.f.       ,           ,"3"    )
+			aExecAuto,aExecAutod,{}     ,3   ,"0"    ,        ,.f.       ,           ,"3"    )
 		SetFunName(cBkpFunName)
 		nModulo := nBkpModulo
 
@@ -2564,7 +2565,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		nDatPO	:=	aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "W2_PO_DT"})
 
 		dDatPO	:=	aExecAuto[nDatPO,2]
-		
+
 		dDataBase	:= dDatPO
 /*
 		If aScan(aExecAuto, {|x|x[1] == "W2_DT_PAR"}) == 0
@@ -2572,7 +2573,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		   aAdd( aExecAuto , { "W2_DT_PAR" , dDataBase , NIL } )
 		Endif
 */
-		
+
 		nModulo := 17
 //Processa({|| PO400SIAUTO() })
 		ConOut("MSExecAuto EICPO400 - Inicio: "+Time())
@@ -2580,24 +2581,24 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		ConOut("MSExecAuto EICPO400 - Fim: "+Time())
 		SetFunName(cBkpFunName)
 		nModulo := nBkpModulo
-		
+
 		If !lMsErroAuto
 			nNumPO	:=	aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "W2_PO_NUM"})
-	
+
 			cNumPO	:=	Alltrim(aExecAuto[nNumPO,2])
 			cNumPO	:=	Stuff( Space( TamSX3("W2_PO_NUM")[1] )	, 1 , Len(cNumPO) , cNumPO )
-	
+
 			nTipImp	:=	aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "W2_XTIPIMP"})
 			cTipImp	:=	Alltrim(aExecAuto[nTipImp,2])
 			cTipImp	:=	Stuff( Space( TamSX3("W2_XTIPIMP")[1] )	, 1 , Len(cTipImp) , cTipImp )
 			nClaImp	:=	aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "W2_XCLAIMP"})
 			cClaImp	:=	Alltrim(aExecAuto[nClaImp,2])
 			cClaImp	:=	Stuff( Space( TamSX3("W2_XCLAIMP")[1] )	, 1 , Len(cClaImp) , cClaImp )
-			
+
 			if Emtpy(SW2->W2_XTIPIMP)
 				RecLock("SW2",.F.)
-					SW2->W2_XTIPIMP	:= cTipImp
-					SW2->W2_XCLAIMP	:= cClaImp
+				SW2->W2_XTIPIMP	:= cTipImp
+				SW2->W2_XCLAIMP	:= cClaImp
 				SW2->( msUnlock() )
 			EndIf
 		EndIf
@@ -2616,7 +2617,7 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 		cCodDoc	:=	IIF(aScan(aExecAuto,{|aAux|alltrim(aAux[1])=="B7_DOC"})>0,aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1])=="B7_DOC"})][2],"")
 		cCodLot	:=	IIF(aScan(aExecAuto,{|aAux|alltrim(aAux[1])=="B7_LOTECTL"})>0,aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1])=="B7_LOTECTL"})][2],"")
 		dDatVld	:=	IIF(aScan(aExecAuto,{|aAux|alltrim(aAux[1])=="B7_DTVALID"})>0,aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1])=="B7_DTVALID"})][2],"")
-		
+
 		If Empty( cCodDoc )
 			aAdd( aExecAuto , { "B7_DOC" , DTOS( dDataBase ) + "1" , NIL } )
 		EndIf
@@ -2654,17 +2655,17 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 	If lMsErroAuto
 		cErro	:= ""
 		If nOpc == 8
-			
+
 			cErro += 	"[Thread: "+StrZero(ThreadId(),6)+"] Codigo/Item: " + ;
-						aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "N1_CBASE"})][2] + "/" + ;
-						aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "N1_ITEM"})][2] +CRLF+CRLF
-											
+				aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "N1_CBASE"})][2] + "/" + ;
+				aExecAuto[aScan(aExecAuto,{|aAux|alltrim(aAux[1]) == "N1_ITEM"})][2] +CRLF+CRLF
+
 		EndIf
 
 		If Empty(cErro)
 			aErro := GetAutoGRLog() // Retorna erro em array
-	
-			lMVC	:= .F. 
+
+			lMVC	:= .F.
 			for nI := 1 to len(aErro)
 				If !Empty(aErro[nI])
 					cLogWrite	+= aErro[nI] + CRLF
@@ -2683,9 +2684,9 @@ User function MyExec(nOpc,aExecAuto,aExecAutod)
 							lMVC	:= .T.
 						EndIf
 					ElseIf "Tabela" $ aErro[nI] .Or. "< -- Invalido" $ aErro[nI]
-							cErro	+= IIF(!Empty(cErro)," &#10;","") + aErro[nI]
+						cErro	+= IIF(!Empty(cErro)," &#10;","") + aErro[nI]
 					ElseIf Empty(cErro)
-							cErro	+= IIF(!Empty(cErro)," &#10;","") + aErro[nI]
+						cErro	+= IIF(!Empty(cErro)," &#10;","") + aErro[nI]
 					EndIf
 				EndIf
 			next nX
@@ -2713,7 +2714,7 @@ User function zExec( aParExec )
 		Sleep(1000)
 
 	EndDo
-	
+
 	// 26/09/2019 - Desabilitar multi-threasd
 	StartJob("U_XEXEC",GEtEnvServer(),.F.,aParExec[7],aParExec[3],aParExec[1],aParExec[2],aParExec[4],aParExec[5],aParExec[6])
 	//StartJob("U_XEXEC",GEtEnvServer(),.T.,aParExec[7],aParExec[3],aParExec[1],aParExec[2],aParExec[4],aParExec[5],aParExec[6])
@@ -2728,8 +2729,8 @@ Return
 
 Static Function xCriaTab()
 
-	Local __aStrut    := { {"CCUSTO","C",TamSX3('C1_CC')[1],0},{"GRUPO","C",TamSX3('B1_GRUPO')[1],0} }
-	Local cArqThr     := CriaTrab( __aStrut , .T. )
+	Local __aStrut
+	Local cArqThr
 
 	If Select('ZCUSTGRADE')>0
 		('ZCUSTGRADE')->(dbGoTop())
@@ -2739,8 +2740,8 @@ Static Function xCriaTab()
 		('ZCUSTGRADE')->(MsUnlock())
 	Else
 
-		// Acessar o arquivo e coloca-lo na lista de arquivos abertos.
-		dbUseArea( .T., __LocalDriver, cArqThr, "ZCUSTGRADE" , .T. , .F. )
+		__aStrut    := { {"CCUSTO","C",TamSX3('C1_CC')[1],0},{"GRUPO","C",TamSX3('B1_GRUPO')[1],0} }
+		U_CriaTabelaTemp(@oTmpTab1, "ZCUSTGRADE", __aStrut, Nil)
 
 		RecLock("ZCUSTGRADE",.T.)
 		('ZCUSTGRADE')->(MsUnlock())
@@ -2857,15 +2858,15 @@ Static Function ImportMVC( cModel,cAlias,cMaster,aCampos,cAliasD,cDetail,aCampos
 		// [7] mensagem da solução
 		// [8] Valor atribuído
 		// [9] Valor anterior
-		AutoGrLog( "Id do formulário de origem: " + " [" + AllToChar( aErro[1] ) + ']' )+CRLF 
-		AutoGrLog( "Id do campo de origem:      " + " [" + AllToChar( aErro[2] ) + "]" )+CRLF 
-		AutoGrLog( "Id do formulário de erro:   " + " [" + AllToChar( aErro[3] ) + "]" )+CRLF 
-		AutoGrLog( "Id do campo de erro:        " + " [" + AllToChar( aErro[4] ) + "]" )+CRLF 
-		AutoGrLog( "Id do erro:                 " + " [" + AllToChar( aErro[5] ) + "]" )+CRLF 
-		AutoGrLog( "Mensagem do erro:           " + " [" + AllToChar( aErro[6] ) + "]" )+CRLF 
-		AutoGrLog( "Mensagem da solução:        " + " [" + AllToChar( aErro[7] ) + "]" )+CRLF 
-		AutoGrLog( "Valor atribuído:            " + " [" + AllToChar( aErro[8] ) + "]" )+CRLF 
-		AutoGrLog( "Valor anterior:             " + " [" + AllToChar( aErro[9] ) + "]" )+CRLF 
+		AutoGrLog( "Id do formulário de origem: " + " [" + AllToChar( aErro[1] ) + ']' )+CRLF
+		AutoGrLog( "Id do campo de origem:      " + " [" + AllToChar( aErro[2] ) + "]" )+CRLF
+		AutoGrLog( "Id do formulário de erro:   " + " [" + AllToChar( aErro[3] ) + "]" )+CRLF
+		AutoGrLog( "Id do campo de erro:        " + " [" + AllToChar( aErro[4] ) + "]" )+CRLF
+		AutoGrLog( "Id do erro:                 " + " [" + AllToChar( aErro[5] ) + "]" )+CRLF
+		AutoGrLog( "Mensagem do erro:           " + " [" + AllToChar( aErro[6] ) + "]" )+CRLF
+		AutoGrLog( "Mensagem da solução:        " + " [" + AllToChar( aErro[7] ) + "]" )+CRLF
+		AutoGrLog( "Valor atribuído:            " + " [" + AllToChar( aErro[8] ) + "]" )+CRLF
+		AutoGrLog( "Valor anterior:             " + " [" + AllToChar( aErro[9] ) + "]" )+CRLF
 		cErro := ( "Id do formulário de origem: " + " [" + AllToChar( aErro[1] ) + "]" )+CRLF
 		cErro += ( "Id do campo de origem:      " + " [" + AllToChar( aErro[2] ) + "]" )+CRLF
 		cErro += ( "Id do formulário de erro:   " + " [" + AllToChar( aErro[3] ) + "]" )+CRLF
@@ -2876,7 +2877,7 @@ Static Function ImportMVC( cModel,cAlias,cMaster,aCampos,cAliasD,cDetail,aCampos
 		cErro += ( "Valor atribuído:            " + " [" + AllToChar( aErro[8] ) + "]" )+CRLF
 		cErro += ( "Valor anterior:             " + " [" + AllToChar( aErro[9] ) + "]" )+CRLF
 		If nItErro > 0
-			AutoGrLog( "Erro no Item: " + ' [' + AllTrim( AllToChar( nItErro ) ) + ']' ) 
+			AutoGrLog( "Erro no Item: " + ' [' + AllTrim( AllToChar( nItErro ) ) + ']' )
 		EndIf
 		//MostraErro()
 	EndIf
@@ -2931,18 +2932,23 @@ User Function zGridS(aParms)
 
 	Conout("[GRID] Preparing Environment " + cEmp+cFil )
 
-	RPCSetType(3) //Nao utilizar licenca
-	
+	//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+
 	If nOpc = 17 .OR. nOpc = 22
 		PREPARE ENVIRONMENT EMPRESA cEmp FILIAL cFil MODULO "COM"
 	Else
 		RpcSetEnv( cEmp , cFil )
 	EndIf
 
+	/* #VIRADA 2510 - motivos
+	   - Bloco comentado pelo fato de nao ser permitido manipular a variavel __cUserId
+	   - O parametro CMV_USRAUT não existe na tabela SX6
+	   
 	If !(nOpc <> 10)
 		//	If !(nOpc <> 10 .And. nOpc <> 14)
-		__cUserId	:= Alltrim(GetMv("CMV_USRAUT"))	
+		__cUserId	:= Alltrim(GetMv("CMV_USRAUT"))	//Este parametro  não existe na base 
 	EndIf
+	*/
 
 	Conout("[GRID] Environment Prepared " + cEmp+cFil )
 
@@ -2972,61 +2978,61 @@ USER Function ZGRIDE(aParam)
 Return
 
 User Function zVldCpo(cAlias,cChave,nOrdem,cHelp)
-LOCAL xAlias,nSalvReg,cFil,nOldOrder
+	LOCAL xAlias,nSalvReg,cFil,nOldOrder
 
-Default cHelp := STR0020 //"Registro não existe"
+	Default cHelp := STR0020 //"Registro não existe"
 
-IF ValType(cChave) = "U"
-	cChave := &(ReadVar())
-ENDIF
+	IF ValType(cChave) = "U"
+		cChave := &(ReadVar())
+	ENDIF
 
-xAlias := Alias()
-nOldOrder  := IndexOrd()
-dbSelectArea(cAlias)
+	xAlias := Alias()
+	nOldOrder  := IndexOrd()
+	dbSelectArea(cAlias)
 
-If EOF() .Or. RecC() == 0
-	nSalvReg := 0
-Else
-	nSalvReg := RecNo()
-EndIf
-If Subs(cAlias,1,3) == "SM2"
-	cFil := Space(FWSizeFilial())
-Else
-	cFil := cFilial
-EndIf
+	If EOF() .Or. RecC() == 0
+		nSalvReg := 0
+	Else
+		nSalvReg := RecNo()
+	EndIf
+	If Subs(cAlias,1,3) == "SM2"
+		cFil := Space(FWSizeFilial())
+	Else
+		cFil := cFilial
+	EndIf
 
-nOrdem := Iif(nOrdem==Nil,IndexOrd(),nOrdem)
-dbSetOrder(nOrdem)
-dbSeek(cFil+cChave)
+	nOrdem := Iif(nOrdem==Nil,IndexOrd(),nOrdem)
+	dbSetOrder(nOrdem)
+	dbSeek(cFil+cChave)
 
-IF Found()
+	IF Found()
+		If nSalvReg > 0
+			dbGoTo(nSalvReg)
+		EndIf
+		dbSelectArea(xAlias)
+		dbSetorder(nOldOrder)
+		Return .T.
+	Else
+		dbSetorder(nOrdem)
+		dbSeek(cFil+cChave)
+		If Found()
+			If nSalvReg > 0
+				Go nSalvReg
+			EndIf
+			dbSelectArea(xAlias)
+			dbSetOrder(nOldOrder)
+			Return .T.
+		Endif
+	Endif
+
+	Tone(3000,1)
+	MsgStop(cHelp,STR0021) //"Atenção"
+
 	If nSalvReg > 0
-		dbGoTo(nSalvReg)
+		dbGoto(nSalvReg)
 	EndIf
 	dbSelectArea(xAlias)
 	dbSetorder(nOldOrder)
-	Return .T.
-Else
-	dbSetorder(nOrdem)
-	dbSeek(cFil+cChave)
-	If Found()
-		If nSalvReg > 0
-			Go nSalvReg
-		EndIf
-		dbSelectArea(xAlias)
-		dbSetOrder(nOldOrder)
-		Return .T.
-	Endif
-Endif
-
-Tone(3000,1)
-MsgStop(cHelp,STR0021) //"Atenção"
-
-If nSalvReg > 0
-	dbGoto(nSalvReg)
-EndIf
-dbSelectArea(xAlias)
-dbSetorder(nOldOrder)
 Return .F.
 
 
@@ -3040,7 +3046,7 @@ Static Function ImptVeic(aCamposD)
 	Local  lRet      := .T.
 	Local  aAux	     := {}
 	Local  cModelVV1 := 'MODEL_VV1'
-    Local  aErro     := {}
+	Local  aErro     := {}
 
 	oModel := FWLoadModel( 'VEIA070' )
 	oModel:SetOperation( MODEL_OPERATION_INSERT )
@@ -3278,3 +3284,23 @@ FWrite(nH,cMsg+Chr(13)+Chr(10),Len(cMsg)+2)
 FClose(nH)
 
 Return
+
+/*
+TESTE EM DEBUG DA MUDANÇA CRIATRAB PARA FWTEMPORARYTABLE
+*/
+/*
+User Function DBG_CriaTabelaTemp()
+	Private oTmpTab1
+
+	RpcSetType(2)
+	RpcSetEnv("01","2010022001")
+
+	xCriaTab()
+
+	If ValType(oTmpTab1)	==	"O"
+		oTmpTab1:Delete() //Exclui a temporária
+	Endif
+
+Return Nil
+*/
+

@@ -4,6 +4,10 @@
 #INCLUDE "TOPCONN.CH"
 #INCLUDE "TBICONN.CH"
 #INCLUDE "FWPrintSetup.ch"
+/*
+@history 15/12/2026; Wanderley M Silva; Chamado 001074 - Nosso Numero: reserva continua do maior numero da SEE/ZEE, consumo so da
+         propria configuracao, duplicidade conferida na ZEE e na SE1 e trava por empresa
+*/
 /*/
 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
@@ -49,8 +53,9 @@ User Function MULTIBOL()
 	//Alert("OK FUNCIONOU - JONI")
 
 	dbSelectArea( "SE1" )
-
-	ValidPerg()
+// Trecho descontinuado BSO MigCli
+//
+//    ValidPerg()
 	Pergunte(cPerg,.F.)
 
 	Wnrel := SetPrint( cString,Wnrel,cPerg,@Titulo,cDesc1,cDesc2,cDesc3,.F.,,,Tamanho,, )
@@ -66,7 +71,7 @@ User Function MULTIBOL()
 		Set Filter to
 		Return
 	Endif
-	cIndexName	:= Criatrab(Nil,.F.)
+	cIndexName	:= GetNextAlias()	// VIRADA24X25
 	cIndexKey	:= "E1_PORTADO+E1_CLIENTE+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO+DTOS(E1_EMISSAO)"
 	cFilter		+= "E1_FILIAL == '" + xFilial("SE1") + "'.And. E1_SALDO > 0 .And."
 	cFilter		+= "E1_PREFIXO >= '" + MV_PAR01 + "'.And.E1_PREFIXO <='" + MV_PAR02 + "'.And."
@@ -86,9 +91,10 @@ User Function MULTIBOL()
 	dbGoTop()
 
 	DbSelectArea("SE1")
-	#IFNDEF TOP
-	DbSetIndex(cIndexName + OrdBagExt())
-	#ENDIF
+// Trecho descontinuado BSO MigCli
+//    #IFNDEF TOP
+//    DbSetIndex(cIndexName + OrdBagExt())
+//    #ENDIF
 	dbGoTop()
 
 	MarkBrow ("SE1","E1_OK",,,,cMarca,"U_RF01BMarcaT(.T.)",,,,"U_RF01BMarcaT(.F.)",,,,,,,,.F.)
@@ -195,6 +201,7 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	Local cNUmBco     := ''
 	Local cCondicao   := "SE1->(!Eof())"
 	Local lGravaSE1   := .F.
+	Local cAliasSE1	  := GetNextAlias()
 
 	Private cBanco    := ""
 	Private cAgencia  := ""
@@ -216,6 +223,147 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 	Default cChvTit  := ""
 	Default lsigVei  := .F.
 
+	/*
+	@history	Alexandre Caetano	27/05/2026	- Adaptação do uso desta rotina para atualização de dados bancários e Nosso Número na SE1 na geração da NF [CHAMADO 747]
+											  Mantive a geração do Nosso Número e dados bancários neste fonte mesmo SEM impressão de boletos pelo Módulo de Faturamento
+											  para não espalhar a mesma tarefa em vários fontes
+											  Duplicidade de código na geração do Nosso Número acontece para não haver interferências nas rotinas que ja esta em uso (SigaVei/SigaPec)
+	*/
+	if !IsInCallStack( "U_xGBolVei" )	//ACSJ 27/05/2026 [CHAMADO 747] 		
+
+		aAreaAtu	:= FWGetArea()		
+
+		BeginSQL Alias cAliasSE1
+
+			SELECT 	SE1.R_E_C_N_O_ AS RECSE1	
+			FROM 	%table:SE1% SE1
+			WHERE 	E1_FILIAL 	= %xfilial:SE1%
+				AND E1_NUM		= %exp:SF2->F2_DOC%
+				AND E1_PREFIXO	= %exp:SF2->F2_SERIE%
+				AND E1_CLIENTE	= %exp:SF2->F2_CLIENTE%
+				AND E1_LOJA		= %exp:SF2->F2_LOJA%
+				AND SE1.%notdel%
+
+		EndSQL
+		
+		aDadosBanco	:= {}
+		aCB_RN_NN	:= {}
+
+		Do While (cAliasSE1)->( !Eof() )
+
+			SE1->( dbGoTo( (cAliasSE1)->RECSE1 ) )
+
+			If !SA6->( DbSeek(xFilial("SA6")+xBanco+xAgencia+xConta) )
+				Aviso(OemToAnsi("ATENÇÃO"),OemToAnsi("Banco não localizado"),{"OK"})
+				(cAliasSE1)->(	dbSkip() )
+				Loop
+			EndIf
+
+			If !SEE->( DbSeek(xFilial("SEE")+xBanco+xAgencia+xConta+xSubCt) )
+				Aviso(OemToAnsi("ATENÇÃO"),OemToAnsi("Não localizado banco no cadastro de parâmetros para envio"),{"OK"})
+				(cAliasSE1)->(	dbSkip() )
+				Loop
+			EndIf
+
+			//Geração do Nosso Número
+			// 001074 - titulo que ja tem Nosso Numero nao consome outro; sem numero, nao grava
+			cNUmBco := ""
+			If Empty(SE1->E1_NUMBCO)
+				cNUmBco := U_fGetNUmBco()
+				If Empty(cNUmBco)
+					(cAliasSE1)->(	dbSkip() )
+					Loop
+				EndIf
+			EndIf
+			
+			aDadosBanco := {	SEE->EE_CODIGO  							,;		//	[1]	Numero do Banco
+								SUBSTR(Alltrim(SA6->A6_NOME)	,1	,15)	,;		//	[2]	Nome do Banco
+								SUBSTR(SEE->EE_AGENCIA      	,1	,04) 	,;		//	[3]	Agência
+								SUBSTR(SA6->A6_NUMCON       	,1	,06) 	,;		//	[4]	Conta Corrente
+								SUBSTR(SA6->A6_DVCTA        	,1	,01)	,;		//	[5]	Dígito da conta corrente
+								SUBSTR(SEE->EE_CODCART      	,1	,03) 	,;
+								SUBSTR(SEE->EE_DVAGE        	,1	,01) 	,;
+								AllTrim(SA6->A6_NUMCON)}
+
+			If !Empty(SE1->E1_NUMBCO) // reimpressao
+
+				If aDadosBanco[1] == "001"
+					cNroDoc	:= StrZero(Val(SE1->E1_NUMBCO),5)
+				ElseIf aDadosBanco[1] = "237"					
+					cNroDoc := StrZero(Val(Substr(SE1->E1_NUMBCO,1,11)),11)
+				ElseIf aDadosBanco[1] == "341"
+					cNroDoc := StrZero(Val(SE1->E1_NUMBCO),8)
+				ElseIf aDadosBanco[1] == "033"
+					cNroDoc := StrZero(Val(SE1->E1_NUMBCO),12)
+				EndIf
+				
+			ElseIf !Empty(cNUmBco)   // a partir da 2 vez vez
+
+				If aDadosBanco[1] == "001"
+					cNroDoc	:= StrZero(Val(cNUmBco),5)
+				ElseIf aDadosBanco[1] = "237"
+					cNroDoc := StrZero(Val(cNUmBco),11)
+				ElseIf aDadosBanco[1] == "341"
+					cNroDoc := StrZero(Val(cNUmBco),8)
+				ElseIf aDadosBanco[1] == "033"
+					cNroDoc := StrZero(Val(cNUmBco),12)
+				EndIf
+			
+			Else
+				cNroDoc	:= StrZero(1,8)
+			EndIf
+
+			nVlrAbat := SomaAbat(SE1->E1_PREFIXO,SE1->E1_NUM,SE1->E1_PARCELA,"R",1,,SE1->E1_CLIENTE,SE1->E1_LOJA) + SE1->E1_DECRESC
+
+			aCB_RN_NN    := Ret_cBarra(	Subs(aDadosBanco[1],1,3)+"9" 	    			,;		//	Banco
+										Subs(aDadosBanco[3],1,4)						,;		//	Agencia
+										aDadosBanco[4]									,;		//	Conta
+										aDadosBanco[5]									,;		//	Digito da Conta
+										aDadosBanco[6]									,;		//	Carteira
+										AllTrim(SE1->E1_NUM)+AllTrim(SE1->E1_PARCELA)	,;		//	Documento
+										(SE1->E1_SALDO-nVlrAbat)						,;		//	Valor do Titulo
+										SE1->E1_VENCTO									,;		//	Vencimento               
+										SEE->EE_CODEMP                      			,;		//	Convenio
+										cNroDoc  										,;		//	Sequencial
+										Iif(SE1->E1_DECRESC > 0,.t.,.f.)				,;		//	Se tem desconto
+										SE1->E1_PARCELA									,;		//	Parcela
+										aDadosBanco[3])								  			//	Agencia Completa
+
+			If aDadosBanco[1] == "001"
+				cNumBco := SubStr(Alltrim(aCB_RN_NN[3]),1,11)+SubStr(Alltrim(aCB_RN_NN[3]),13,1)
+			ElseIf aDadosBanco[1] == "237"
+				cNumBco := SubStr(Alltrim(aCB_RN_NN[3]),4,13) 
+			ElseIf aDadosBanco[1] == "341"
+				cNumBco := SubStr(aCB_RN_NN[3],5,8)
+			ElseIf aDadosBanco[1] == "033"
+				cNumBco := Right(aCB_RN_NN[3],12)
+			EndIf
+			//---------
+
+			//Gravação de dados bancários
+			RecLock( "SE1"	,.F. )
+
+				If Empty( Alltrim(SE1->E1_NUMBCO) )
+					SE1->E1_NUMBCO 	:= StrTran( cNumBco	,"-"	,"" ) 	//cNumBco
+				Endif
+
+				SE1->E1_PORTADO := xBanco 								//Banco
+				SE1->E1_AGEDEP  := xAgencia		 						//Agencia
+				SE1->E1_CONTA   := xConta		  						//Conta
+				
+			SE1->( msUnlock() )
+			//---
+
+			(cAliasSE1)->( dbSkip() )
+		Enddo
+
+		(cAliasSE1)->( dbCloseArea() )	
+		FWRestArea( aAreaAtu )
+
+		Return( .T. )	
+
+	Endif
+	//------
 	lAdjustToLegacy := .T.
 
 	//Se for chamado pelo SIGAVEI OU SIGAPEC nao faz a impressao do Boleto
@@ -338,7 +486,16 @@ User Function RF01B062(xBanco,xAgencia,xConta,xSubCt,lSetup,cNotIni,cNotFim,cSer
 			lGravaSE1 := .T.
 		endif
 
-		cNUmBco := U_fGetNUmBco(lGravaSE1)
+		// 001074 - titulo que ja tem Nosso Numero nao consome outro; sem numero, nao grava
+		cNUmBco := ""
+		If Empty(SE1->E1_NUMBCO)
+			cNUmBco := U_fGetNUmBco(lGravaSE1)
+			If Empty(cNUmBco)
+				DbSelectArea("SE1")
+				dbSkip()
+				Loop
+			EndIf
+		EndIf
 
 		//uÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
 		//³ Posiciona o SA1 (Cliente)             ³
@@ -1048,58 +1205,57 @@ Return(_cRet)
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
 /*/
 
-Static Function ValidPerg()
-
-	Local _sAlias := Alias()
-	Local aRegs   := {}
-	Local i,j
-
-	dbSelectArea("SX1")
-	dbSetOrder(1)
-
-	cPerg := PADR(cPerg,10)
-	aAdd(aRegs,{cPerg,"01","De Prefixo     ?","","","mv_ch1","C",TamSX3("E1_PREFIXO")[1],0,0,"G","","MV_PAR01","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"02","Ate Prefixo    ?","","","mv_ch2","C",TamSX3("E1_PREFIXO")[1],0,0,"G","","MV_PAR02","","","","ZZZ"     ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"03","De Numero      ?","","","mv_ch3","C",TamSX3("F2_DOC")[1]    ,0,0,"G","","MV_PAR03","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"04","Ate Numero     ?","","","mv_ch4","C",TamSX3("F2_DOC")[1]    ,0,0,"G","","MV_PAR04","","","","ZZZZZZ"  ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"05","De Parcela     ?","","","mv_ch5","C",TamSX3("E1_PARCELA")[1],0,0,"G","","MV_PAR05","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"06","Ate Parcela    ?","","","mv_ch6","C",TamSX3("E1_PARCELA")[1],0,0,"G","","MV_PAR06","","","","Z"       ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"07","De Portador    ?","","","mv_ch7","C",3                      ,0,0,"G","","MV_PAR07","","","",""        ,"","","","","","","","","","","","","","","","","","","","","SA6","","","",""})
-	aAdd(aRegs,{cPerg,"08","Ate Portador   ?","","","mv_ch8","C",3                      ,0,0,"G","","MV_PAR08","","","","ZZZ"     ,"","","","","","","","","","","","","","","","","","","","","SA6","","","",""})
-	aAdd(aRegs,{cPerg,"09","De Cliente     ?","","","mv_ch9","C",TamSX3("A1_COD")[1]    ,0,0,"G","","MV_PAR09","","","",""        ,"","","","","","","","","","","","","","","","","","","","","SA1","","","",""})
-	aAdd(aRegs,{cPerg,"10","Ate Cliente    ?","","","mv_cha","C",TamSX3("A1_COD")[1]    ,0,0,"G","","MV_PAR10","","","","ZZZZZZ"  ,"","","","","","","","","","","","","","","","","","","","","SA1","","","",""})
-	aAdd(aRegs,{cPerg,"11","De Loja        ?","","","mv_chb","C",TamSX3("A1_LOJA")[1]   ,0,0,"G","","MV_PAR11","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"12","Ate Loja       ?","","","mv_chc","C",TamSX3("A1_LOJA")[1]   ,0,0,"G","","MV_PAR12","","","","ZZ"      ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"13","De Emissao     ?","","","mv_chd","D",8                      ,0,0,"G","","MV_PAR13","","","","01/01/80","","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"14","Ate Emissao    ?","","","mv_che","D",8                      ,0,0,"G","","MV_PAR14","","","","31/12/03","","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"15","De Vencimento  ?","","","mv_chf","D",8                      ,0,0,"G","","MV_PAR15","","","","01/01/80","","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"16","Ate Vencimento ?","","","mv_chg","D",8                      ,0,0,"G","","MV_PAR16","","","","31/12/03","","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"17","Do Bordero     ?","","","mv_chh","C",6                      ,0,0,"G","","MV_PAR17","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"18","Ate Bordero    ?","","","mv_chi","C",6                      ,0,0,"G","","MV_PAR18","","","","ZZZZZZ"  ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"19","SubConta       ?","","","mv_chj","C",3                      ,0,1,"G","","MV_PAR19","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"20","Banco          ?","","","mv_chk","C",3                      ,0,1,"G","","MV_PAR20","","","",""        ,"","","","","","","","","","","","","","","","","","","","","SA6","","","",""})
-	aAdd(aRegs,{cPerg,"21","Agencia        ?","","","mv_chl","C",5                      ,0,1,"G","","MV_PAR21","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-	aAdd(aRegs,{cPerg,"22","Conta          ?","","","mv_chm","C",10                     ,0,1,"G","","MV_PAR22","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
-
-	//aAdd(aRegs,{cPerg,"20","Env.E-mail     ?","","","mv_chk","N",1,0,2,"C","","MV_PAR20","Nao","","","","","Sim","","","","","","","","","","","","","","","","","","","","","","","",""})
-
-	For i:=1 to Len(aRegs)
-		If !dbSeek(cPerg+aRegs[i,2])
-			RecLock("SX1",.T.)
-			For j:=1 to FCount()
-				If j <= Len(aRegs[i])
-					FieldPut(j,aRegs[i,j])
-				Endif
-			Next
-			MsUnlock()
-		Endif
-	Next
-
-	dbSelectArea(_sAlias)
-
-Return()
-
-
+// Static Function ValidPerg()
+// Trecho descontinuado BSO MigCli
+//
+//    Local _sAlias := Alias()
+//    Local aRegs   := {}
+//    Local i,j
+//
+//    dbSelectArea("SX1")
+//    dbSetOrder(1)
+//
+//    cPerg := PADR(cPerg,10)
+//    aAdd(aRegs,{cPerg,"01","De Prefixo     ?","","","mv_ch1","C",TamSX3("E1_PREFIXO")[1],0,0,"G","","MV_PAR01","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"02","Ate Prefixo    ?","","","mv_ch2","C",TamSX3("E1_PREFIXO")[1],0,0,"G","","MV_PAR02","","","","ZZZ"     ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"03","De Numero      ?","","","mv_ch3","C",TamSX3("F2_DOC")[1]    ,0,0,"G","","MV_PAR03","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"04","Ate Numero     ?","","","mv_ch4","C",TamSX3("F2_DOC")[1]    ,0,0,"G","","MV_PAR04","","","","ZZZZZZ"  ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"05","De Parcela     ?","","","mv_ch5","C",TamSX3("E1_PARCELA")[1],0,0,"G","","MV_PAR05","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"06","Ate Parcela    ?","","","mv_ch6","C",TamSX3("E1_PARCELA")[1],0,0,"G","","MV_PAR06","","","","Z"       ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"07","De Portador    ?","","","mv_ch7","C",3                      ,0,0,"G","","MV_PAR07","","","",""        ,"","","","","","","","","","","","","","","","","","","","","SA6","","","",""})
+//    aAdd(aRegs,{cPerg,"08","Ate Portador   ?","","","mv_ch8","C",3                      ,0,0,"G","","MV_PAR08","","","","ZZZ"     ,"","","","","","","","","","","","","","","","","","","","","SA6","","","",""})
+//    aAdd(aRegs,{cPerg,"09","De Cliente     ?","","","mv_ch9","C",TamSX3("A1_COD")[1]    ,0,0,"G","","MV_PAR09","","","",""        ,"","","","","","","","","","","","","","","","","","","","","SA1","","","",""})
+//    aAdd(aRegs,{cPerg,"10","Ate Cliente    ?","","","mv_cha","C",TamSX3("A1_COD")[1]    ,0,0,"G","","MV_PAR10","","","","ZZZZZZ"  ,"","","","","","","","","","","","","","","","","","","","","SA1","","","",""})
+//    aAdd(aRegs,{cPerg,"11","De Loja        ?","","","mv_chb","C",TamSX3("A1_LOJA")[1]   ,0,0,"G","","MV_PAR11","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"12","Ate Loja       ?","","","mv_chc","C",TamSX3("A1_LOJA")[1]   ,0,0,"G","","MV_PAR12","","","","ZZ"      ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"13","De Emissao     ?","","","mv_chd","D",8                      ,0,0,"G","","MV_PAR13","","","","01/01/80","","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"14","Ate Emissao    ?","","","mv_che","D",8                      ,0,0,"G","","MV_PAR14","","","","31/12/03","","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"15","De Vencimento  ?","","","mv_chf","D",8                      ,0,0,"G","","MV_PAR15","","","","01/01/80","","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"16","Ate Vencimento ?","","","mv_chg","D",8                      ,0,0,"G","","MV_PAR16","","","","31/12/03","","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"17","Do Bordero     ?","","","mv_chh","C",6                      ,0,0,"G","","MV_PAR17","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"18","Ate Bordero    ?","","","mv_chi","C",6                      ,0,0,"G","","MV_PAR18","","","","ZZZZZZ"  ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"19","SubConta       ?","","","mv_chj","C",3                      ,0,1,"G","","MV_PAR19","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"20","Banco          ?","","","mv_chk","C",3                      ,0,1,"G","","MV_PAR20","","","",""        ,"","","","","","","","","","","","","","","","","","","","","SA6","","","",""})
+//    aAdd(aRegs,{cPerg,"21","Agencia        ?","","","mv_chl","C",5                      ,0,1,"G","","MV_PAR21","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//    aAdd(aRegs,{cPerg,"22","Conta          ?","","","mv_chm","C",10                     ,0,1,"G","","MV_PAR22","","","",""        ,"","","","","","","","","","","","","","","","","","","","",""   ,"","","",""})
+//
+//    //aAdd(aRegs,{cPerg,"20","Env.E-mail     ?","","","mv_chk","N",1,0,2,"C","","MV_PAR20","Nao","","","","","Sim","","","","","","","","","","","","","","","","","","","","","","","",""})
+//
+//    For i:=1 to Len(aRegs)
+//        If !dbSeek(cPerg+aRegs[i,2])
+//            RecLock("SX1",.T.)
+//            For j:=1 to FCount()
+//                If j <= Len(aRegs[i])
+//                    FieldPut(j,aRegs[i,j])
+//                Endif
+//            Next
+//            MsUnlock()
+//        Endif
+//    Next
+//
+//    dbSelectArea(_sAlias)
+//
+// Return()
 
 /*/
 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
@@ -1671,6 +1827,28 @@ Static Function Impres2(oPrint,aDadosEmp,aDadosTit,aDadosBanco,aDatSacado,aBolTe
 	oPrint:FWMSBAR("INT25" /*cTypeBar*/,61/*nRow*/ ,2/*nCol*/, aCB_RN_NN[1]/*cCode*/,oPrint/*oPrint*/,.T./*lCheck*/,/*Color*/,.T./*lHorz*/,0.0174/*74/*nWidth*/, 1/*nHeigth*/,.F./*lBanner*/,"Arial"/*cFont*/,NIL/*cMode*/,.F./*lPrint*/,1/*nPFWidth*/, 1/*nPFHeigth*/,.F./*lCmtr2Pix*/)
 	//oPrint:FWMsBar("INT25",nRow3 + 2690 ,5 ,aCB_RN_NN[1] , oPrint, .F.,,.T.,0.025, 1.1,.T.,"Arial",nil,.F.,1,1,.F.)
 
+     DbSelectArea("SE1")
+
+    If aDadosBanco[1] == "001"
+        cNumBco := SubStr(Alltrim(aCB_RN_NN[3]),1,11)+SubStr(Alltrim(aCB_RN_NN[3]),13,1)
+    ElseIf aDadosBanco[1] == "237"
+        cNumBco := SubStr(Alltrim(aCB_RN_NN[3]),4,13) 
+    ElseIf aDadosBanco[1] == "341"
+        cNumBco := SubStr(aCB_RN_NN[3],5,8)
+    ElseIf aDadosBanco[1] == "033"
+        cNumBco := Right(aCB_RN_NN[3],12)
+    EndIf
+
+    RecLock("SE1",.f.)
+    If Empty(Alltrim(SE1->E1_NUMBCO))
+        SE1->E1_NUMBCO     := StrTran(cNumBco,"-","") //cNumBco
+    Endif
+
+        SE1->E1_PORTADO := aDadosBanco[1] //Banco
+        SE1->E1_AGEDEP  := cAgencia          //Agencia
+        SE1->E1_CONTA   := cConta          //Conta
+    SE1->(Msunlock()) 
+
 	oPrint:EndPage() // Finaliza a pagina
 
 Return Nil
@@ -1738,7 +1916,9 @@ Static Function VerBco(cBanco)
 	cQuery += " FROM "+RetSqlName("SEE")+" SEE "
 	cQuery += " WHERE EE_FILIAL = '"+xFilial("SEE")+"' "
 	cQuery += " AND EE_CODIGO = '"+cBanco+"' "
-	cQuery += " AND SEE.D_E_L_E_T_ <> '*' "
+// Trecho descontinuado BSO MigCli
+//    cQuery += " AND SEE.D_E_L_E_T_ <> '*' "
+    cQuery += " AND SEE.D_E_L_E_T_ = ' ' "
 
 	U_MONTAQRY(cQuery,"TRB")
 
@@ -1774,7 +1954,7 @@ Exemplo da chamada da funcao
 
 cQuery := "SELECT COUNT(*) "
 cQuery += " FROM "+RetSqlName("SA1")+" SA1 (NOLOCK) "
-cQuery += " WHERE SA1.A1_FILIAL = '"+xFilial("SA1")+"' AND "
+cQuery += " WHERE SA1.A1_FILIAL = '"+xFilial("SA1")+"' AND " // Trecho Falso positivo BSO MigCli
 cQuery += " SA1.D_E_L_E_T_ <> '*' "
 cQuery += " ORDER BY A1_COD DESC "
 
@@ -1831,7 +2011,8 @@ Static Function xChasTit(cxFil,cNum)
 	
 	If Select(_cAliasVRK) <> 0
 		(_cAliasVRK)->(DbCloseArea())
-		Ferase(_cAliasVRK+GetDBExtension())
+// Trecho descontinuado BSO MigCli
+//        Ferase(_cAliasVRK+GetDBExtension())
 	Endif
 
 Return aRet
@@ -1869,7 +2050,7 @@ Trava a tabela SEE para evitar que se utlize a mesma numeracao de boletos em var
         + cAlias    , Caractere    , Indica o alias que sera verificado
     Retorno
         Retorna .T. ou .F. se conseguiu encontrar e travar
- 
+@history 15/12/2026; Wanderley M Silva; Chamado 001074 - trava por empresa (a SEE e comum as filiais), SEE devolvida posicionada e nao grava titulo sem numero
 /*/
  
 User Function fGetNUmBco(lGravaSE1,lDupli, lNew )
@@ -1897,14 +2078,14 @@ User Function fGetNUmBco(lGravaSE1,lDupli, lNew )
     SEE->(DbSetOrder(1))
 
 If lNew
-    While !LockByName("MULTIBOL", .T., .T.)
+    While !LockByName("MULTIBOL", .T., .F.)	// 001074 - por empresa: a SEE e a conta sao comuns as filiais
 		nX := 500
 		Sleep(nX)
     EndDo
 
 	cNUmBco := u_GetNoNumBco(SEE->EE_CODIGO, SEE->EE_AGENCIA,SEE->EE_DVAGE , SEE->EE_CONTA, SEE->EE_DVCTA, SEE->EE_SUBCTA,Str(nAno,4),SEE->EE_EXTFPRC,SEE->EE_CODCART)
 	
-	If (lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) .or. (lDuplicado .and. !Empty(SE1->E1_NUMBCO))
+	If !Empty(cNUmBco) .and. ((lGravaSE1 .and. Empty(SE1->E1_NUMBCO)) .or. (lDuplicado .and. !Empty(SE1->E1_NUMBCO)))	// 001074
 
 		cNNumSDig := cCarteira+StrZero(Val(cNUmBco),11) 															//Nosso Numero sem digito
 		cNUmBco   := cNNumSDig + AllTrim( modulo11( cNNumSDig,SEE->EE_CODIGO ) )													//Nosso Numero + Digito
@@ -1920,10 +2101,11 @@ If lNew
 		If TcSqlExec(cUpdate) < 0
 			Conout("Falha na execução do UPD da tabela SB8 dt validade, erro :" + TcSqlError() )
 		EndIf
+		SE1->(DbGoTo(SE1->(Recno())))	// 001074 - rele o titulo gravado pelo UPDATE
 	EndIf
 
 Else
-    While !LockByName("MULTIBOL", .T., .T.)
+    While !LockByName("MULTIBOL", .T., .F.)
 		nX := Random(1000,8000)
 		Sleep(nX)
     EndDo
@@ -2032,262 +2214,309 @@ Else
 		SE1NBCO->(DbCloseArea())
 	EndIf
 
-
-	FWRestArea(aAreaSEE)
-    FWRestArea(aArea)
-
 EndIf
 
-UnLockByName("MULTIBOL", .T., .T.)
+// 001074 - devolve a SEE posicionada nos dois fluxos
+FWRestArea(aAreaSEE)
+FWRestArea(aArea)
+
+UnLockByName("MULTIBOL", .T., .F.)
 
 Return cNUmBco
 
-/*/{Protheus.doc} GeraNumBco()
-	(long_description)
-	@type  Static Function
-	@author user
-	@since 18/09/2026
-	@version version
-	@param param_name, param_type, param_descr
-	@return return_var, return_type, return_description
-	@example
-	(examples)
-	@see (links_or_references)
+/*/{Protheus.doc} GeraNumBco
+Reserva na ZEE a proxima faixa de Nossos Numeros da SEE.
+@type    User Function
+@since   18/09/2026
+@param   lSoAtual, Logical  , .T. = reserva so para a SEE posicionada (a trava fica com quem chama); .F. = todas com faixa cadastrada
+@param   cErro   , Character, motivo da falha (por referencia)
+@return  Logical , .T. se reservou
+@history 15/12/2026; Wanderley M Silva; Chamado 001074 - reserva na fResFaixa, so para SEE com faixa, e devolve a SEE posicionada
 /*/
+User Function GeraNumBco(lSoAtual, cErro)
 
-User Function GeraNumBco()
+	Local lRet     := .T.
+	Local aAreaSEE := {}
 
-Local cFaixa := ""
-Local nI     := 1
-Local cAno   := str(YEAR(Date()),4)
+	Default lSoAtual := .F.
+	Default cErro    := ""
 
-DbSelectArea("SEE")
-SEE->(DbSetOrder(1))
-SEE->(DbGoTop())
+	If lSoAtual
+		lRet := fResFaixa(@cErro)
+	Else
+		DbSelectArea("SEE")
+		aAreaSEE := SEE->(FWGetArea())
 
-DbSelectArea("ZEE")
-ZEE->(DbSetOrder(1))
-ZEE->(DbGoTop())
-
-While !SEE->(Eof())
-	
-	For ni := 1 to 100
-		If !SoftLock("SEE")
+		While !LockByName("MULTIBOL", .T., .F.)
 			Sleep(500)
-		Else
+		EndDo
+
+		SEE->(DbSetOrder(1))
+		SEE->(DbGoTop())
+		While SEE->(!Eof())
+			// Subcontas de pagamento e de retorno nao tem faixa: nao reservam
+			If !Empty(SEE->EE_FAXFIM)
+				cErro := ""
+				If !fResFaixa(@cErro)
+					lRet := .F.
+					Conout("[MULTIBOL > GeraNumBco] " + cErro)
+				EndIf
+			EndIf
+			SEE->(DbSkip())
+		EndDo
+
+		UnLockByName("MULTIBOL", .T., .F.)
+		FWRestArea(aAreaSEE)
+	EndIf
+
+Return lRet
+
+/*/{Protheus.doc} fResFaixa
+Reserva na ZEE ate 5000 numeros para a SEE posicionada, a partir do maior entre
+a faixa atual da SEE (proximo numero), o inicio da faixa e o ultimo numero da
+ZEE (usado ou nao). Nao volta ao inicio quando a faixa acaba: devolve o motivo.
+@type    Static Function
+@author  Wanderley M Silva
+@since   15/12/2026
+@param   cErro  , Character, motivo da falha (por referencia)
+@return  Logical, .T. se reservou
+/*/
+Static Function fResFaixa(cErro)
+
+	Local lRet    := .F.
+	Local lTravou := .F.
+	Local nTent   := 0
+	Local nQtd    := 0
+	Local nIni    := 0
+	Local nFim    := 0
+	Local nProx   := 0
+	Local nTamZEE := GetSX3Cache("ZEE_FAXATU", "X3_TAMANHO")
+	Local nTamSEE := GetSX3Cache("EE_FAXATU", "X3_TAMANHO")
+	Local cAno    := StrZero(Year(Date()), 4)
+	Local cCta    := AllTrim(SEE->EE_CODIGO) + "/" + AllTrim(SEE->EE_AGENCIA) + "/" + AllTrim(SEE->EE_CONTA) + "/" + AllTrim(SEE->EE_SUBCTA)
+
+	For nTent := 1 To 100
+		If SEE->(SimpleLock())
+			lTravou := .T.
 			Exit
-		Endif
-	Next
+		EndIf
+		Sleep(500)
+	Next nTent
 
-	if nI >= 100
-		Conout("Nao foi possivel travar a tabela SEE")
-		SEE->(MsUnlock())
-		Exit
-	Endif
+	If !lTravou
+		cErro := "Parâmetros do banco " + cCta + " em uso por outro processo. Tente novamente."
+		Return .F.
+	EndIf
 
-	cFaixa := alltrim(SEE->EE_FAXATU)
-	cMax   := MaxZee(SEE->EE_CODIGO, SEE->EE_AGENCIA,SEE->EE_DVAGE , SEE->EE_CONTA, SEE->EE_DVCTA, SEE->EE_SUBCTA,cAno,SEE->EE_EXTFPRC,SEE->EE_CODCART)
-	
-	if cMax <= SEE->EE_FAXFIM
-			
-		For nI := 0 To 5000
-			cFaixa := Soma1(cFaixa)
-			
-			if cFaixa > SEE->EE_FAXFIM
-				cFaixa := SEE->EE_FAXINI
-				Exit
-			Endif
-			
-			Reclock('ZEE',.t.)
+	// Rele a SEE depois da trava: outra sessao pode ter acabado de reservar
+	SEE->(DbGoTo(SEE->(Recno())))
+
+	nIni := Val(SEE->EE_FAXINI)
+	nFim := fFimFaixa()
+
+	If nFim <= 0 .Or. nFim < nIni
+		cErro := "Faixa do Nosso Número não cadastrada ou inválida nos Parâmetros de Bancos (" + cCta + ")."
+	Else
+		nProx := Max(Max(Val(SEE->EE_FAXATU), nIni), MaxZee(nIni, nFim) + 1)
+		If nProx > nFim
+			cErro := "Faixa do Nosso Número esgotada nos Parâmetros de Bancos (" + cCta + ")."
+		ElseIf Len(AllTrim(Str(Min(nProx + 4999, nFim), 15, 0))) > nTamZEE
+			cErro := "O campo ZEE_FAXATU não comporta os números da faixa dos Parâmetros de Bancos (" + cCta + ")."
+		EndIf
+	EndIf
+
+	If Empty(cErro)
+		DbSelectArea("ZEE")
+		While nQtd < 5000 .And. nProx <= nFim
+			RecLock("ZEE", .T.)
 				ZEE->ZEE_FILIAL := FwFilial("ZEE")
 				ZEE->ZEE_CODCAR := SEE->EE_CODCART
 				ZEE->ZEE_EXTFPR := SEE->EE_EXTFPRC
 				ZEE->ZEE_AGENCI := SEE->EE_AGENCIA
 				ZEE->ZEE_DVAGE  := SEE->EE_DVAGE
-				ZEE->ZEE_CONTA  := SEE->EE_CONTA 
-				ZEE->ZEE_DVCTA  := SEE->EE_DVCTA 
+				ZEE->ZEE_CONTA  := SEE->EE_CONTA
+				ZEE->ZEE_DVCTA  := SEE->EE_DVCTA
 				ZEE->ZEE_SUBCTA := SEE->EE_SUBCTA
 				ZEE->ZEE_NUMBCO := SEE->EE_NUMBCO
 				ZEE->ZEE_FAXINI := SEE->EE_FAXINI
 				ZEE->ZEE_FAXFIM := SEE->EE_FAXFIM
-				ZEE->ZEE_FAXATU := cFaixa
+				ZEE->ZEE_FAXATU := StrZero(nProx, nTamZEE)
 				ZEE->ZEE_CODEMP := SEE->EE_CODEMP
-				ZEE->ZEE_ANO    := cAno 
+				ZEE->ZEE_ANO    := cAno
 				ZEE->ZEE_CODIGO := SEE->EE_CODIGO
 			ZEE->(MsUnlock())
-		
-		Next In
-	else
-		cFaixa := SEE->EE_FAXINI
-	endif
-	
-	RecLock("SEE",.F.)
-		SEE->EE_FAXATU := Soma1(cFaixa)
-	SEE->(MsUnlock())	
-	SEE->(DbSkip())
-EndDo
+			nProx++
+			nQtd++
+		EndDo
+		ZEE->(DbCommit())
 
-ZEE->(DbCommit())
-ZEE->(FKCOMMIT())
-ZEE->(DbCloseArea())
+		RecLock("SEE", .F.)
+			SEE->EE_FAXATU := StrZero(nProx, nTamSEE)	// proximo numero a reservar
+		SEE->(MsUnlock())
+		SEE->(DbCommit())
+		lRet := .T.
+	Else
+		SEE->(MsUnlock())
+	EndIf
 
-SEE->(DbCommit())
-SEE->(FKCOMMIT())
+Return lRet
 
+/*/{Protheus.doc} fFimFaixa
+Fim da faixa da SEE posicionada. No Bradesco o Nosso Numero tem 11 posicoes.
+@type    Static Function
+@author  Wanderley M Silva
+@since   15/12/2026
+@return  Numeric, ultimo numero permitido
+/*/
+Static Function fFimFaixa()
 
-Return
+	Local nFim := Val(SEE->EE_FAXFIM)
 
-/*/{Protheus.doc} GetNoNumBco()
-	(long_description)
-	@type  Static Function
-	@author user
-	@since 18/09/2026
-	@version version
-	@param param_name, param_type, param_descr
-	@return return_var, return_type, return_description
-	@example
-	(examples)
-	@see (links_or_references)
+	If AllTrim(SEE->EE_CODIGO) == "237"
+		nFim := Min(nFim, 99999999999)
+	EndIf
+
+Return nFim
+
+/*/{Protheus.doc} GetNoNumBco
+Consome da ZEE o proximo Nosso Numero livre da configuracao informada. Sem
+numero livre, reserva nova faixa. Espera a SEE posicionada na configuracao.
+@type    User Function
+@since   18/09/2026
+@return  Character, numero sem digito (vazio = falha, motivo no Help)
+@history 15/12/2026; Wanderley M Silva; Chamado 001074 - so usa registro da propria configuracao, rele depois da trava e nao fica em espera sem fim
 /*/
 User Function GetNoNumBco(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
-Local cNossoNum := ""
-Local aNUm := {}
 
-aNum := fQueryZee(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
-DbSelectArea("ZEE")
-ZEE->(DbSetOrder(1))
-ZEE->(DbGoTo(aNum[2]))
+	Local cNossoNum := ""
+	Local cErro     := ""
+	Local aRecZEE   := {}
+	Local nTent     := 0
+	Local nX        := 0
 
-While ZEE->(!Eof())
+	For nTent := 1 To 3
 
-	 IF Empty(ZEE->ZEE_USADO) .and. ZEE->(SimpleLock())
-			cNossoNum := ZEE->ZEE_FAXATU	
-			RecLock("ZEE",.F.)                    //alteracao
-				ZEE->ZEE_USADO	:= "S"
-			ZEE->(MsUnlock())
-			ZEE->(dbCommit())
-			ZEE->(FKCOMMIT())
+		aRecZEE := fQueryZee(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
+		DbSelectArea("ZEE")
+
+		For nX := 1 To Len(aRecZEE)
+			ZEE->(DbGoTo(aRecZEE[nX]))
+			If ZEE->(SimpleLock())
+				// Rele depois da trava: outra sessao pode ter usado o numero apos a consulta
+				ZEE->(DbGoTo(aRecZEE[nX]))
+				If Empty(ZEE->ZEE_USADO)
+					cNossoNum := ZEE->ZEE_FAXATU
+					RecLock("ZEE", .F.)
+						ZEE->ZEE_USADO := "S"
+					ZEE->(MsUnlock())
+					ZEE->(DbCommit())
+					Exit
+				EndIf
+				ZEE->(MsUnlock())
+			EndIf
+		Next nX
+
+		If !Empty(cNossoNum) .Or. !U_GeraNumBco(.T., @cErro)
 			Exit
+		EndIf
+
+	Next nTent
+
+	If Empty(cNossoNum)
+		If Empty(cErro)
+			cErro := "Não foi possível obter um Nosso Número livre para a subconta " + AllTrim(cSUBCTA) + "."
+		EndIf
+		Conout("[MULTIBOL > GetNoNumBco] " + cErro)
+		Help(" ", 1, "MULTIBOL", , cErro, 1, 0)
 	EndIf
-	ZEE->(DbSkip())
-EndDo
 
 Return cNossoNum
 
-
-/*/{Protheus.doc} fQueryZee()
-	(long_description)
-	@type  Static Function
-	@author user
-	@since 18/09/2026
-	@version version
-	@param param_name, param_type, param_descr
-	@return return_var, return_type, return_description
-	@example
-	(examples)
-	@see (links_or_references)
+/*/{Protheus.doc} fQueryZee
+Numeros livres da ZEE para a configuracao informada, dentro da faixa atual da
+SEE posicionada, que ainda nao foram usados em outro registro da ZEE (mesma
+conta e carteira) nem em titulo da SE1 (inclusive excluido).
+@type    Static Function
+@since   18/09/2026
+@return  Array, ate 50 RECNOs da ZEE, do menor para o maior numero
+@history 15/12/2026; Wanderley M Silva; Chamado 001074 - confere duplicidade na ZEE e na SE1 e devolve lista de candidatos da mesma configuracao
 /*/
+Static Function fQueryZee(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
 
-Static Function  fQueryZee(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
-Local cQuery := ""
-//Local  cCountAlias := GetNextAlias()
-Local  cAliasZEE := GetNextAlias()
-Local xRet := {}
+	Local cQuery    := ""
+	Local cAliasZEE := GetNextAlias()
+	Local aRet      := {}
 
-While Len(xRet) == 0
-
-	cQuery := " SELECT NVL(MIN(ZEE.ZEE_FAXATU), 0) as ZEE_FAXATU, NVL(MIN(ZEE.R_E_C_N_O_), 0) as RECNO "
-	cQuery += " FROM " + RetSqlName("ZEE") + " ZEE "
-	cQuery += " where   ZEE.ZEE_USADO = ' '"
-	cQuery += "     and ZEE.ZEE_CODIGO  = '" + cCODIGO + "' "
-	cQuery += "     and ZEE.ZEE_AGENCI  = '" + cAGENCI + "' "
-	cQuery += "     and ZEE.ZEE_DVAGE   = '" + cDVAGE  + "' "
-	cQuery += "     and ZEE.ZEE_CONTA   = '" + cCONTA  + "' "
-	cQuery += "     and ZEE.ZEE_DVCTA   = '" + cDVCTA  + "' "
-	cQuery += "     and ZEE.ZEE_SUBCTA  = '" + cSUBCTA + "' "
-	cQuery += "     and ZEE.ZEE_ANO     = '" + cAno    + "' "
-	cQuery += "     and ZEE.ZEE_EXTFPR  = '" + cExtFpr + "' "
-	cQuery += "     and ZEE.ZEE_CODCAR  = '" + cCODCAR + "' "
-	cQuery += "     and ZEE.D_E_L_E_T_  = ' ' "
-	cQuery += " Group by ZEE.ZEE_FILIAL, ZEE.ZEE_CODIGO, ZEE.ZEE_AGENCI, ZEE.ZEE_DVAGE, ZEE.ZEE_CONTA, ZEE.ZEE_DVCTA, ZEE.ZEE_SUBCTA, ZEE.ZEE_USADO, ZEE.ZEE_CODEMP, ZEE.ZEE_ANO, ZEE.ZEE_CODCAR, ZEE.ZEE_EXTFPR"
-
-	If Select(cAliasZEE) > 0
-		(cAliasZEE)->(DbCloseArea())
+	cQuery := " SELECT ZEE.R_E_C_N_O_ AS RECZEE "
+	cQuery += "   FROM " + RetSqlName("ZEE") + " ZEE "
+	cQuery += "  WHERE ZEE.ZEE_USADO   = ' ' "
+	cQuery += "    AND ZEE.ZEE_CODIGO  = '" + cCODIGO + "' "
+	cQuery += "    AND ZEE.ZEE_AGENCI  = '" + cAGENCI + "' "
+	cQuery += "    AND ZEE.ZEE_DVAGE   = '" + cDVAGE  + "' "
+	cQuery += "    AND ZEE.ZEE_CONTA   = '" + cCONTA  + "' "
+	cQuery += "    AND ZEE.ZEE_DVCTA   = '" + cDVCTA  + "' "
+	cQuery += "    AND ZEE.ZEE_SUBCTA  = '" + cSUBCTA + "' "
+	cQuery += "    AND ZEE.ZEE_ANO     = '" + cAno    + "' "
+	cQuery += "    AND ZEE.ZEE_EXTFPR  = '" + cExtFpr + "' "
+	cQuery += "    AND ZEE.ZEE_CODCAR  = '" + cCODCAR + "' "
+	cQuery += "    AND ZEE.D_E_L_E_T_  = ' ' "
+	cQuery += "    AND LPAD(TRIM(ZEE.ZEE_FAXATU), 12, '0') BETWEEN '" + StrZero(Max(Val(SEE->EE_FAXINI), 1), 12) + "' AND '" + StrZero(fFimFaixa(), 12) + "' "
+	cQuery += "    AND NOT EXISTS ( SELECT 1 FROM " + RetSqlName("ZEE") + " USO "
+	cQuery += "                      WHERE USO.ZEE_USADO  = 'S' "
+	cQuery += "                        AND USO.ZEE_CODIGO = ZEE.ZEE_CODIGO "
+	cQuery += "                        AND USO.ZEE_AGENCI = ZEE.ZEE_AGENCI "
+	cQuery += "                        AND USO.ZEE_CONTA  = ZEE.ZEE_CONTA "
+	cQuery += "                        AND USO.ZEE_CODCAR = ZEE.ZEE_CODCAR "
+	cQuery += "                        AND LPAD(TRIM(USO.ZEE_FAXATU), 12, '0') = LPAD(TRIM(ZEE.ZEE_FAXATU), 12, '0') ) "
+	// Bradesco: E1_NUMBCO = numero com 11 posicoes + digito
+	If AllTrim(cCODIGO) == "237"
+		cQuery += "    AND NOT EXISTS ( SELECT 1 FROM " + RetSqlName("SE1") + " SE1 "
+		cQuery += "                      WHERE SE1.E1_FILIAL = '" + xFilial("SE1") + "' "
+		cQuery += "                        AND SUBSTR(SE1.E1_NUMBCO, 1, 11) = SUBSTR(LPAD(TRIM(ZEE.ZEE_FAXATU), 12, '0'), 2, 11) ) "
 	EndIf
-	//TcQuery cQuery New Alias cAliasZEE
-	DbUseArea( .T. , 'TOPCONN' , TcGenQry( ,, cQuery) , cAliasZEE , .T. , .T. )
-	DbSelectArea((cAliasZEE))
-	(cAliasZEE)->(DbGoTop())
+	cQuery += "  ORDER BY LPAD(TRIM(ZEE.ZEE_FAXATU), 12, '0'), ZEE.R_E_C_N_O_ "
 
-	If (cAliasZEE)->(!Eof())
-		xRet := {(cAliasZEE)->ZEE_FAXATU,(cAliasZEE)->RECNO}
-	Else
-		u_GeraNumBco()
-	EndIf
+	MPSysOpenQuery(cQuery, cAliasZEE)
 
-EndDo
-
-If Type('cAliasZEE') == "C" .and. Select(cAliasZEE) > 0
+	While (cAliasZEE)->(!Eof()) .And. Len(aRet) < 50
+		aAdd(aRet, (cAliasZEE)->RECZEE)
+		(cAliasZEE)->(DbSkip())
+	EndDo
 	(cAliasZEE)->(DbCloseArea())
-EndIf
 
-Return xRet
+Return aRet
 
-
-/*/{Protheus.doc} MaxZee()
-	(long_description)
-	@type  Static Function
-	@author user
-	@since 18/09/2026
-	@version version
-	@param param_name, param_type, param_descr
-	@return return_var, return_type, return_description
-	@example
-	(examples)
-	@see (links_or_references)
+/*/{Protheus.doc} MaxZee
+Maior numero ja reservado na ZEE, usado ou nao e de qualquer ano, para a conta,
+subconta e carteira da SEE posicionada, dentro da faixa informada.
+@type    Static Function
+@since   18/09/2026
+@param   nIni   , Numeric, inicio da faixa
+@param   nFim   , Numeric, fim da faixa
+@return  Numeric, maior numero (0 = nenhum)
+@history 15/12/2026; Wanderley M Silva; Chamado 001074 - considera tambem os numeros usados e compara com o mesmo tamanho
 /*/
-Static Function MaxZee(cCODIGO, cAGENCI, cDVAGE, cCONTA, cDVCTA, cSUBCTA, cAno, cExtFpr,cCODCAR)
-Local cMaxSee := GetNextAlias()	
-Local cQuery  := ""
-Local cRet 	  := "0000000000"
+Static Function MaxZee(nIni, nFim)
 
-cQuery += " SELECT NVL(MAX(ZEE.ZEE_FAXATU), 0) as ZEE_FAXATU "
-cQuery += " FROM " + RetSqlName("ZEE") + " ZEE   "
-cQuery += " inner join " + RetSqlName("SEE") + " SEE on "
-cQuery += "         SEE.EE_CODIGO   = ZEE.ZEE_CODIGO "
-cQuery += "     and SEE.EE_AGENCIA  = ZEE.ZEE_AGENCI "
-cQuery += "     and SEE.EE_DVAGE    = ZEE.ZEE_DVAGE "
-cQuery += "     and SEE.EE_CONTA    = ZEE.ZEE_CONTA "
-cQuery += "     and SEE.EE_DVCTA    = ZEE.ZEE_DVCTA "
-cQuery += "     and SEE.EE_SUBCTA   = ZEE.ZEE_SUBCTA "
-cQuery += "     and SEE.EE_EXTFPRC  = ZEE.ZEE_EXTFPR "
-cQuery += "     and SEE.EE_CODCART  = ZEE.ZEE_CODCAR "
-cQuery += "     and SEE.D_E_L_E_T_  = ' ' "
-cQuery += " where   ZEE.ZEE_USADO = ' '"
-cQuery += "     and ZEE.ZEE_CODIGO  = '" + cCODIGO + "' "
-cQuery += "     and ZEE.ZEE_AGENCI  = '" + cAGENCI + "' "
-cQuery += "     and ZEE.ZEE_DVAGE   = '" + cDVAGE  + "' "
-cQuery += "     and ZEE.ZEE_CONTA   = '" + cCONTA  + "' "
-cQuery += "     and ZEE.ZEE_DVCTA   = '" + cDVCTA  + "' "
-cQuery += "     and ZEE.ZEE_SUBCTA  = '" + cSUBCTA + "' "
-cQuery += "     and ZEE.ZEE_ANO     = '" + cAno    + "' "
-cQuery += "     and ZEE.ZEE_EXTFPR  = '" + cExtFpr + "' "
-cQuery += "     and ZEE.ZEE_CODCAR  = '" + cCODCAR + "' "
-cQuery += "     and ZEE.D_E_L_E_T_  = ' ' "
-cQuery += " Group by ZEE.ZEE_FILIAL, ZEE.ZEE_CODIGO, ZEE.ZEE_AGENCI, ZEE.ZEE_DVAGE, ZEE.ZEE_CONTA, ZEE.ZEE_DVCTA, ZEE.ZEE_SUBCTA,ZEE.ZEE_CODEMP, ZEE.ZEE_ANO, ZEE.ZEE_CODCAR, ZEE.ZEE_EXTFPR
+	Local cQuery  := ""
+	Local cMaxZEE := GetNextAlias()
+	Local nRet    := 0
 
-If Select(cMaxSee) > 0
-	(cMaxSeeE)->(DbCloseArea())
-EndIf
+	cQuery := " SELECT MAX(LPAD(TRIM(ZEE.ZEE_FAXATU), 12, '0')) AS MAIOR "
+	cQuery += "   FROM " + RetSqlName("ZEE") + " ZEE "
+	cQuery += "  WHERE ZEE.ZEE_CODIGO = '" + SEE->EE_CODIGO  + "' "
+	cQuery += "    AND ZEE.ZEE_AGENCI = '" + SEE->EE_AGENCIA + "' "
+	cQuery += "    AND ZEE.ZEE_CONTA  = '" + SEE->EE_CONTA   + "' "
+	cQuery += "    AND ZEE.ZEE_SUBCTA = '" + SEE->EE_SUBCTA  + "' "
+	cQuery += "    AND ZEE.ZEE_CODCAR = '" + SEE->EE_CODCART + "' "
+	cQuery += "    AND ZEE.D_E_L_E_T_ = ' ' "
+	cQuery += "    AND LPAD(TRIM(ZEE.ZEE_FAXATU), 12, '0') BETWEEN '" + StrZero(nIni, 12) + "' AND '" + StrZero(nFim, 12) + "' "
 
-DbUseArea( .T. , 'TOPCONN' , TcGenQry( ,, cQuery) , cMaxSee , .T. , .T. )
-DbSelectArea((cMaxSee))
-(cMaxSee)->(DbGoTop())
+	MPSysOpenQuery(cQuery, cMaxZEE)
 
-If (cMaxSee)->(!Eof())
-	cRet := (cMaxSee)->ZEE_FAXATU
-endIf
+	If (cMaxZEE)->(!Eof())
+		nRet := Val(cValToChar((cMaxZEE)->MAIOR))
+	EndIf
+	(cMaxZEE)->(DbCloseArea())
 
-Return cRet
-
-
+Return nRet

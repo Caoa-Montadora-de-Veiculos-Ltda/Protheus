@@ -4,6 +4,8 @@
 
 #DEFINE CRLF Char(13) + Char(10)
 
+Static aTmpTab := {} // temporárias da integração em uso: {alias, objeto FWTemporaryTable}
+
 /* =====================================================================================
 Programa.:              ZEICF002
 Autor....:              CAOA - Valter Carvalho
@@ -12,7 +14,9 @@ Descricao / Objetivo:   Manipulação da Integração dos arquivos SIGAEIC recebimen
 Doc. Origem:
 Solicitante:            CAOA - Montadora - Anápolis
 Uso......:              IN100CLI_PE
-Obs......:
+Obs......:              08/12/2026 - Chamado 001052 - As temporárias (Int_DE, Int_DspHe, Int_DspTx, Int_DspDe, Int_FE e Int_FD)
+                        são usadas pela rotina padrão depois do ponto de entrada. Agora são excluídas só no
+                        fechamento da integração (FECHAR). Antes: "Alias does not exist: INT_DE".
 ===================================================================================== */
 
 User Function ZEICF002()
@@ -62,6 +66,10 @@ User Function ZEICF002()
 
            Aj_ArqDesp()
 
+        Case cParamIXB == "FECHAR"  // fim da integração: a rotina padrão já fechou os arquivos de trabalho
+
+            zDelTmp()
+
         EndCase
 
     End Sequence
@@ -92,6 +100,7 @@ Static Function Refaz_NF()
     if 1=2
         ValCpNF()  // validar se tem campo nao preenchido
     EndIf
+
 Return
 
 
@@ -104,6 +113,7 @@ Doc. Origem:
 Solicitante:            
 ===================================================================================== */
 Static Function Aj_ArqDesp()
+
     Refaz_Tb("DE", "INT_DE",     "NDE" + cRegNPA, {"NDEHOUSE"}, {"NDEHOUSE+NDETIPOREG"})
 
     Refaz_Tb("DH", "Int_DspHe",  "NDH" + cRegNPA, { "NDHHOUSE"}, { "NDHHOUSE" , "NDHINT_OK+NDHHOUSE" }   ) //DI
@@ -119,7 +129,7 @@ Static Function Aj_ArqDesp()
     CarregarTb( "Int_DspDe", "DE")
 
     ValCpDesp() 
-    
+
 Return
 
 
@@ -137,14 +147,17 @@ Campos:                 cCdFun  = String com o codigo da estrutura que vaiser re
 ===================================================================================== */
 Static Function Refaz_Tb(cCodFun, cAlias, cTb, aCampos, aIndex)
     Local i         := 0
-    Local lDel      := .F.
-    Local cNmTb     := (cAlias)->(DbInfo(10))   // nome da tabela
-
+ //   Local lDel      := .F.
+ //   Local cNmTb     := (cAlias)->(DbInfo(10))   // nome da tabela
+	Local oTmpTab
+	Local aInd1		:= {}	as Array
+/*
     If Select(cAlias) >0
         (cAlias)->(DbCloseArea())
     EndIf
 
     lDel := TCDelFile( cNmTb )
+*/
 
     aEstruDef := {}
     In100DefEstru(cCodFun) // seta no aEstruDef a estrutura dos campos
@@ -154,11 +167,53 @@ Static Function Refaz_Tb(cCodFun, cAlias, cTb, aCampos, aIndex)
     Next
 
     //Recriar e abrir tabela
-    MsCreate(cNmTb, aEstruDef, "TOPCONN")
-
+/*    MsCreate(cNmTb, aEstruDef, "TOPCONN")
     DbUseArea(.T., "TOPCONN", cNmTb, cAlias, .F.)
-
     ZIN100Ind( {{cAlias, cNmTb , aIndex }}   )
+*/
+For i:=1 to len(aIndex)  //efetue ajustes no tamanho das colunas
+	AAdd( aInd1, StrTokArr( aIndex[i], "+"))
+Next
+
+// descarta a temporária anterior do mesmo alias (a integração recria no ABRIR e no FIMAPPEND)
+zDelTmp(cAlias)
+
+U_CriaTabelaTemp(@oTmpTab, cAlias, aEstruDef, aInd1)
+
+// guarda o objeto: a rotina padrão continua usando a tabela depois do ponto de entrada
+AAdd( aTmpTab, { Upper(cAlias), oTmpTab } )
+
+Return
+
+
+/*=====================================================================================
+Programa.:              zDelTmp
+Autor....:              Joni Lima
+Data.....:              08/12/2026
+Descricao / Objetivo:   Exclui as tabelas temporárias da integração do despachante
+Doc. Origem:            Chamado 001052
+Parametros:             cAlias = alias a excluir; em branco exclui todas
+===================================================================================== */
+Static Function zDelTmp(cAlias)
+    Local nI := 0
+
+    Default cAlias := ""
+
+    For nI := Len(aTmpTab) To 1 Step -1
+
+        If Empty(cAlias) .Or. aTmpTab[nI, 1] == Upper(cAlias)
+
+            If ValType(aTmpTab[nI, 2]) == "O"
+                aTmpTab[nI, 2]:Delete() //Exclui a temporária
+            EndIf
+
+            ADel(aTmpTab, nI)
+            ASize(aTmpTab, Len(aTmpTab) - 1)
+
+        EndIf
+
+    Next
+
 Return
 
 
@@ -1101,3 +1156,21 @@ Static Function zTrataMsgSer()
         cErro := Nil
     EndIf */
 Return
+
+
+/*
+TESTE EM DEBUG DA MUDANÇA CRIATRAB PARA FWTEMPORARYTABLE
+*/
+/*
+User Function DBG_CriaTabelaTemp()
+	Private cRegNPA :=""
+
+	RpcSetType(2)
+	RpcSetEnv("01","2010022001")
+
+	Aj_ArqDesp()
+
+	Refaz_NF()
+
+Return Nil
+*/

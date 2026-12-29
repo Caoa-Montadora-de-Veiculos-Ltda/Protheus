@@ -7,6 +7,10 @@ If Findfunction("U_CMVFIN01")
 	U_CMVFIN01()
 EndIf
 
+//Define o TP SAP de acordo com a natureza - Chamado 000291/000541
+If Findfunction("U_F0129101")                    
+	U_F0129101(FUNNAME())
+Endif
 return() 
 		
 		

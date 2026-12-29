@@ -15,25 +15,107 @@ Obs.................:
 */
 
 User Function ITEM()
+	Local _lRet	  As Logical 
+	Local aArea	  As Array 
+	Local _cGrpMot As Character
+	Local _cGrpPec As Character
 
-Local _lRet	  		:= .T.
-Local aArea	  		:= GetArea()
-Local _cGrpPec  	:= AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+	_lRet	  := .T.
+	aArea	  := FWGetArea()
+	_cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+	_cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+
+	If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
+		_lRet := zMontadora()
+	ElseIf ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA GAP474
+		_lRet := zExecPE() //Executa o p.e. CaoaSp
+		//_lRet := zCaoaSp() //Executa o p.e. CaoaSp
+	EndIf
+
+	FWRestArea(aArea)
+
+Return(_lRet)
+/*
+==============================================================================================
+Programa.:              zMontadora
+Autor....:              Evandro Mariano
+Data.....:              08/11/2022
+Descricao / Objetivo:   Executa chamada Montadora
+===============================================================================================
+*/
+Static Function zMontadora()
+
+Local aParam 	:= PARAMIXB
+Local xRet   	:= .T.
+Local oObj   	:= ""
+Local cIdPonto 	:= ""
+Local cIdModel 	:= ""
+Local cFilSilt 	:= Alltrim(SuperGetMV("CAOA_ST006",.T.,"2010072005"))
+Local cCodProd 	:= ""
+Local _cGrpMot  := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
+Local _cGrpPec  := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
+ 
+If aParam <> NIL
+
+    oObj     := aParam[1]
+    cIdPonto := aParam[2]
+    cIdModel := aParam[3]
+    nOpcx := oObj:GetOperation()
 
    	If ( AllTrim(FWCodFil()) $ _cGrpPec ) //FRANCO DA ROCHA
 		_lRet := zExecPE() //Executa o p.e. CaoaSp
+	EndIf	
+
+	If cIdPonto == "MODELVLDACTIVE"
+		If FindFunction("U_F0122613")
+			xRet := U_F0122613()
+		EndIf
+	ElseIf cIdPonto == 'FORMCOMMITTTSPOS'
+	
+		If ( AllTrim(FWCodFil()) $ _cGrpPec ) .AND. Substr(M->B1_COD,1,1) = "R" //FRANCO DA ROCHA GAP474
+			If nOpcx == 3  .or.  nOpcx == 4  .or.  nOpcx == 5  //Inclusão ou Alteração ou Excluir
+        		cCodProd := M->B1_COD
+		        U_WSR004(cCodProd)
+			EndIf
+	
+		Else
+	
+			If nOpcx == 3 .OR. nOpcx == 4
+	
+	        	If Alltrim(SB1->B1_FILIAL) == SubStr(cFilSilt,1,Len(Alltrim(SB1->B1_FILIAL)))
+					RecLock("SB1", .F.)
+					//SB1->B1_XSILST  := 'N'
+					SB1->(MsUnlock())
+				EndIF
+
+	    	EndIf
+			
+		EndIf
+
+	ElseIf cIdPonto == 'FORMCOMMITTTSPRE'
+		//CAOA GAP FIS106
+		If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
+			If FindFunction("U_ZCOMF021") .And. FunName() <> "EICA130"
+    			U_ZCOMF021(oObj) // ataliza campos na SB1
+        	Endif
+
+		EndIf
+
 	EndIf
 
-   RestArea(aArea)
+EndIf
 
-Return(_lRet)
+Return xRet
 
 /*
 ==============================================================================================
-Programa.:              zCaoaSp
+Programa.:              zExecPE (antiga zCaoaSp)
 Autor....:              Evandro Mariano
 Data.....:              08/11/2022
 Descricao / Objetivo:   Executa chamada CaoaSp
+Alteracao:              11/11/2026 - Chamado 000959: funcao reativada. Estava toda comentada
+                        com a chamada ativa no U_ITEM, o que dava "cannot find function
+                        ZEXECPE" ao abrir o produto na filial Franco da Rocha.
 ===============================================================================================
 */
 Static Function zExecPE()
@@ -56,6 +138,7 @@ Local oModelSB5 	:= nil
 Local cMarPec		:= ""
 Local cDescMarc 	:= ""
 Local _cFilFRocha 	:= AllTrim(SuperGetMV("CMP_FIL301 ",,"2010033001"))
+Local _cGrpMot  	:= AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 
 If aParam <> NIL
 
@@ -95,13 +178,20 @@ If aParam <> NIL
 
 		EndIf
 
-	//ElseIf cIdPonto == 'FORMCOMMITTTSPRE'
+	ElseIf cIdPonto == 'FORMCOMMITTTSPRE'
+		If ( AllTrim(FWCodFil()) $ _cGrpMot ) //ANAPOLIS  GAP474	
 		
+			If FindFunction("U_ZCOMF021") .And. FunName() <> "EICA130"
+    			U_ZCOMF021(oObj) // ataliza campos na SB1
+        	Endif
+
+		EndIf
 
 	ElseIf cIdPonto == "BUTTONBAR"
-
+		xRet :={}
             //Criar um botão na barra de botões da rotina
-			xRet := {{"Caoa-Integrar RgLog", "Caoa-Integrar RgLog", {||U_ZWSR004(M->B1_COD,_lVisual)}}}
+			AAdd(xRet, {"Caoa-Integrar RgLog", "Caoa-Integrar RgLog", {|| U_ZWSR004(M->B1_COD, _lVisual)}})
+			AAdd(xRet, {"Audit Trail",         "Audit Trail",         {|| U_ZGENAUDIT('SB1', SB1->(Recno()))}})
 	
 	ElseIf cIdPonto =="FORMPRE" 
 		
@@ -212,7 +302,5 @@ aParam[3] == 'SB5DETAIL'
 aParam[4] == 'SETVALUE'
 aParam[5] == 'B5_MARPEC'
 aParam[6] == '000001'
-
-
 */
 

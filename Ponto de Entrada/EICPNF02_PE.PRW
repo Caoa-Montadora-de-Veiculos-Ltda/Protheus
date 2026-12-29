@@ -13,3 +13,4 @@ User Function EICPNF02()
 
     cUltSerNF := cSerie
 Return()
+

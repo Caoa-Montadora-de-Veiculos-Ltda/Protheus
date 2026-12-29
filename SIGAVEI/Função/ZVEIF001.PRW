@@ -96,6 +96,7 @@ Begin Sequence
     Endif
 	ZVF01PRC(_cMotivo)
 End Sequence
+
 Return Nil
 
 /*---------------------------------------------------------------------------------------
@@ -119,6 +120,9 @@ Local _nPos
 Local _cIndice1
 Local _cIndice2
 Local _nPosCpo
+
+Local oTmpTab1
+Local aInd1		:= {}	as Array
 
 SetFunName('ZVEIF001')
 
@@ -161,98 +165,82 @@ Begin Sequence
     AAdd(_aCampos,CriaCpoTB('VV1_OK'))
     AAdd(_aCampos,{'REGVV1',"N",10,0,"Registro","",""})
     AAdd(_aCampos,{'REGVB0',"N",10,0,"Registro","",""})
+AAdd( aInd1, {"VV1_CHAINT"})
+AAdd( aInd1, {"VV1_CHASSI"})
+AAdd( aInd1, {"VV1_PLAVEI"})
+U_CriaTabelaTemp(@oTmpTab1, "TRB", _aCampos, aInd1)
 
-    //A função CriaTrab() retorna o nome de um arquivo de trabalho que ainda não existe e dependendo dos parâmetros passados, pode criar um novo arquivo de trabalho.
-    _cArqTrb   := CriaTrab(_aCampos,.T.)
-    //Criar indices
-    _cIndice1 := Alltrim(CriaTrab(,.F.))
-    _cIndice1 := Left(_cIndice1,5) + Right(_cIndice1,2) + "A"
-    _cIndice2 := Left(_cIndice1,5) + Right(_cIndice1,2) + "B"
-    _cIndice3 := Left(_cIndice1,5) + Right(_cIndice1,2) + "C"
+aAdd(_aSeek,{"Chassis Interno"	,{{"","C",TamSx3("VV1_CHAINT")[1],0,RetTitle("VV1_CHAINT"),PesqPict( "VV1", "VV1_CHAINT")}} } )
+aAdd(_aSeek,{"Chassis"	        ,{{"","C",TamSx3("VV1_CHASSI")[1],0,RetTitle("VV1_CHASSI"),PesqPict( "VV1", "VV1_CHASSI")}} } )
+aAdd(_aSeek,{"Placa"	        ,{{"","C",TamSx3("VV1_PLAVEI")[1],0,RetTitle("VV1_PLAVEI"),PesqPict( "VV1", "VV1_PLAVEI")}} } )
 
-    //Se indice existir excluir
-    If File(_cIndice1+OrdBagExt())
-        FErase(_cIndice1+OrdBagExt())
-    EndIf
-    //A função dbUseArea abre uma tabela de dados na área de trabalho atual ou na primeira área de trabalho disponível
-    DbUseArea(.T.,,_cArqTrb,"TRB",Nil,.F.)
-    //A função IndRegua cria um índice temporário para o alias especificado, podendo ou não ter um filtro
-    IndRegua("TRB", _cIndice1, "VV1_CHAINT"	,,, "Chassis Interno ...")
-    IndRegua("TRB", _cIndice2, "VV1_CHASSI"	,,, "Chassis ...")
-    IndRegua("TRB", _cIndice3, "VV1_PLAVEI"	,,, "Placa ...")
+//Carregar arquivo temporario
+FwMsgRun(,{ || LoadPrev(_aVar,_cMotivo) }, STR0001, STR0032)  //Veículos / Aguarde
+//_oBrowse:AddButton(STR0261,{||FWMsgRun( ,{|| FopenPnTrab( (cAliasTrb)->RECNO, (cAliasTrb)->C9V_FILIAL, aChecks, "S-"+Substr((cAliasTrb)->C9V_NOMEVE,2,4),@oTabFilSel) },STR0079,STR0156) })	//"Exibir Painel do Trabalhador"#'Trabalhador'#'Abrindo Painel do Trabalhador'
 
-    //Fecha todos os índices da área de trabalho corrente.
-    DbClearIndex()
-    //Acrescenta uma ou mais ordens de determinado índice de ordens ativas da área de trabalho.
-    DbSetIndex(_cIndice1+OrdBagExt())
-    DbSetIndex(_cIndice2+OrdBagExt())
-    DbSetIndex(_cIndice3+OrdBagExt())
+DbSelectArea("TRB")
+TRB->(DbSetOrder(1))
+TRB->(DbGotop())
+_oBrowse := FWMarkBrowse():New()
+_oBrowse:SetDescription(OemToAnsi(STR0001 + " - "+ If(_cOper=="B",STR0004,STR0005) )) //Veículos | Bloqueio / Desbloqueio
+_oBrowse:SetAlias( "TRB" ) //Indica o alias da tabela que será utilizada no Browse
+_oBrowse:SetFieldMark( 'VV1_OK' )  //Necessario criar este campo na tabela tamanho 2 caracter  não utilizado
+//Cria botão sair caso não esteja previsto
+_oBrowse:ForceQuitButton()
+_oBrowse:SetMenuDef('ZVEIF001') //funcionalidade corrente  // Nome do fonte onde esta a função MenuDef
+_oBrowse:SetAmbiente(.T.) //Habilita a utilização da funcionalidade Ambiente no Browse
+_oBrowse:SetFixedBrowse(.T.)
+_oBrowse:SetWalkThru(.F.) //Habilita a utilização da funcionalidade Walk-Thru no Browse
+_oBrowse:SetTemporary(.T.) //Indica que o Browse utiliza tabela temporária
+_oBrowse:SetFilterDefault( "" ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
+_oBrowse:SetUseFilter(.T.)
+_oBrowse:SetDBFFilter(.T.)
+_oBrowse:DisableDetails()
+_oBrowse:DisableReport()
+_oBrowse:SetSeek(.T.,_aSeek) //Habilita a utilização da pesquisa de registros no Browse
+_oBrowse:AddLegend( "VV1_SITVEI = '0'"     , "BLUE"	    , OemToAnsi(STR0013)  )  // "Estoque"
+_oBrowse:AddLegend( "VV1_SITVEI = '1'"     , "BLACK"     , OemToAnsi(STR0014)  )  // "Vendido"
+_oBrowse:AddLegend( "VV1_SITVEI = '2'"     , "GREEN"     , OemToAnsi(STR0015)  )  // "Transito"
+_oBrowse:AddLegend( "VV1_SITVEI = '3'"     , "YELLOW"    , OemToAnsi(STR0016)  )  // "Remessa"
+_oBrowse:AddLegend( "VV1_SITVEI = '4'"     , "PINK" 	    , OemToAnsi(STR0017)  )  // "Consignado"
+_oBrowse:AddLegend( "VV1_SITVEI = '5'"     , "BROWN" 	, OemToAnsi(STR0018)  )  // "Transferido"
+_oBrowse:AddLegend( "VV1_SITVEI = '6'"     , "ORANGE"    , OemToAnsi(STR0019)  )  // "Reservado"
+_oBrowse:AddLegend( "VV1_SITVEI = '7'"     , "WHITE"     , OemToAnsi(STR0020)  )  // "Progresso"
+_oBrowse:AddLegend( "VV1_SITVEI = '8'"     , "RED" 	    , OemToAnsi(STR0021)  )  // "Pedido"
 
-    aAdd(_aSeek,{"Chassis Interno"	,{{"","C",TamSx3("VV1_CHAINT")[1],0,RetTitle("VV1_CHAINT"),PesqPict( "VV1", "VV1_CHAINT")}} } )
-    aAdd(_aSeek,{"Chassis"	        ,{{"","C",TamSx3("VV1_CHASSI")[1],0,RetTitle("VV1_CHASSI"),PesqPict( "VV1", "VV1_CHASSI")}} } )
-    aAdd(_aSeek,{"Placa"	        ,{{"","C",TamSx3("VV1_PLAVEI")[1],0,RetTitle("VV1_PLAVEI"),PesqPict( "VV1", "VV1_PLAVEI")}} } )
-
-	//Carregar arquivo temporario
-    FwMsgRun(,{ || LoadPrev(_aVar,_cMotivo) }, STR0001, STR0032)  //Veículos / Aguarde
-    //_oBrowse:AddButton(STR0261,{||FWMsgRun( ,{|| FopenPnTrab( (cAliasTrb)->RECNO, (cAliasTrb)->C9V_FILIAL, aChecks, "S-"+Substr((cAliasTrb)->C9V_NOMEVE,2,4),@oTabFilSel) },STR0079,STR0156) })	//"Exibir Painel do Trabalhador"#'Trabalhador'#'Abrindo Painel do Trabalhador'
-
-	DbSelectArea("TRB")
-    TRB->(DbSetOrder(1))
-	TRB->(DbGotop())   
-	_oBrowse := FWMarkBrowse():New()
-    _oBrowse:SetDescription(OemToAnsi(STR0001 + " - "+ If(_cOper=="B",STR0004,STR0005) )) //Veículos | Bloqueio / Desbloqueio
-	_oBrowse:SetAlias( "TRB" ) //Indica o alias da tabela que será utilizada no Browse
-    _oBrowse:SetFieldMark( 'VV1_OK' )  //Necessario criar este campo na tabela tamanho 2 caracter  não utilizado
-    //Cria botão sair caso não esteja previsto  
-    _oBrowse:ForceQuitButton()                  
-	_oBrowse:SetMenuDef('ZVEIF001') //funcionalidade corrente  // Nome do fonte onde esta a função MenuDef
-    _oBrowse:SetAmbiente(.T.) //Habilita a utilização da funcionalidade Ambiente no Browse
-    _oBrowse:SetFixedBrowse(.T.)
-    _oBrowse:SetWalkThru(.F.) //Habilita a utilização da funcionalidade Walk-Thru no Browse
-	_oBrowse:SetTemporary(.T.) //Indica que o Browse utiliza tabela temporária
-	_oBrowse:SetFilterDefault( "" ) //Exemplo de como inserir um filtro padrão >>> "TR_ST == 'A'"
-	_oBrowse:SetUseFilter(.T.)
-	_oBrowse:SetDBFFilter(.T.)
-    _oBrowse:DisableDetails()
-	_oBrowse:DisableReport()
-    _oBrowse:SetSeek(.T.,_aSeek) //Habilita a utilização da pesquisa de registros no Browse
-    _oBrowse:AddLegend( "VV1_SITVEI = '0'"     , "BLUE"	    , OemToAnsi(STR0013)  )  // "Estoque"
-    _oBrowse:AddLegend( "VV1_SITVEI = '1'"     , "BLACK"     , OemToAnsi(STR0014)  )  // "Vendido"
-    _oBrowse:AddLegend( "VV1_SITVEI = '2'"     , "GREEN"     , OemToAnsi(STR0015)  )  // "Transito"
-    _oBrowse:AddLegend( "VV1_SITVEI = '3'"     , "YELLOW"    , OemToAnsi(STR0016)  )  // "Remessa"
-    _oBrowse:AddLegend( "VV1_SITVEI = '4'"     , "PINK" 	    , OemToAnsi(STR0017)  )  // "Consignado"
-    _oBrowse:AddLegend( "VV1_SITVEI = '5'"     , "BROWN" 	, OemToAnsi(STR0018)  )  // "Transferido"
-    _oBrowse:AddLegend( "VV1_SITVEI = '6'"     , "ORANGE"    , OemToAnsi(STR0019)  )  // "Reservado"
-    _oBrowse:AddLegend( "VV1_SITVEI = '7'"     , "WHITE"     , OemToAnsi(STR0020)  )  // "Progresso"
-    _oBrowse:AddLegend( "VV1_SITVEI = '8'"     , "RED" 	    , OemToAnsi(STR0021)  )  // "Pedido"
-
-    For _nPos := 1 To Len(_aCampos)
-        //Campos que não serão exibidos no browse
-        If (_nPosCpo := Ascan(_aVar,{|x| AllTrim(x[1]) == AllTrim(_aCampos[_nPos,1])})) == 0
-            Loop
-        Endif
-   		_oBrowse:SetColumns(MontaColunas(_aCampos[_nPos,1],;     //_cCampo
-   										_aCampos[_nPos,5],;     //_cTitulo
-   										_nPos,;                 //_nArrData
-   										_aCampos[_nPos,6],;     //_cPicture
-   										 ,;                     //_nAlign
-   										_aCampos[_nPos,3],;     //_nSize
-   										_aCampos[_nPos,4],;     //_nDecimal
-   										_aCampos[_nPos,2],;     //_cTipo
-                                        _aCampos[_nPos,7],;     //_cCombo
-                                        _aVar[_nPosCpo,3]))     //Edita campo
-    Next   
-    _oBrowse:Activate()
+For _nPos := 1 To Len(_aCampos)
+	//Campos que não serão exibidos no browse
+	If (_nPosCpo := Ascan(_aVar,{|x| AllTrim(x[1]) == AllTrim(_aCampos[_nPos,1])})) == 0
+		Loop
+	Endif
+	_oBrowse:SetColumns(MontaColunas(_aCampos[_nPos,1],;     //_cCampo
+	_aCampos[_nPos,5],;     //_cTitulo
+	_nPos,;                 //_nArrData
+	_aCampos[_nPos,6],;     //_cPicture
+	,;                     //_nAlign
+	_aCampos[_nPos,3],;     //_nSize
+	_aCampos[_nPos,4],;     //_nDecimal
+	_aCampos[_nPos,2],;     //_cTipo
+	_aCampos[_nPos,7],;     //_cCombo
+	_aVar[_nPosCpo,3]))     //Edita campo
+Next
+_oBrowse:Activate()
 End Begin
 //Apagar arquivo twmporario criado
+/*
 If Select("TRB") <> 0
-   	TRB->(DbCloseArea())
-   	Ferase(_cAlias+GetDBExtension())
+	TRB->(DbCloseArea())
+	Ferase(_cAlias+GetDBExtension())
 	Ferase(_cIndice1+OrdBagExt())
 	Ferase(_cIndice2+OrdBagExt())
 	Ferase(_cIndice3+OrdBagExt())
 
-Endif  
+Endif
+*/
+If ValType(oTmpTab1)	==	"O"
+	oTmpTab1:Delete() //Exclui a temporária
+Endif
+
 return(Nil)
 
 USER fUNCTION ZVEITEST()
@@ -311,26 +299,26 @@ Begin Sequence
 	[n][15] Indica se a coluna será exibida nos detalhes do Browse
 	[n][16] Opções de carga dos dados (Ex: 1=Sim, 2=Não)
 	*/
-    //Caso o campo tenha opções de combo informar
-    If !Empty(_cCombo)
-        _aCombo     := StrTokArr(_cCombo, ';')
-    Endif    
-	_aColumn := {   _cTitulo,   ;   //01 
-                    _bData,     ;   //02
-                    _cTipo,     ;   //03
-                    _cPicture,  ;   //04
-                    _nAlign,    ;   //05
-                    _nSize,     ;   //06
-                    _nDecimal,  ;   //07
-                    _lEdita,    ;   //08
-                    {||.T.},    ;   //09
-                    .F.,        ;   //10
-                    _bFunction,    ;   //11
-                    _cCampo,      ;   //12
-                    {||.T.},    ;   //13
-                    .F.,        ;   //14
-                    .F.,        ;   //15
-                    _aCombo}        //16
+	//Caso o campo tenha opções de combo informar
+	If !Empty(_cCombo)
+		_aCombo     := StrTokArr(_cCombo, ';')
+	Endif
+	_aColumn := {   _cTitulo,   ;   //01
+	_bData,     ;   //02
+	_cTipo,     ;   //03
+	_cPicture,  ;   //04
+	_nAlign,    ;   //05
+	_nSize,     ;   //06
+	_nDecimal,  ;   //07
+	_lEdita,    ;   //08
+	{||.T.},    ;   //09
+	.F.,        ;   //10
+	_bFunction,    ;   //11
+	_cCampo,      ;   //12
+	{||.T.},    ;   //13
+	.F.,        ;   //14
+	.F.,        ;   //15
+	_aCombo}        //16
 End Sequence
 Return {_aColumn}
 
@@ -431,51 +419,51 @@ Begin Sequence
             Loop
         Endif
         */
-        If RecLock("TRB",.t.)
-            VV1->(DbGoto((_cAliasTRB)->NREGVV1))
-            VE1->(DbGoto((_cAliasTRB)->NREGVE1))
-            VV2->(DbGoto((_cAliasTRB)->NREGVV2))
-            VVC->(DbGoto((_cAliasTRB)->NREGVVC))
-            VB0->(DbGoto((_cAliasTRB)->NREGVB0))
-            For _nPos := 1 To Len(_aVar)
-                _cAlisDic  := _aVar[_nPos,2]
-                _nPosCpo   := TRB->(FieldPos(_aVar[_nPos,1])) 
-           		_xValor    := (_cAlisDic)->(FIELDGET((FieldPos(_aVar[_nPos,1]))))  //importante lembrar que a matriz tem que estar na mesma ordem de campos do select 
-           		TRB->(FieldPut(_nPosCpo, _xValor))
-            Next
-            //Guardar a posição 
-            TRB->REGVV1 := (_cAliasTRB)->NREGVV1
-            TRB->REGVB0 := (_cAliasTRB)->NREGVB0
-            If _lBloqueio
-                TRB->VB0_MOTBLO := _cMotivo
-       	        TRB->VB0_DATBLO := Date()
-                //não carrego a hora de bloqueio   
-	            //TRB->VB0_HORBLO := val(left(time(), 2) + substr(time(), 4, 2))
-            Else
-                TRB->VB0_MOTDES := _cMotivo
-                TRB->VB0_USUBLO := UsrFullName(TRB->VB0_USUBLO)
-            EndIf
-       		TRB->(MsUnLock())
-  	        //validar data de validade quando for bloqueio se a data for menor desbloquear automativamente
-            //tanto no bloqueio como no desbloqueio vira com a data de validade vencida no bloqueio desbloquear automaticamente e mostrar na tela
-            //no desbloqueio desbloquear e não mostrar na tela  
-            If VB0->(!Eof()) .and. !Empty(VB0->VB0_DATBLO) .and. VB0->VB0_DATVAL < Date() .and. ;
-                Empty(VB0->VB0_DATDES) .and. RecLock("VB0",.F.)
-	            VB0->VB0_DATDES := Date()
-	            VB0->VB0_HORDES := val(left(time(), 2) + substr(time(), 4, 2))
-	            VB0->VB0_USUDES := RetCodUsr()
-	            VB0->VB0_MOTDES := UPPER(STR0045) // "DESBLOQUEIO AUTOMATICO"
-                VB0->(MsUnlock())
-            Endif
-    	Endif
-    	(_cAliasTRB)->(DbSkip())
-    EndDo
- End Sequence
- Return _lRet
- If Select((_cAliasTRB)) <> 0
+If RecLock("TRB",.t.)
+	VV1->(DbGoto((_cAliasTRB)->NREGVV1))
+	VE1->(DbGoto((_cAliasTRB)->NREGVE1))
+	VV2->(DbGoto((_cAliasTRB)->NREGVV2))
+	VVC->(DbGoto((_cAliasTRB)->NREGVVC))
+	VB0->(DbGoto((_cAliasTRB)->NREGVB0))
+	For _nPos := 1 To Len(_aVar)
+		_cAlisDic  := _aVar[_nPos,2]
+		_nPosCpo   := TRB->(FieldPos(_aVar[_nPos,1]))
+		_xValor    := (_cAlisDic)->(FIELDGET((FieldPos(_aVar[_nPos,1]))))  //importante lembrar que a matriz tem que estar na mesma ordem de campos do select
+		TRB->(FieldPut(_nPosCpo, _xValor))
+	Next
+	//Guardar a posição
+	TRB->REGVV1 := (_cAliasTRB)->NREGVV1
+	TRB->REGVB0 := (_cAliasTRB)->NREGVB0
+	If _lBloqueio
+		TRB->VB0_MOTBLO := _cMotivo
+		TRB->VB0_DATBLO := Date()
+		//não carrego a hora de bloqueio
+		//TRB->VB0_HORBLO := val(left(time(), 2) + substr(time(), 4, 2))
+	Else
+		TRB->VB0_MOTDES := _cMotivo
+		TRB->VB0_USUBLO := UsrFullName(TRB->VB0_USUBLO)
+	EndIf
+	TRB->(MsUnLock())
+	//validar data de validade quando for bloqueio se a data for menor desbloquear automativamente
+	//tanto no bloqueio como no desbloqueio vira com a data de validade vencida no bloqueio desbloquear automaticamente e mostrar na tela
+	//no desbloqueio desbloquear e não mostrar na tela
+	If VB0->(!Eof()) .and. !Empty(VB0->VB0_DATBLO) .and. VB0->VB0_DATVAL < Date() .and. ;
+			Empty(VB0->VB0_DATDES) .and. RecLock("VB0",.F.)
+		VB0->VB0_DATDES := Date()
+		VB0->VB0_HORDES := val(left(time(), 2) + substr(time(), 4, 2))
+		VB0->VB0_USUDES := RetCodUsr()
+		VB0->VB0_MOTDES := UPPER(STR0045) // "DESBLOQUEIO AUTOMATICO"
+		VB0->(MsUnlock())
+	Endif
+Endif
+(_cAliasTRB)->(DbSkip())
+EndDo
+End Sequence
+Return _lRet
+If Select((_cAliasTRB)) <> 0
 	(_cAliasTRB)->(DbCloseArea())
 	Ferase(_cAliasTRB+GetDBExtension())
-Endif      
+Endif
 
 
 /*---------------------------------------------------------------------------------------
@@ -777,4 +765,20 @@ Local acols := _oBrowse:oBrowse:ACOLUMNS
 Return nOL   
 //_oBrowse:oBrowse:COLPOS()
 //_oBrowse:oBrowse:LEDITCELL
+*/
+
+
+/*
+TESTE EM DEBUG DA MUDANÇA CRIATRAB PARA FWTEMPORARYTABLE
+*/
+/*
+User Function DBG_CriaTabelaTemp()
+
+	RpcSetType(2)
+	RpcSetEnv("01","2010022001")
+
+	//U_ZVEIF001()
+    ZVF01PRC("B")
+
+Return Nil
 */

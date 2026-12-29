@@ -40,17 +40,16 @@ PRIVATE cTPMOV           := ' '
 PRIVATE _cQuery          := ' '
 PRIVATE cSubTit          := ' '
 PRIVATE cClifor          := ' '
-PRIVATE aSelFil  	     := {}
-PRIVATE cAliasQry  	     := GetNextAlias()
+PRIVATE aSelFil           := {}
+PRIVATE cAliasQry           := GetNextAlias()
 
 If FindFunction("TRepInUse") .And. TRepInUse()
-	//-- Interface de impressao
-	oReport := ReportDef()
-	oReport:PrintDialog()
+    //-- Interface de impressao
+    oReport := ReportDef()
+    oReport:PrintDialog()
 EndIf
 
 Return
-
 
 /*ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
@@ -73,51 +72,52 @@ Return
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
 /*/
 Static Function ReportDef()
-Local cPerg 	:= "FAT001"
+Local cPerg     := "FAT001"
 Local oReport
-Local lGestao   := FWSizeFilial() > 2	// Indica se usa Gestao Corporativa
+Local lGestao   := FWSizeFilial() > 2    // Indica se usa Gestao Corporativa
 
-CriaSx1(cPerg)
+// Trecho descontinuado BSO MigCli
+//CriaSx1(cPerg)
 Pergunte(cPerg,.F.)
 
 /* GESTAO - inicio */
 If MV_PAR01 == 1
-	nRegSM0 := SM0->(Recno())
-	aSelFil := AdmGetFil(.F.,.F.,"SFT")
-	SM0->(DBGOTO(nRegSM0))
+    nRegSM0 := SM0->(Recno())
+    aSelFil := AdmGetFil(.F.,.F.,"SFT")
+    SM0->(DBGOTO(nRegSM0))
 Endif
 
 If Empty(aSelFil)
-	Aadd(aSelFil,cFilAnt)
+    Aadd(aSelFil,cFilAnt)
 Endif
 
 oReport := TReport():New("CMFISR01","Relacao NFs de Apuracao PIS/COFINS para ZFM",cPerg, {|oReport| ReportPrint(oReport,cAliasQry)},;
 "Este programa tem como objetivo imprimir relatorio de acordo com os parametros informados pelo usuario. Faturamento")
 
-	oReport:nFontBody 		:= 07
-	oReport:nLineHeight 	:= 30
-	oReport:nLeftMargin 	:= 02
-	//oReport:nPageWidth	:= 
-	//oReport:SetPortrait(.T.)
-	oReport:SetLandscape(.T.)
-	oReport:SetTotalInLine(.F.)
-	oReport:ShowHeader()
-	oReport:SetMsgPrint("Gerando relatorio...")
-	oReport:HideParamPage()
-	oReport:DisableOrientation()
- 
+    oReport:nFontBody         := 07
+    oReport:nLineHeight     := 30
+    oReport:nLeftMargin     := 02
+    //oReport:nPageWidth    := 
+    //oReport:SetPortrait(.T.)
+    oReport:SetLandscape(.T.)
+    oReport:SetTotalInLine(.F.)
+    oReport:ShowHeader()
+    oReport:SetMsgPrint("Gerando relatorio...")
+    oReport:HideParamPage()
+    oReport:DisableOrientation()
+
 // Secao Principal  
 oSection1 := TRSection():New(oReport,"Relação de NFs - ZFM ",{cAliasQry},/*{Array com as ordens do relatório}*/,/*Campos do SX3*/,/*Campos do SIX*/)
-TRCell():New(oSection1,"FT_FILIAL"	,"SFT","FILIAL"    /*Alltrim(RetTitle("FILIAL"))*/    ,PesqPict("SFT","FT_FILIAL")  ,TamSX3("FT_FILIAL")[1] ,/*lPixel*/,{|| (cAliasQry)->FT_FILIAL })
-TRCell():New(oSection1,"FT_NFISCAL"	,"SFT","DOCUMENTO" /*/Alltrim(RetTitle("FT_CFOP"))*/  ,PesqPict("SFT","FT_NFISCAL") ,TamSX3("FT_NFISCAL")[1],/*lPixel*/,{|| (cAliasQry)->FT_NFISCAL })
-TRCell():New(oSection1,"FT_SERIE" 	,"SFT","SERIE"     /*/Alltrim(RetTitle("FT_CFOP")) */ ,PesqPict("SFT","FT_SERIE")   ,TamSX3("FT_SERIE")[1]  ,/*lPixel*/,{|| (cAliasQry)->FT_SERIE })
-TRCell():New(oSection1,"FT_ESPECIE"	,"SFT","ESPECIE"   /*Alltrim(RetTitle("E1_VENCREA"))*/,PesqPict("SFT","FT_ESPECIE") ,TamSX3("FT_ESPECIE")[1],/*lPixel*/,{|| (cAliasQry)->FT_ESPECIE })
-TRCell():New(oSection1,"FT_TIPOMOV"	,"SFT","MOVIMENTO" /*Alltrim(RetTitle("E1_VENCREA"))*/,PesqPict("SFT","FT_TIPOMOV") ,TamSX3("FT_TIPOMOV")[1],/*lPixel*/,{|| IIF((cAliasQry)->FT_TIPOMOV='E','ENTRADA','SAIDA')})
-TRCell():New(oSection1,"TIPO"   	,"SD1","TIPO"      /*Alltrim(RetTitle("E1_VENCREA"))*/,PesqPict("SFT","FT_NFISCAL") ,TamSX3("FT_NFISCAL")[1],/*lPixel*/,{|| (cAliasQry)->TIPO})
+TRCell():New(oSection1,"FT_FILIAL"    ,"SFT","FILIAL"    /*Alltrim(RetTitle("FILIAL"))*/    ,PesqPict("SFT","FT_FILIAL")  ,TamSX3("FT_FILIAL")[1] ,/*lPixel*/,{|| (cAliasQry)->FT_FILIAL })
+TRCell():New(oSection1,"FT_NFISCAL"    ,"SFT","DOCUMENTO" /*/Alltrim(RetTitle("FT_CFOP"))*/  ,PesqPict("SFT","FT_NFISCAL") ,TamSX3("FT_NFISCAL")[1],/*lPixel*/,{|| (cAliasQry)->FT_NFISCAL })
+TRCell():New(oSection1,"FT_SERIE"     ,"SFT","SERIE"     /*/Alltrim(RetTitle("FT_CFOP")) */ ,PesqPict("SFT","FT_SERIE")   ,TamSX3("FT_SERIE")[1]  ,/*lPixel*/,{|| (cAliasQry)->FT_SERIE })
+TRCell():New(oSection1,"FT_ESPECIE"    ,"SFT","ESPECIE"   /*Alltrim(RetTitle("E1_VENCREA"))*/,PesqPict("SFT","FT_ESPECIE") ,TamSX3("FT_ESPECIE")[1],/*lPixel*/,{|| (cAliasQry)->FT_ESPECIE })
+TRCell():New(oSection1,"FT_TIPOMOV"    ,"SFT","MOVIMENTO" /*Alltrim(RetTitle("E1_VENCREA"))*/,PesqPict("SFT","FT_TIPOMOV") ,TamSX3("FT_TIPOMOV")[1],/*lPixel*/,{|| IIF((cAliasQry)->FT_TIPOMOV='E','ENTRADA','SAIDA')})
+TRCell():New(oSection1,"TIPO"       ,"SD1","TIPO"      /*Alltrim(RetTitle("E1_VENCREA"))*/,PesqPict("SFT","FT_NFISCAL") ,TamSX3("FT_NFISCAL")[1],/*lPixel*/,{|| (cAliasQry)->TIPO})
 TRCell():New(oSection1,"FT_EMISSAO" ,"SFT","EMISSAO"   /*/Alltrim(RetTitle("FT_CFOP")) */ ,PesqPict("SFT","FT_EMISSAO") ,TamSX3("FT_EMISSAO")[1],/*lPixel*/,{|| (cAliasQry)->FT_EMISSAO })
-TRCell():New(oSection1,"FT_CLIEFOR"	,"SFT","CODIGO"    /*Alltrim(RetTitle("FT_NFISCAL"))*/,PesqPict("SFT","FT_CLIEFOR") ,TamSX3("FT_CLIEFOR")[1],/*lPixel*/,{|| (cAliasQry)->FT_CLIEFOR })
-TRCell():New(oSection1,"FT_LOJA" 	,"SFT","LOJA"      /*/Alltrim(RetTitle("FT_CFOP")) */ ,PesqPict("SFT","FT_LOJA")    ,TamSX3("FT_LOJA")[1]   ,/*lPixel*/,{|| (cAliasQry)->FT_LOJA })
-TRCell():New(oSection1,"NOME"   	,"   ","FORNECEDOR/CLIENTE",PesqPict("SA2","A2_NOME") ,30/*TamSX3("A2_NOME")[1]*/         ,/*lPixel*/,{|| (cAliasQry)->NOME })
+TRCell():New(oSection1,"FT_CLIEFOR"    ,"SFT","CODIGO"    /*Alltrim(RetTitle("FT_NFISCAL"))*/,PesqPict("SFT","FT_CLIEFOR") ,TamSX3("FT_CLIEFOR")[1],/*lPixel*/,{|| (cAliasQry)->FT_CLIEFOR })
+TRCell():New(oSection1,"FT_LOJA"     ,"SFT","LOJA"      /*/Alltrim(RetTitle("FT_CFOP")) */ ,PesqPict("SFT","FT_LOJA")    ,TamSX3("FT_LOJA")[1]   ,/*lPixel*/,{|| (cAliasQry)->FT_LOJA })
+TRCell():New(oSection1,"NOME"       ,"   ","FORNECEDOR/CLIENTE",PesqPict("SA2","A2_NOME") ,30/*TamSX3("A2_NOME")[1]*/         ,/*lPixel*/,{|| (cAliasQry)->NOME })
 TRCell():New(oSection1,"PIS"        ,"SD1","VALOR_PIS" /*Alltrim(RetTitle("FT_PRODUTO"))*/,PesqPict("SD1","D1_DESCZFP") ,TamSX3("D1_DESCZFP")[1],/*lPixel*/,{|| (cAliasQry)->PIS })
 TRCell():New(oSection1,"COFINS"     ,"SD1","VALOR_COF" /*Alltrim(RetTitle("FT_PRODUTO"))*/,PesqPict("SD1","D1_DESCZFC") ,TamSX3("D1_DESCZFC")[1],/*lPixel*/,{|| (cAliasQry)->COFINS })
 TRCell():New(oSection1,"DEV_PIS"    ,"SD1","DEV_PIS"   /*Alltrim(RetTitle("FT_PRODUTO"))*/,PesqPict("SD1","D1_DESCZFP") ,TamSX3("D1_DESCZFP")[1],/*lPixel*/,{|| IF((cAliasQry)->TIPO="DEVOLUCAO",(cAliasQry)->PIS,0) })
@@ -147,17 +147,16 @@ TRFunction():New(oSection1:Cell("VALOR_PIS") , "Total Cliente", "SUM", oBreak,/*
 TRFunction():New(oSection1:Cell("VALOR_COF") , "Total Cliente", "SUM", oBreak,/*cTitle*/,PesqPict("SD1","D1_DESCZFC"),            , .F., .F.)
 TRFunction():New(oSection1:Cell("REC_PIS")   , "Total Cliente", "SUM", oBreak,/*cTitle*/,PesqPict("SD1","D1_DESCZFC"),            , .F., .F.)
 TRFunction():New(oSection1:Cell("REC_COFINS"), "Total Cliente", "SUM", oBreak,/*cTitle*/,PesqPict("SD1","D1_DESCZFC"),            , .F., .F.)
-      
+
 //oBreak := TRBreak():New(oSection1, oSection1:Cell("FT_TIPOMOV"), "Total Movimento ",nil,"MOVIMENTO")    
 TRFunction():New(oSection1:Cell("VALOR_PIS") ,,"SUM",/*oBreak*/,/*cTitle*/,PesqPict("SD1","D1_DESCZFP"),/*uFormula*/, .F., .T.,.F.,,,,,)
-TRFunction():New(oSection1:Cell("VALOR_COF") ,,"SUM",/*oBreak*/,/*cTitle*/,PesqPict("SD1","D1_DESCZFP"),/*uFormula*/, .F., .T.,.F.,,,,,)	
+TRFunction():New(oSection1:Cell("VALOR_COF") ,,"SUM",/*oBreak*/,/*cTitle*/,PesqPict("SD1","D1_DESCZFP"),/*uFormula*/, .F., .T.,.F.,,,,,)    
 TRFunction():New(oSection1:Cell("DEV_PIS")   ,,"SUM",/*oBreak*/,/*cTitle*/,PesqPict("SD1","D1_DESCZFC"),            , .F., .T.)
 TRFunction():New(oSection1:Cell("DEV_COFINS"),,"SUM",/*oBreak*/,/*cTitle*/,PesqPict("SD1","D1_DESCZFC"),            , .F., .T.)
 TRFunction():New(oSection1:Cell("REC_PIS")   ,,"SUM",/*oBreak*/,/*cTitle*/,PesqPict("SD1","D1_DESCZFC"),            , .F., .T.)
 TRFunction():New(oSection1:Cell("REC_COFINS"),,"SUM",/*oBreak*/,/*cTitle*/,PesqPict("SD1","D1_DESCZFC"),            , .F., .T.)
 
 Return(oReport)
- 
 
 /*/
 ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
@@ -179,15 +178,15 @@ Return(oReport)
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß
 /*/
 Static Function ReportPrint(oReport,cAliasQry)
-Local aSRC 		:= {}
+Local aSRC         := {}
 Local cSaveArea
-Local cInicio	:= DtoS(mv_par02)
-Local cFim		:= DtoS(mv_par03)
-Local cDocIni	:= mv_par04
-Local cDocFim	:= mv_par05
-Local _cQuery 	:= ''
+Local cInicio    := DtoS(mv_par02)
+Local cFim        := DtoS(mv_par03)
+Local cDocIni    := mv_par04
+Local cDocFim    := mv_par05
+Local _cQuery     := ''
 Local cbakalias := '' 
-Local cTmpFil	:= ""   
+Local cTmpFil    := ""   
 //ÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿
 //³Query do relatório da secao 1                                           ³
 //ÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ
@@ -259,16 +258,15 @@ oReport:Section(1):EndQuery()
 oReport:Section(1):Init()
 PQuery(cAliasQry,oReport) //Imprime
 oReport:Section(1):Finish() 
- 
-Return
 
+Return
 
 /*ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
 ±±ÚÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄ¿±±
-±±³Programa  ³ PQuery	³ Autor ³ Antonio Carlos        ³ Data ³ 12/02/19 ³±±
+±±³Programa  ³ PQuery    ³ Autor ³ Antonio Carlos        ³ Data ³ 12/02/19 ³±±
 ±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÁÄÄÄÄÄÄÄÁÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄÄÄÄÁÄÄÄÄÄÄÄÄÄÄ´±±
-±±³Descri‡…o ³ Funcao para imprimir a Query				 				  ³±±
+±±³Descri‡…o ³ Funcao para imprimir a Query                                   ³±±
 ±±ÃÄÄÄÄÄÄÄÄÄÄÅÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ´±±
 ±±³Uso       ³                                                            ³±±
 ±±ÀÄÄÄÄÄÄÄÄÄÄÁÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙ±±
@@ -283,7 +281,7 @@ dBGotop()
 
 Do While (cAliasQry)->( !Eof() )
    IF (cAliasQry)->PIS > 0 .AND. (cAliasQry)->COFINS > 0
-   	      
+
       IF (cAliasQry)->TIPO = "NORMAL"
          nRecNPIS := nRecNPIS + (cAliasQry)->PIS 
          nRecNCOF := nRecNCOF + (cAliasQry)->COFINS
@@ -292,76 +290,76 @@ Do While (cAliasQry)->( !Eof() )
          _nRecDP  := _nRecDP  + (cAliasQry)->PIS
          _nRecDC  := _nRecDC  + (cAliasQry)->COFINS
          _nTotalC := _nTotalC + (cAliasQry)->PIS          
-      ENDIF	
+      ENDIF    
 
- 	   oReport:Section(1):PrintLine()
- 	   
+        oReport:Section(1):PrintLine()
+
    ENDIF
-   	
+
    (cAliasQry)->( DbSkip() )
-	
+
     If oReport:Cancel()
-		Exit
-	EndIf
- 
-	oReport:IncMeter()
+        Exit
+    EndIf
+
+    oReport:IncMeter()
 
 EndDo
 
 IF _nTotalP > _nTotalC //Trocar o Titulo final do relatório
-	//oReport:aSection[1]:aBreak[3]:bTotalText := {|| 'TOTAL A RECOLHER   '}
-	oReport:bTotalText := {|| 'TOTAL A RECOLHER   '}	
+    //oReport:aSection[1]:aBreak[3]:bTotalText := {|| 'TOTAL A RECOLHER   '}
+    oReport:bTotalText := {|| 'TOTAL A RECOLHER   '}    
 Else
-	//oReport:aSection[1]:aBreak[3]:bTotalText := {|| 'TOTAL A TRANSPORTAR'}
-	oReport:bTotalText := {|| 'TOTAL A TRANSPORTAR '}	
+    //oReport:aSection[1]:aBreak[3]:bTotalText := {|| 'TOTAL A TRANSPORTAR'}
+    oReport:bTotalText := {|| 'TOTAL A TRANSPORTAR '}    
 EndIf
 
 Return
 
-
 /*ÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜÜ
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
 ±±ÉÍÍÍÍÍÍÍÍÍÍÑÍÍÍÍÍÍÍÍÍÍËÍÍÍÍÍÍÍÑÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍËÍÍÍÍÍÍÑÍÍÍÍÍÍÍÍÍÍÍÍÍ»±±
-±±ºPrograma  ³CriaSx1   ºAutor  ³   	    		 º Data ³ FEV/2019    º±±
+±±ºPrograma  ³CriaSx1   ºAutor  ³                    º Data ³ FEV/2019    º±±
 ±±ÌÍÍÍÍÍÍÍÍÍÍØÍÍÍÍÍÍÍÍÍÍÊÍÍÍÍÍÍÍÏÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÊÍÍÍÍÍÍÏÍÍÍÍÍÍÍÍÍÍÍÍÍ¹±±
-±±ºDesc.     ³Rotina para criaçao do grupo de perguntas	  		          º±±
-±±º                  .				                                      º±±
+±±ºDesc.     ³Rotina para criaçao do grupo de perguntas                        º±±
+±±º                  .                                                      º±±
 ±±ÌÍÍÍÍÍÍÍÍÍÍØÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍ¹±±
-±±ºUso       ³                                            	              º±±
+±±ºUso       ³                                                              º±±
 ±±ÈÍÍÍÍÍÍÍÍÍÍÏÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍ¼±±
 ±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±±
 ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß*/
-Static Function CriaSx1(cPerg)
-Local aArea    := GetArea()    				// Salva ambiente atual para posterior restauracao
-Local aPerg    := {}						// Array com dados referentes ao pergunte a ser criado
-Local aHelpPor := {} 						// Texto de help para parametros
-Local _sAlias  := Alias()
-Local aRegs    := {}
-Local i,j
-
-dbSelectArea("SX1")
-dbgotop()
-dbSetOrder(1)  
-
-cPerg := PADR(cPerg,10)
-   AAdd(aRegs,{cPerg,"01","Seleciona Filiais?","","","mv_ch1","N",01,0,0,"C","","MV_PAR01","Sim","","","","","Não","","","","","","","","","","","","","","","","","","","","",""})
-   AAdd(aRegs,{cPerg,"02","Data inicial","","","mv_ch2","D",08,0,0,"G","","MV_PAR02","","","","","","","","","","","","","","","","","","","","","","","","","","","","Data Inicial de Aprovação"})
-   AAdd(aRegs,{cPerg,"03","Data final","","","mv_ch3","D",08,0,0,"G","","MV_PAR03","","","","","","","","","","","","","","","","","","","","","","","","","","",""})
-   AAdd(aRegs,{cPerg,"04","Doc inicial","","","mv_ch4","C",09,0,0,"G","","MV_PAR04","","","","","","","","","","","","","","","","","","","","","","","","","","",""})
-   AAdd(aRegs,{cPerg,"05","Doc final","","","mv_ch5","C",09,0,0,"G","","MV_PAR05","","","","ZZZZZZZZZ","","","","","","","","","","","","","","","","","","","","","","",""})
-
-For i := 1 to Len(aRegs)
-	If !dbSeek(cPerg + aRegs[i, 2])
-		RecLock("SX1", .T.)
-		For j := 1 to FCount()
-			If j <= Len(aRegs[i])
-				FieldPut(j, aRegs[i, j])
-			Endif
-		Next
-		MsUnlock()
-	Endif
-Next
-
-DbSelectArea(_sAlias)
-RestArea(aArea)
-Return 
+// Trecho descontinuado BSO MigCli
+//Static Function CriaSx1(cPerg)
+//Local aArea    := GetArea()                    // Salva ambiente atual para posterior restauracao
+//Local aPerg    := {}                        // Array com dados referentes ao pergunte a ser criado
+//Local aHelpPor := {}                         // Texto de help para parametros
+//Local _sAlias  := Alias()
+//Local aRegs    := {}
+//Local i,j
+//
+//dbSelectArea("SX1")
+//dbgotop()
+//dbSetOrder(1)  
+//
+//cPerg := PADR(cPerg,10)
+//   AAdd(aRegs,{cPerg,"01","Seleciona Filiais?","","","mv_ch1","N",01,0,0,"C","","MV_PAR01","Sim","","","","","Não","","","","","","","","","","","","","","","","","","","","",""})
+//   AAdd(aRegs,{cPerg,"02","Data inicial","","","mv_ch2","D",08,0,0,"G","","MV_PAR02","","","","","","","","","","","","","","","","","","","","","","","","","","","","Data Inicial de Aprovação"})
+//   AAdd(aRegs,{cPerg,"03","Data final","","","mv_ch3","D",08,0,0,"G","","MV_PAR03","","","","","","","","","","","","","","","","","","","","","","","","","","",""})
+//   AAdd(aRegs,{cPerg,"04","Doc inicial","","","mv_ch4","C",09,0,0,"G","","MV_PAR04","","","","","","","","","","","","","","","","","","","","","","","","","","",""})
+//   AAdd(aRegs,{cPerg,"05","Doc final","","","mv_ch5","C",09,0,0,"G","","MV_PAR05","","","","ZZZZZZZZZ","","","","","","","","","","","","","","","","","","","","","","",""})
+//
+//For i := 1 to Len(aRegs)
+//    If !dbSeek(cPerg + aRegs[i, 2])
+//        RecLock("SX1", .T.)
+//        For j := 1 to FCount()
+//            If j <= Len(aRegs[i])
+//                FieldPut(j, aRegs[i, j])
+//            Endif
+//        Next
+//        MsUnlock()
+//    Endif
+//Next
+//
+//DbSelectArea(_sAlias)
+//RestArea(aArea)
+//Return 

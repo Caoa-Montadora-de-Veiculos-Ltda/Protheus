@@ -80,111 +80,111 @@ Static cSayDescPrd 	:= ""
 
 User Function ZPECF030
 	Begin Sequence
-		Private FreWindow := FreAcWindow():New("SB1")	
+		Private FreWindow := FreAcWindow():New("SB1")
 		Private _cAliasPlan := ""
 		Private _aFil     	 := {}
 		//Private _OBrPlaneja
-		Private oArea    
+		Private oArea
 		Private oPanelVis
-		Private _oBrRelac   
-		Private	_aPrdREL 
-		Private _oBrEstVenda   
+		Private _oBrRelac
+		Private	_aPrdREL
+		Private _oBrEstVenda
 		Private	_aPrdEstVenda
-		Private _oBrDetalhe   
+		Private _oBrDetalhe
 		Private	_aDetalhe := {}
 
 		//lPanel := .T.
-		
+
 		FreWindow:Init()
 		FreWindow:Show()
 	End Sequence
 	If Select(_cAliasPlan) <> 0
 		(_cAliasPlan)->(DbCloseArea())
 		Ferase(_cAliasPlan+GetDBExtension())
-	Endif      
+	Endif
 Return .T.
 
 
-Static lFWCodFil 	:= .T.
+	Static lFWCodFil 	:= .T.
 //Static _cAliasPlan 	:= {}
-Static _aColuna		:= {}
-Class FreAcWindow
-	Data oArea 			As Object
-	// largura x altura
-	Data nWidth 		As Object
-	Data nHeight 		As Object
-	// objetos auxiliares de interface
-	Data oLayout 		As Object
-	Data oSidebar 		As Object
-	// painÃ©is esquerdos
-	Data oPanelSearch 	As Object
-	Data oPanelChart 	As Object
-	Data oPanelDados 	As Object // exclusivo para SE5
-	// painÃ©is centrais
-	Data oPanelBrowse 	As Object
-	Data oPanelVis 		As Object
-	// painÃ©is direitos	
-	Data oPanelEVenda 	As Object
-	Data oPanelDetalhe 	As Object
-	// objetos necessários para a interface	
-	Data oGetData 		As Object
-	Data oPrn 			As Object
-	Data _oBrPlan 		As Object
-	Data oTOleContainer As Object
-	Data oOle 			As Object
-	Data oScroll 		As Object
-	Data oBrwse 		AS Object
-	Data oDlg 			As Object
-	Data oTreeAccounts 	As Object
+	Static _aColuna		:= {}
+	Class FreAcWindow
+		Data oArea 			As Object
+		// largura x altura
+		Data nWidth 		As Object
+		Data nHeight 		As Object
+		// objetos auxiliares de interface
+		Data oLayout 		As Object
+		Data oSidebar 		As Object
+		// painÃ©is esquerdos
+		Data oPanelSearch 	As Object
+		Data oPanelChart 	As Object
+		Data oPanelDados 	As Object // exclusivo para SE5
+		// painÃ©is centrais
+		Data oPanelBrowse 	As Object
+		Data oPanelVis 		As Object
+		// painÃ©is direitos
+		Data oPanelEVenda 	As Object
+		Data oPanelDetalhe 	As Object
+		// objetos necessários para a interface
+		Data oGetData 		As Object
+		Data oPrn 			As Object
+		Data _oBrPlan 		As Object
+		Data oTOleContainer As Object
+		Data oOle 			As Object
+		Data oScroll 		As Object
+		Data oBrwse 		AS Object
+		Data oDlg 			As Object
+		Data oTreeAccounts 	As Object
 
-	Data aPergunte 		As Array
-	Data oChart 		As Array
+		Data aPergunte 		As Array
+		Data oChart 		As Array
 
-	Data oSayDescPrd 	As Object
-	Data oSayUltCMP 	As Object
-	Data oSayUltVND 	As Object
+		Data oSayDescPrd 	As Object
+		Data oSayUltCMP 	As Object
+		Data oSayUltVND 	As Object
 
-	Data cSayDescPrd 	As String
-	//Data cSayUltCMP		As String
-	//Data cSayUltVND 	As String
+		Data cSayDescPrd 	As String
+		//Data cSayUltCMP		As String
+		//Data cSayUltVND 	As String
 
-	// alias de trabalho	
-	Data cAliasFile 	As String
-	// construtor
-	Method New() Constructor
-	// construção de tela	
-	Method CreateLeftColumn()
-	Method CreateRightColumn()
-	Method CreateCenterColumn()
-	//Method FilterFile()
-	// atualizaÃ§Ã£o
-	Method Refresh()	
-	Method RefreshSearch()
-	Method RefreshPrd()
-	// métodos accessors (get-set)
-	Method GetPergSize()
-	Method GetPerg()
+		// alias de trabalho
+		Data cAliasFile 	As String
+		// construtor
+		Method New() Constructor
+		// construção de tela
+		Method CreateLeftColumn()
+		Method CreateRightColumn()
+		Method CreateCenterColumn()
+		//Method FilterFile()
+		// atualizaÃ§Ã£o
+		Method Refresh()
+		Method RefreshSearch()
+		Method RefreshPrd()
+		// métodos accessors (get-set)
+		Method GetPergSize()
+		Method GetPerg()
 
-	Method SetBrowseTitle()
+		Method SetBrowseTitle()
 
-	Method SetDadosTitle()
-	Method GetDadosTitle()
+		Method SetDadosTitle()
+		Method GetDadosTitle()
 
-	Method SetChartTitle()
-	
-	Method GetVisPanel()
-		
-	Method GetAlias()
-	Method SetAlias()
+		Method SetChartTitle()
 
-	// outros
-	Method Init()
-	Method Show()
-	Method ShowViewPanel()
-	Method DimObj()
-	Method PesqSKU()
+		Method GetVisPanel()
 
-EndClass
+		Method GetAlias()
+		Method SetAlias()
+
+		// outros
+		Method Init()
+		Method Show()
+		Method ShowViewPanel()
+		Method DimObj()
+		Method PesqSKU()
+
+	EndClass
 
 /* ----------------------------------------------------------------------------
 
@@ -293,7 +293,7 @@ Begin Sequence
 	FaMyBar(Self:oPanelDados, , , {{1, "Pedido de Compras"		, {||ZPECF30CMP()},"PEDIDO"}}	, 	, .F., .F.)	 
 	FaMyBar(Self:oPanelDados, , , {{2, "Listagem Entrada/Saida"	, {||ZPECF30KAR()},"FATIMG32"}}	, 	, .F., .F.)	 
 	FaMyBar(Self:oPanelDados, , , {{3, "Invoice"				, {||ZPECF30INV()},"AVIAO"}}	,  	, .F., .F.)	 				  
-	FaMyBar(Self:oPanelDados, , , {{4, "Orçamento"				, {||ZPECF30ORC()},"PRECO"}} ,  	, .F., .F.)	 
+  	FaMyBar(Self:oPanelDados, , , {{4, "Orçamento"				, {||ZPECF30ORC()},"PRECO"}} ,  	, .F., .F.)	 
 	FaMyBar(Self:oPanelDados, , , {{5, "Picking"				, {||ZPECF30PIK()},"TMSIMG32"}}	,   , .F., .F.)	 
 //	FaMyBar(Self:oPanelDados, , , {{6, "Saldo WIS"				, {||ZPECF30WIS()},"CONTAINR"}} ,  	, .F., .F.)	 
 //	NÃO EXISTE  MAIS CONTRATO COM O WIS PARA SABE RO SALDO
@@ -905,6 +905,9 @@ Return Nil
 /*/
 Method PesqSKU(_cPerg) Class FreAcWindow
 Local _lRet    := .T.
+
+Private oTmpTab1
+
 Begin Sequence
 	If Type("MV_PAR01") <> "C" .Or. Empty(MV_PAR01)
 		_lRet := .F.
@@ -944,6 +947,11 @@ Begin Sequence
 	Self:oArea:Refresh(.T.) 
 	Self:RefreshPrd()
 End Sequence
+
+If ValType(oTmpTab1)	==	"O"
+	oTmpTab1:Delete() //Exclui a temporária
+Endif
+
 Return _lRet
 
 
@@ -1014,49 +1022,32 @@ Begin Sequence
 		(_cAliasPlan)->(__dbZap())
 		//Ferase(_cAliasPlan+GetDBExtension())
 	Else
-		//criar tabela temporaria
-		_cAliasPlan   := CriaTrab(_aCampos,.T.)
-		//Criar indices
-		_cIndice1 := Alltrim(CriaTrab(,.F.))
-		_cIndice1 := Left(_cIndice1,5) + Right(_cIndice1,2) + "A"
+	U_CriaTabelaTemp(@oTmpTab1, _cAliasPlan, _aCampos, {{"TRB_LOCAL","TRB_FILIAL"}})
+Endif
+//Popular tabela temporária, irei colocar apenas um unico registro
+//verificar as fases até o processamento da fase de conferencia
+_cStatus := ""
+//_cFaseOrc := "023RTZ"  //tratar somente as fase 0, 2, R no momento
+For _nPos := 1 to Len(_cFaseOrc)
+	If SubsTr(_cFaseOrc,_nPos,1) == _cFaseConf
+		Exit
+	Endif
+	//Não colocar item ja reservado
+	If SubsTr(_cFaseOrc,_nPos,1) <> "R"
+		_cStatus += "'" +SubsTr(_cFaseOrc,_nPos,1)+ "',"
+	Endif
+Next
+_cStatus := SubsTr(_cStatus,1,Len(_cStatus)-1)
+If Empty(_cStatus)
+	MSGINFO( "Não existe fase de orçamento no parâmetro Fase", "[ZPECF030] - Atenção" )
+	_lRet := .F.
+	Break
+EndIf
+_cWhereVS1 += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") "
+_cWhereVS1 := "%"+_cWhereVS1+"%"
+//GAP005 CORREÇÃO ERRO NO CALCULO SALDO AJUSTADO SELECT DE SUBQUERY PARA VERIFICAR B2_LOCAL
 
-		//Se indice existir excluir
-		If File(_cIndice1+OrdBagExt())
-			FErase(_cIndice1+OrdBagExt())
-			EndIf
-		//A função dbUseArea abre uma tabela de dados na Ã¡rea de trabalho atual ou na primeira Ã¡rea de trabalho Disponível
-		DbUseArea(.T.,,_cAliasPlan,_cAliasPlan,.F.,.F.)
-		//A função IndRegua cria um í­ndice temporário para o alias especificado, podendo ou não ter um filtro
-		IndRegua(_cAliasPlan, _cIndice1, "TRB_LOCAL+TRB_FILIAL"	,,, "Armazém...")
-		//Fecha todos os índices da área de trabalho corrente.
-		DbClearIndex()
-		//Acrescenta uma ou mais ordens de determinado í­ndice de ordens ativas da área de trabalho.
-		DbSetIndex(_cIndice1+OrdBagExt())
-	Endif	
-    //Popular tabela temporária, irei colocar apenas um unico registro
-	//verificar as fases até o processamento da fase de conferencia
-	_cStatus := ""
-	//_cFaseOrc := "023RTZ"  //tratar somente as fase 0, 2, R no momento
-	For _nPos := 1 to Len(_cFaseOrc)
-		If SubsTr(_cFaseOrc,_nPos,1) == _cFaseConf
-			Exit
-		Endif
-		//Não colocar item ja reservado
-		If SubsTr(_cFaseOrc,_nPos,1) <> "R"
-			_cStatus += "'" +SubsTr(_cFaseOrc,_nPos,1)+ "',"
-		Endif
-	Next
-	_cStatus := SubsTr(_cStatus,1,Len(_cStatus)-1)
-	If Empty(_cStatus)
-		MSGINFO( "Não existe fase de orçamento no parâmetro Fase", "[ZPECF030] - Atenção" )
-		_lRet := .F.
-		Break
-	EndIf
-	_cWhereVS1 += 	" AND VS1.VS1_STATUS IN  (" +_cStatus+ ") " 
-	_cWhereVS1 := "%"+_cWhereVS1+"%"
-	//GAP005 CORREÇÃO ERRO NO CALCULO SALDO AJUSTADO SELECT DE SUBQUERY PARA VERIFICAR B2_LOCAL
-
-	BeginSql Alias _cAliasTRB //Define o nome do alias temporário 
+BeginSql Alias _cAliasTRB //Define o nome do alias temporário
 		SELECT 	  NVL(SB1.R_E_C_N_O_,0) NREGSB1
 				, NVL(SB2.R_E_C_N_O_,0) NREGSB2
 				, NNR.NNR_DESCRI DESCRI_LOCAL
@@ -1107,80 +1098,80 @@ Begin Sequence
     		AND SB1.B1_COD  	= %Exp:_cCodProd%
 			AND SB1.%notDel% 
 		ORDER BY SB2.B2_LOCAL	
-  	EndSql //Gera a consulta no alias informado anteriormente 
-			//AND ( ( NVL( SB2.B2_QATU -  SB2.B2_RESERVA - SB2.B2_QACLASS  , 0) > 0 AND SB2.B2_LOCAL <> %Exp:_cArmazemPad%) OR 
-			//		SB2.B2_LOCAL = %Exp:_cArmazemPad% )
-	//TCSetField(_cAliasTRB,'DATA','D',8,0)
-	If (_cAliasTRB)->(Eof())  .Or. Empty(_cCodProd)
-		_lRet := .F.
-		Break
-	Endif
-	//Carregar as filiais 
-	(_cAliasTRB)->(DbGotop())
-	_lArmazemPad := .F. 
-	_lRet		 := .F.
-    While (_cAliasTRB)->(!Eof())
-		SB1->(DbGoto((_cAliasTRB)->NREGSB1))
-		SB2->(DbGoto((_cAliasTRB)->NREGSB2))
-		cFilAnt 	:= SB2->B2_FILIAL
-		_nSaldoSB2 	:= SB2->(SaldoSB2()) //FUNÇÃO PARA CALCULO EM ESTOQUE
-		//GAP005 CORREÇÃO ERRO NO CALCULO SALDO
+EndSql //Gera a consulta no alias informado anteriormente
+//AND ( ( NVL( SB2.B2_QATU -  SB2.B2_RESERVA - SB2.B2_QACLASS  , 0) > 0 AND SB2.B2_LOCAL <> %Exp:_cArmazemPad%) OR
+//		SB2.B2_LOCAL = %Exp:_cArmazemPad% )
+//TCSetField(_cAliasTRB,'DATA','D',8,0)
+If (_cAliasTRB)->(Eof())  .Or. Empty(_cCodProd)
+	_lRet := .F.
+	Break
+Endif
+//Carregar as filiais
+(_cAliasTRB)->(DbGotop())
+_lArmazemPad := .F.
+_lRet		 := .F.
+While (_cAliasTRB)->(!Eof())
+	SB1->(DbGoto((_cAliasTRB)->NREGSB1))
+	SB2->(DbGoto((_cAliasTRB)->NREGSB2))
+	cFilAnt 	:= SB2->B2_FILIAL
+	_nSaldoSB2 	:= SB2->(SaldoSB2()) //FUNÇÃO PARA CALCULO EM ESTOQUE
+	//GAP005 CORREÇÃO ERRO NO CALCULO SALDO
 
-		If SB2->B2_LOCAL <> _cArmazemPad  .And. _nSaldoSB2 == 0 .And. (_cAliasTRB)->ITENSORC == 0 .And. (_cAliasTRB)->ITENSPIC == 0
-    		(_cAliasTRB)->(DbSkip())
-			Loop 
-		Endif 	
-   		If RecLock(_cAliasPlan,.T.)
-   			_nSaldo := ( _nSaldoSB2 - ((_cAliasTRB)->ITENSORC ) )
-			(_cAliasPlan)->TRB_FILIAL 	:= SB2->B2_FILIAL
-   	   		(_cAliasPlan)->TRB_LOCAL 	:= SB2->B2_LOCAL
-  	   		(_cAliasPlan)->TRB_NOMELO 	:= (_cAliasTRB)->DESCRI_LOCAL
-   	   		(_cAliasPlan)->TRB_QTDE  	:= _nSaldoSB2
-   	   		(_cAliasPlan)->TRB_ORC  	:= (_cAliasTRB)->ITENSORC  	//If(AllTrim(SB2->B2_LOCAL) == _cArmazemPad,(_cAliasTRB)->ITENSORC,0)
-   	   		(_cAliasPlan)->TRB_PICKIN	:= (_cAliasTRB)->ITENSPIC  	//If(AllTrim(SB2->B2_LOCAL) == _cArmazemPad,(_cAliasTRB)->ITENSPIC,0)
-   	   		(_cAliasPlan)->TRB_SALDOE  	:= _nSaldo 					//If(AllTrim(SB2->B2_LOCAL) == _cArmazemPad,_nSaldo, _nSaldoSB2)
-   	   		(_cAliasPlan)->(MsUnLock())
-			//caso possa não existir o armazem padrão a ser verificado devo preencher os valores de orçamento e picking no primeiro armazem 
-			If SB2->B2_LOCAL == _cArmazemPad
-				_lArmazemPad  := .T.
-			Endif	
-			_lRet := .T.
-		Endif
-    	(_cAliasTRB)->(DbSkip())
-    EndDo
-	If _lRet .And. !_lArmazemPad 
-		(_cAliasPlan)->(DbGotop())
-		(_cAliasTRB)->(DbGotop())
-		If (_cAliasTRB)->(!Eof()) .And. RecLock(_cAliasPlan,.F.)
-   			_nSaldo := ( (_cAliasPlan)->TRB_QTDE - ((_cAliasTRB)->ITENSORC ) )
-   	   		(_cAliasPlan)->TRB_ORC  	:= (_cAliasTRB)->ITENSORC
-   	   		(_cAliasPlan)->TRB_PICKIN	:= (_cAliasTRB)->ITENSPIC
-   	   		(_cAliasPlan)->TRB_SALDOE  	:= _nSaldo
-   	   		(_cAliasPlan)->(MsUnLock())
-		Endif
+	If SB2->B2_LOCAL <> _cArmazemPad  .And. _nSaldoSB2 == 0 .And. (_cAliasTRB)->ITENSORC == 0 .And. (_cAliasTRB)->ITENSPIC == 0
+		(_cAliasTRB)->(DbSkip())
+		Loop
 	Endif
-	//Volto a filial pocicionada
-	cFilAnt := _cFilBk
+	If RecLock(_cAliasPlan,.T.)
+		_nSaldo := ( _nSaldoSB2 - ((_cAliasTRB)->ITENSORC ) )
+		(_cAliasPlan)->TRB_FILIAL 	:= SB2->B2_FILIAL
+		(_cAliasPlan)->TRB_LOCAL 	:= SB2->B2_LOCAL
+		(_cAliasPlan)->TRB_NOMELO 	:= (_cAliasTRB)->DESCRI_LOCAL
+		(_cAliasPlan)->TRB_QTDE  	:= _nSaldoSB2
+		(_cAliasPlan)->TRB_ORC  	:= (_cAliasTRB)->ITENSORC  	//If(AllTrim(SB2->B2_LOCAL) == _cArmazemPad,(_cAliasTRB)->ITENSORC,0)
+		(_cAliasPlan)->TRB_PICKIN	:= (_cAliasTRB)->ITENSPIC  	//If(AllTrim(SB2->B2_LOCAL) == _cArmazemPad,(_cAliasTRB)->ITENSPIC,0)
+		(_cAliasPlan)->TRB_SALDOE  	:= _nSaldo 					//If(AllTrim(SB2->B2_LOCAL) == _cArmazemPad,_nSaldo, _nSaldoSB2)
+		(_cAliasPlan)->(MsUnLock())
+		//caso possa não existir o armazem padrão a ser verificado devo preencher os valores de orçamento e picking no primeiro armazem
+		If SB2->B2_LOCAL == _cArmazemPad
+			_lArmazemPad  := .T.
+		Endif
+		_lRet := .T.
+	Endif
+	(_cAliasTRB)->(DbSkip())
+EndDo
+If _lRet .And. !_lArmazemPad
+	(_cAliasPlan)->(DbGotop())
+	(_cAliasTRB)->(DbGotop())
+	If (_cAliasTRB)->(!Eof()) .And. RecLock(_cAliasPlan,.F.)
+		_nSaldo := ( (_cAliasPlan)->TRB_QTDE - ((_cAliasTRB)->ITENSORC ) )
+		(_cAliasPlan)->TRB_ORC  	:= (_cAliasTRB)->ITENSORC
+		(_cAliasPlan)->TRB_PICKIN	:= (_cAliasTRB)->ITENSPIC
+		(_cAliasPlan)->TRB_SALDOE  	:= _nSaldo
+		(_cAliasPlan)->(MsUnLock())
+	Endif
+Endif
+//Volto a filial pocicionada
+cFilAnt := _cFilBk
 End Sequence
 If ! _lRet
 	//Adiciono o Saldo Inicial
-  	If RecLock(_cAliasPlan,.T.)
+	If RecLock(_cAliasPlan,.T.)
 		(_cAliasPlan)->TRB_FILIAL  	:= ""
-   	   	(_cAliasPlan)->TRB_LOCAL 	:= ""
-   	   	(_cAliasPlan)->TRB_QTDE  	:= 0
-   	   	(_cAliasPlan)->TRB_ORC  	:= 0
-   	   	(_cAliasPlan)->TRB_PICKIN	:= 0
-   	   	(_cAliasPlan)->TRB_SALDOE  	:= 0 //_nSaldoSB2
-   	   	(_cAliasPlan)->(MsUnLock())
-   	Endif
+		(_cAliasPlan)->TRB_LOCAL 	:= ""
+		(_cAliasPlan)->TRB_QTDE  	:= 0
+		(_cAliasPlan)->TRB_ORC  	:= 0
+		(_cAliasPlan)->TRB_PICKIN	:= 0
+		(_cAliasPlan)->TRB_SALDOE  	:= 0 //_nSaldoSB2
+		(_cAliasPlan)->(MsUnLock())
+	Endif
 EndIf
 If Select(_cAliasTRB) <> 0
 	(_cAliasTRB)->(DbCloseArea())
 	Ferase(_cAliasTRB+GetDBExtension())
-Endif      
+Endif
 RestArea(_aArea)
 cFilAnt := _cFilBK
-Return _lRet  
+Return _lRet
 
 
 
@@ -1190,48 +1181,48 @@ Return _lRet
 //funcionalidade para retornar as Pedido de Compras de acordo com o período
 //==========================================================================
 Static Function CalcEmpen()
-Local _cAliasPesq 	:= GetNextAlias()
-Local _cFilDe		:= Replicate(" ",TamSx3("ZD0_FILIAL")[1])
-Local _cFilAte		:= Replicate("Z",TamSx3("ZD0_FILIAL")[1])
-Local _nTotEmp  	:= 0
-Local _cParTipo     := AllTrim(SuperGetMV('QA_PLANNFS', .F., "N"))
-Local _cPerg 	 	:= "ZPECF030"
-Local _cCodProd     := "  "
-Local _dDataRes		:= dDataBase
-Local _cVarTipo
-Local _cVar
-Local _nPos
+	Local _cAliasPesq 	:= GetNextAlias()
+	Local _cFilDe		:= Replicate(" ",TamSx3("ZD0_FILIAL")[1])
+	Local _cFilAte		:= Replicate("Z",TamSx3("ZD0_FILIAL")[1])
+	Local _nTotEmp  	:= 0
+	Local _cParTipo     := AllTrim(SuperGetMV('QA_PLANNFS', .F., "N"))
+	Local _cPerg 	 	:= "ZPECF030"
+	Local _cCodProd     := "  "
+	Local _dDataRes		:= dDataBase
+	Local _cVarTipo
+	Local _cVar
+	Local _nPos
 
-Begin Sequence
-	Pergunte(_cPerg,.f.)
- 	If Type("MV_PAR01") == "C"
- 		_cCodProd  := AllTrim(MV_PAR01)
- 	Endif	
-	_dDataRes := Date()
- 	//If Type("MV_PAR02") == "N"
- 		//pegar a data de acordo com a quantidade de dias  
- 	//	_dDataRes := dDatabase + MV_PAR02
- 	//Endif	 
- 	SB1->(DbSetOrder(1))
-	SB1->(DbSeek(XFilial("SB1")+_cCodProd))
-	//atualizar para codigo chave B1_XCHAVE
-	//_cCodBase  := SB1->B1_XCHAVE  //AllTrim(SubsTr(MV_PAR01,1,Len(ZD0->ZD0_CODBAS)))  
-	_cCodBase  := AllTrim(SubsTr(MV_PAR01,1,Len(ZD0->ZD0_CODBAS)))  
-	
-	_nTotFat   	:= 0
-	//Montar o tipo de taturamento
-	_cVar 		:= ""
-	_cVarTipo 	:= "'"
-
-	For _nPos := 1 To Len(_cParTipo)
-		If SubsTr(_cParTipo,_nPos,1) == ","
-			_cVarTipo += (_cVar+"','")
-			_cVar 		:= ""
+	Begin Sequence
+		Pergunte(_cPerg,.f.)
+		If Type("MV_PAR01") == "C"
+			_cCodProd  := AllTrim(MV_PAR01)
 		Endif
-		_cVar 	+= SubsTr(_cParTipo,_nPos,1)
-	Next 
-	_cVarTipo	+= SubsTr(_cParTipo,_nPos,1)
-	BeginSql Alias _cAliasPesq
+		_dDataRes := Date()
+		//If Type("MV_PAR02") == "N"
+		//pegar a data de acordo com a quantidade de dias
+		//	_dDataRes := dDatabase + MV_PAR02
+		//Endif
+		SB1->(DbSetOrder(1))
+		SB1->(DbSeek(XFilial("SB1")+_cCodProd))
+		//atualizar para codigo chave B1_XCHAVE
+		//_cCodBase  := SB1->B1_XCHAVE  //AllTrim(SubsTr(MV_PAR01,1,Len(ZD0->ZD0_CODBAS)))
+		_cCodBase  := AllTrim(SubsTr(MV_PAR01,1,Len(ZD0->ZD0_CODBAS)))
+
+		_nTotFat   	:= 0
+		//Montar o tipo de taturamento
+		_cVar 		:= ""
+		_cVarTipo 	:= "'"
+
+		For _nPos := 1 To Len(_cParTipo)
+			If SubsTr(_cParTipo,_nPos,1) == ","
+				_cVarTipo += (_cVar+"','")
+				_cVar 		:= ""
+			Endif
+			_cVar 	+= SubsTr(_cParTipo,_nPos,1)
+		Next
+		_cVarTipo	+= SubsTr(_cParTipo,_nPos,1)
+		BeginSql Alias _cAliasPesq
  		SELECT  SC7.C7_PRODUTO,
  				SUM(SC7.C7_QUANT) C7_QUANT,
  				SUM(SC7.C7_QUJE)  C7_QUJE
@@ -1245,17 +1236,17 @@ Begin Sequence
     		AND SC7.C7_DATPRF   >= %Exp:dDataBase%
       		AND SC7.%notDel%
       	GROUP BY SC7.C7_PRODUTO	      
-	EndSql  
-	
-	If	(_cAliasPesq)->(Eof())
-		Break
-	Endif		
-	_nTotEmp += ( (_cAliasPesq)->C7_QUANT - (_cAliasPesq)->C7_QUJE)	
-End Sequence
-If Select((_cAliasPesq)) <> 0
-	(_cAliasPesq)->(DbCloseArea())
-	Ferase(_cAliasPesq+GetDBExtension())
-Endif      
+		EndSql
+
+		If	(_cAliasPesq)->(Eof())
+			Break
+		Endif
+		_nTotEmp += ( (_cAliasPesq)->C7_QUANT - (_cAliasPesq)->C7_QUJE)
+	End Sequence
+	If Select((_cAliasPesq)) <> 0
+		(_cAliasPesq)->(DbCloseArea())
+		Ferase(_cAliasPesq+GetDBExtension())
+	Endif
 
 Return _nTotEmp
 
@@ -1272,45 +1263,45 @@ Return _nTotEmp
 @type function
 /*/
 Static Function ValidCampo(_cCol,_oBr)
-Local _nPos := (_cAliasPlan)->(Recno())
- //Guarda o posicionamento do temporário
-Local _aOrd 	:= SaveOrd(_cAliasPlan)
+	Local _nPos := (_cAliasPlan)->(Recno())
+	//Guarda o posicionamento do temporário
+	Local _aOrd 	:= SaveOrd(_cAliasPlan)
 //Local _nPosLin 	:= Self:_oBrPlan:nAt
-Local _nCol     := Val(_cCol)
-Local _xRead    := TRIM(READVAR())
-Local _xConteudo:= &_xRead
-Begin Sequence
-	//_oBrW:FWBrowse(): ColPos 
-   	//Atualizar para que possa ser dado o refresh
-   	If RecLock(_cAliasPlan,.F.)
-   		If _xRead == "M->TRB_" 
-   			(_cAliasPlan)->TRB_ := _xConteudo
-   		Else
-   			Break
-   		Endif	
-   	Endif		
-   	(_cAliasPlan)->(MsUnLock())
-End Sequence 
+	Local _nCol     := Val(_cCol)
+	Local _xRead    := TRIM(READVAR())
+	Local _xConteudo:= &_xRead
+	Begin Sequence
+		//_oBrW:FWBrowse(): ColPos
+		//Atualizar para que possa ser dado o refresh
+		If RecLock(_cAliasPlan,.F.)
+			If _xRead == "M->TRB_"
+				(_cAliasPlan)->TRB_ := _xConteudo
+			Else
+				Break
+			Endif
+		Endif
+		(_cAliasPlan)->(MsUnLock())
+	End Sequence
 //(_cAliasPlan)->(DbGotop())
-(_cAliasPlan)->(DbGoto(_nPos))
-_oBr:Refresh()
+	(_cAliasPlan)->(DbGoto(_nPos))
+	_oBr:Refresh()
 
- //Restaura o posicionamento da tabela
+	//Restaura o posicionamento da tabela
 //Restord(_aOrd, .T.)
 //Atualiza a tela/browse
 
- //oFinWindow:oPanelBrowse()
+	//oFinWindow:oPanelBrowse()
 Return .T.
 
 
 //Solicita a seleção do arquivo           
 Static Function PesqAXLS(oPanelVis)
-Local _cTipoArq	 := "Arquivos Texto (*.XLS)     | *.XLS |"
-Local _cDirXls    := AllTrim(SuperGetMV( "IQA_XLSIORI"  ,,"Planejamento\xls" ))       //processamento
+	Local _cTipoArq	 := "Arquivos Texto (*.XLS)     | *.XLS |"
+	Local _cDirXls    := AllTrim(SuperGetMV( "IQA_XLSIORI"  ,,"Planejamento\xls" ))       //processamento
 //Local _cArqXLS	:= 	cGetFile(_cTipoArq,"Selecione o arquivo que será analisado.",0,"SERVIDOR\"+_cDirXls,.T.,GETF_LOCALFLOPPY + GETF_LOCALHARD + GETF_NETWORKDRIVE )
-Local _cArqXLS	:= 	""
+	Local _cArqXLS	:= 	""
 
-Begin Sequence
+	Begin Sequence
 
 		_cArqXLS := cGetFile(_cTipoArq,"Selecione o arquivo que será analisado.",0,_cDirXls,.T.,GETF_LOCALFLOPPY + GETF_LOCALHARD , )
 
@@ -1321,11 +1312,11 @@ Begin Sequence
 					oOle:DoVerbDefault()
 				Endif
 			Endif
-		EndIF 
-		
-End Begin
+		EndIF
 
-Return .T. 
+	End Begin
+
+Return .T.
 
 
 /*/{Protheus.doc} GravacPerg
@@ -1342,42 +1333,42 @@ Return .T.
 //=============================================================================
 Static Function AjustaSX1(_cPerg)
 //=============================================================================
-Local _aPerg    := {}
-Local _aHelpPor := {}
-Local _aHelpSpa := {}
-Local _aHelpEng := {}   
-Local _nPosHelp := 1 
-Local _cChave
-Begin Sequence
+	Local _aPerg    := {}
+	Local _aHelpPor := {}
+	Local _aHelpSpa := {}
+	Local _aHelpEng := {}
+	Local _nPosHelp := 1
+	Local _cChave
+	Begin Sequence
 //  	DbSelectArea('SX1')
-  	SX1->(DbSetOrder(1))
+		SX1->(DbSetOrder(1))
 //  SX1->(DbSeek(_cPerg))   
 //                0123456789012345678901234567890123456780   
-	_cChave := PadR(_cPerg,Len(SX1->X1_GRUPO)) + "09"   //ajustar campo para nÃ£o solicitar sem ser selecionado
-	If SX1->(DbSeek(_cChave))
-	    SX1->( RecLock( "SX1", .F. ) )
-    	SX1->X1_PRESEL := 1
-	Endif
+		_cChave := PadR(_cPerg,Len(SX1->X1_GRUPO)) + "09"   //ajustar campo para nÃ£o solicitar sem ser selecionado
+		If SX1->(DbSeek(_cChave))
+			SX1->( RecLock( "SX1", .F. ) )
+			SX1->X1_PRESEL := 1
+		Endif
 
-  	Aadd(_aHelpPor,{ "Informar Código do Produto     ",;
-    	             ""})
-  	//Aadd(_aHelpPor,{ "Mostrar todas as Filiais       ",;
-    //	             "1=Sim 2=NÃ£o"})
-  	_aHelpSpa := _aHelpPor
-  	_aHelpEng := _aHelpPor
- 
-	//      X1_GRUPO         ,X1_ORDEM,X1_PERGUNT                ,X1_PERSPA,X1_PERENG,X1_VARIAVL,X1_TIPO ,X1_TAMANHO                    ,X1_DECIMAL                        ,X1_PRESEL ,X1_GSC,X1_VALID          ,X1_F3     ,X1_GRPSXG,X1_PYME,X1_VAR01   ,X1_DEF01     ,X1_DEFSPA1,X1_DEFENG1  ,X1_CNT01  ,X1_VAR02,X1_DEF02           ,X1_DEFSPA2   ,X1_DEFENG2   ,X1_CNT02 ,X1_VAR03, X1_DEF03         ,X1_DEFSPA3,X1_DEFENG3 ,X1_CNT03 ,X1_VAR04,X1_DEF04       ,X1_DEFSPA4,X1_DEFENG4,X1_CNT04,X1_VAR05 ,X1_DEF05             ,X1_DEFSPA5,X1_DEFENG5,X1_CNT05,HELP PORT     ,HELP SPANH          ,HELP INGLES        
-  	Aadd(_aPerg, { _cPerg    ,"01"    ,"Informe o Produto ?"  ,""       ,""       ,"mv_ch1"  ,"C"     ,Round(TamSX3("B1_COD")[1],0)  ,Round(TamSX3("B1_COD")[2],0)      ,0         ,"G"   ,                  ,"SB1"     ,""       ,"S"    ,"mv_par01",""           ,""        ,""          ,""        ,""      ,""                 ,""           ,""           ,""       ,""      ,""                ,""        ,""         ,""       ,""      ,""             ,""        ,""        ,""      ,""       ,""                   ,""        ,""        ,""      ,_aHelpPor[_nPosHelp],_aHelpSpa[_nPosHelp],_aHelpEng[_nPosHelp]})
-  	_nPosHelp ++
- //	Aadd(_aPerg, { _cPerg    ,"02"    ,"Todas as  Filiais ?"  ,""       ,""       ,"mv_ch2"  ,"N"     ,1  							,0      							,0         ,"C"   ,                  ,          ,""       ,"S"    ,"mv_par02","1=Sim"      ,""        ,""          ,""        ,""      ,"2=NÃ£o"                 ,""           ,""           ,""       ,""      ,""                ,""        ,""         ,""       ,""      ,""             ,""        ,""        ,""      ,""       ,""                   ,""        ,""        ,""      ,_aHelpPor[_nPosHelp],_aHelpSpa[_nPosHelp],_aHelpEng[_nPosHelp]})
-  //	_nPosHelp ++
+		Aadd(_aHelpPor,{ "Informar Código do Produto     ",;
+			""})
+		//Aadd(_aHelpPor,{ "Mostrar todas as Filiais       ",;
+			//	             "1=Sim 2=NÃ£o"})
+		_aHelpSpa := _aHelpPor
+		_aHelpEng := _aHelpPor
 
-  	//Aadd(_aPerg, { _cPerg    ,"02"    ,"PerÃ­odo Planejamento ?"  ,""       ,""       ,"mv_ch2"  ,"N"     ,06  							,0                                 ,0         ,"G"   ,  				,          ,""       ,"S"    ,"mv_par02",""           ,""        ,""          ,""        ,""      ,""                 ,""           ,""           ,""       ,""      ,""                ,""        ,""         ,""       ,""      ,""             ,""        ,""        ,""      ,""       ,""                   ,""        ,""        ,""      ,_aHelpPor[_nPosHelp],_aHelpSpa[_nPosHelp],_aHelpEng[_nPosHelp]})
-    //Verificar se existe grupo de perguntas caso nÃ£o cadastrar
-	ReplSx1(_cPerg,_aPerg)
-End Begin  	
+		//      X1_GRUPO         ,X1_ORDEM,X1_PERGUNT                ,X1_PERSPA,X1_PERENG,X1_VARIAVL,X1_TIPO ,X1_TAMANHO                    ,X1_DECIMAL                        ,X1_PRESEL ,X1_GSC,X1_VALID          ,X1_F3     ,X1_GRPSXG,X1_PYME,X1_VAR01   ,X1_DEF01     ,X1_DEFSPA1,X1_DEFENG1  ,X1_CNT01  ,X1_VAR02,X1_DEF02           ,X1_DEFSPA2   ,X1_DEFENG2   ,X1_CNT02 ,X1_VAR03, X1_DEF03         ,X1_DEFSPA3,X1_DEFENG3 ,X1_CNT03 ,X1_VAR04,X1_DEF04       ,X1_DEFSPA4,X1_DEFENG4,X1_CNT04,X1_VAR05 ,X1_DEF05             ,X1_DEFSPA5,X1_DEFENG5,X1_CNT05,HELP PORT     ,HELP SPANH          ,HELP INGLES
+		Aadd(_aPerg, { _cPerg    ,"01"    ,"Informe o Produto ?"  ,""       ,""       ,"mv_ch1"  ,"C"     ,Round(TamSX3("B1_COD")[1],0)  ,Round(TamSX3("B1_COD")[2],0)      ,0         ,"G"   ,                  ,"SB1"     ,""       ,"S"    ,"mv_par01",""           ,""        ,""          ,""        ,""      ,""                 ,""           ,""           ,""       ,""      ,""                ,""        ,""         ,""       ,""      ,""             ,""        ,""        ,""      ,""       ,""                   ,""        ,""        ,""      ,_aHelpPor[_nPosHelp],_aHelpSpa[_nPosHelp],_aHelpEng[_nPosHelp]})
+		_nPosHelp ++
+		//	Aadd(_aPerg, { _cPerg    ,"02"    ,"Todas as  Filiais ?"  ,""       ,""       ,"mv_ch2"  ,"N"     ,1  							,0      							,0         ,"C"   ,                  ,          ,""       ,"S"    ,"mv_par02","1=Sim"      ,""        ,""          ,""        ,""      ,"2=NÃ£o"                 ,""           ,""           ,""       ,""      ,""                ,""        ,""         ,""       ,""      ,""             ,""        ,""        ,""      ,""       ,""                   ,""        ,""        ,""      ,_aHelpPor[_nPosHelp],_aHelpSpa[_nPosHelp],_aHelpEng[_nPosHelp]})
+		//	_nPosHelp ++
+
+		//Aadd(_aPerg, { _cPerg    ,"02"    ,"PerÃ­odo Planejamento ?"  ,""       ,""       ,"mv_ch2"  ,"N"     ,06  							,0                                 ,0         ,"G"   ,  				,          ,""       ,"S"    ,"mv_par02",""           ,""        ,""          ,""        ,""      ,""                 ,""           ,""           ,""       ,""      ,""                ,""        ,""         ,""       ,""      ,""             ,""        ,""        ,""      ,""       ,""                   ,""        ,""        ,""      ,_aHelpPor[_nPosHelp],_aHelpSpa[_nPosHelp],_aHelpEng[_nPosHelp]})
+		//Verificar se existe grupo de perguntas caso nÃ£o cadastrar
+		ReplSx1(_cPerg,_aPerg)
+	End Begin
 Return Nil
-                       
+
 
 /*---------------------------------------------------------------------------------------
 {Protheus.doc} ReplSx1

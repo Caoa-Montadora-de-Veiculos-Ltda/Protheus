@@ -29,7 +29,7 @@ Private oDlgPrinc
 Private _lJob     := IIf(GetRemoteType() == -1, .T., .F.)
 Private nTipoOrder := 1	
 	If _lJob
-		RpcSetType(2)
+		//RpcSetType(2) ==> PCCRFO - 13/11/2026 - Chamado 000963
  		RpcSetEnv( SM0->M0_CODIGO, SM0->M0_CODFIL )
     EndIf
 

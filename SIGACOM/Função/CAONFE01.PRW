@@ -51,7 +51,6 @@ User Function CAONFE01()
 	private cArquivo := space(100)
 	private cTitulo  := "Importaçao Nota Fiscal de Entrada"
 	private nHdl     := 0
-	//private cLOG     := criaTrab(,.F.)+".htm"
 	private oTIBrowser
     private oEdit
     private cTES := Space(Len(CriaVar("F4_CODIGO")))
@@ -144,7 +143,7 @@ Static Function Importa1()
 	private _fornece := ''	
 	private _loja	 := ''
 	private _est	 := ''
-	private cLOG     := criaTrab(,.F.)+".htm"
+	private cLOG     := GetNextAlias()+".htm"
 	private cArqSim  := "c:\temp\caonfe01_ok.csv"
 	private cArqNao  := "c:\temp\caonfe01_erros.csv"
 
@@ -449,6 +448,9 @@ return lRet
 @return ${return}, ${return_description}
 @param aNFE, array, descricao
 @type function
+
+@history 06/08/2026 - #VIRADA 2510 - nao sera permitido manipular a variavel __cUserID, tratamento via Token.
+                                     Documentacao - https://tdn.totvs.com.br/pages/releaseview.action?pageId=974812561
 /*/
 static function RodaThread( aNFE )
 	
@@ -461,11 +463,18 @@ static function RodaThread( aNFE )
 	local   aProcOK  := {}
 	local   aProcERR := {}
 	local	nX       := 0
+	local   cToken   := totvs.framework.users.rpc.getAuthToken() //#VIRADA 2510 - nao sera permitido manipular a variavel __cUserID, tratamento via Token
 	
 	Local lMultThre:=.f.  //Multi-thread
 
+	//#VIRADA 2510
+	if Empty(cToken)
+    	UserException("O usuário logado está inválido para a geração do token de autenticação entre threads.")
+		Return nil
+	endif
+
 	If lMultThre:=.f.  //Multi-thread
-		cNomeJob := CriaTrab( nil, .F. )
+		cNomeJob := GetNextAlias()
 	EndIf
 
 	// F1_DOC+F1_SERIE+F1_FORNECE+F1_LOJA
@@ -490,18 +499,18 @@ static function RodaThread( aNFE )
 		If lMultThre  //Multi-thread
 
 			//chama thread, caso futuramente seja executado ulti filial, basta alterar o parametro [2] do StartJOB
-			cNomeJob := CriaTrab( nil, .F. ) + "_thread_" + cValtoChar( len(aThreads)+1 )
+			cNomeJob := GetNextAlias() + "_thread_" + cValtoChar( len(aThreads)+1 )
 			PutGlbValue(cNomeJob, "C") 			// atualizamos o Status do Job - C=Chamada; I=Iniciado
 		
 			aadd( aThreads, {cNomeJob, aClone(aTmp), Time(), Seconds(), 1 } )
 		
-			StartJob( "U_IMPNFET", GetEnvServer(), .F., { cEmpAnt, xFilial("SF1"), cNomeJob, aClone(aTmp), __cUserID, lMultThre } )		// Inicia Thread
+			StartJob( "U_IMPNFET", GetEnvServer(), .F., { cEmpAnt, xFilial("SF1"), cNomeJob, aClone(aTmp), cToken /*__cUserID*/, lMultThre } )		// Inicia Thread
 
 		Else
 
 			xStat := ""  //Variável Private !!
 
-			U_IMPNFET( { cEmpAnt, xFilial("SF1"), cNomeJob, aClone(aTmp), __cUserID, lMultThre } )
+			U_IMPNFET( { cEmpAnt, xFilial("SF1"), cNomeJob, aClone(aTmp), cToken/*__cUserID*/, lMultThre } )
 
 			aRodaThre[1]++  //Variável Private !!
 			If left(xStat, 2) == "OK"
@@ -531,7 +540,7 @@ static function RodaThread( aNFE )
 	
 						if aTemp[nI,5] <= 3
 							PutGlbValue(cNomeJob, "C") 			// atualizamos o Status do Job - C=Chamada; I=Iniciado
-							StartJob( "U_IMPNFET", GetEnvServer(), .F., { cEmpAnt, xFilial("SF1"), cNomeJob, aClone(aTmp), __cUserID } )		// Inicia Thread
+							StartJob( "U_IMPNFET", GetEnvServer(), .F., { cEmpAnt, xFilial("SF1"), cNomeJob, aClone(aTmp), cToken/*__cUserID*/ } )		// Inicia Thread
 							aTemp[nI,4] := Seconds()
 							aadd( aThreads, aClone( aTemp[nI] ) )
 						else
@@ -589,7 +598,7 @@ user function IMPNFET(_aParam)
 	local   _cFil          := _aParam[02]		// cFilAnt
 	local   cNomeJob       := _aParam[03]		// cNomeJob
 	local   aDados	       := _aParam[04]		// aDados
-	local   cUsrRun        := _aParam[05]		// usuário que está executando a rotina
+	local   cUsrRun        := _aParam[05]		// usuário que está executando a rotina - dados do usuario gerado via token 
 	local   lMultThre      := _aParam[06]		// Multi-thread
 	
 	local   aCab     := {}
@@ -604,9 +613,9 @@ user function IMPNFET(_aParam)
 	If lMultThre  //Multi-thread
 		// -- Inicia ambiente no modo JOB (Thread)
 		PutGlbValue(cNomeJob, "I")
-		RpcSetType(3)
-		RpcSetEnv( _cEmp , _cFil,,, "COM", GetEnvServer() ) 
-		__cUserID := cUsrRun
+		//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+		RpcSetEnv( _cEmp , _cFil,,cUsrRun, "COM") //, GetEnvServer() ) 
+		//__cUserID := cUsrRun //#VIRADA 2510 - nao sera permitido manipular a variavel __cUserID, tratamento via token
 		SetModulo( "SIGACOM", "COM" )
 	EndIf
 	

@@ -33,15 +33,20 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"EstCli"       ,cAliasTMP  ,'UF'                          )
     TRCell():New( oSection  ,"D1_TES"       ,cAliasTMP  ,'Tes'                         )
     TRCell():New( oSection  ,"F4_FINALID"   ,cAliasTMP  ,'Finalidade TES'              )
+    TRCell():New( oSection  ,"C7_OPER"      ,cAliasTMP  ,'TP. Oper'                    )
+    TRCell():New( oSection  ,"C7_XREQUIS"   ,cAliasTMP  ,'Requisitante'                )
     TRCell():New( oSection  ,"B1_ORIGEM"    ,cAliasTMP  ,'Origem do Produto'           )
     TRCell():New( oSection  ,"B1_POSIPI"    ,cAliasTMP  ,'NCM'                      , "@!", TamSX3("B1_POSIPI")[1]                           )
     TRCell():New( oSection  ,"B1_EX_NCM"    ,cAliasTMP  ,'Ex-NCM'                      )
+    TRCell():New( oSection  ,"F1_TIPIMP"    ,cAliasTMP  ,'Tp. Imp'                     )    
     TRCell():New( oSection  ,"ModVei"       ,cAliasTMP  ,'Modelo Veículo'              )
     TRCell():New( oSection  ,"VRK_OPCION"   ,cAliasTMP  ,'Opcional'                    )
     TRCell():New( oSection  ,"B1_GRUPO"     ,cAliasTMP  ,'Grupo\Linha'                 )
     TRCell():New( oSection  ,"BM_DESC"      ,cAliasTMP  ,'Descrição do Grupo'          )
     TRCell():New( oSection  ,"D1_TOTAL"     ,cAliasTMP  ,'Valor Total Item'            )
     TRCell():New( oSection  ,"D1_CF"        ,cAliasTMP  ,'Cfop'                        )       
+    TRCell():New( oSection  ,"B1_GRTRIB"    ,cAliasTMP  ,"Grp Tribut"				   )      
+    TRCell():New( oSection  ,"B1_XGPBEM"   ,cAliasTMP  ,"Grp Bem"	    			   )
     TRCell():New( oSection  ,"FT_VALCONT"   ,cAliasTMP  ,'Valor Contábil'              )
     TRCell():New( oSection  ,"FT_BASEICM"   ,cAliasTMP  ,'Base ICMS'                   )
     TRCell():New( oSection  ,"FT_ALIQICM"   ,cAliasTMP  ,'Aliq. ICMS'                  )
@@ -79,6 +84,7 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"NfPref"       ,cAliasTMP  ,'Nf. Prefeitura'              )
     TRCell():New( oSection  ,"D1_SERIE"     ,cAliasTMP  ,'Série'                       )
     TRCell():New( oSection  ,"F1_ESPECIE"   ,cAliasTMP  ,'Espécie'                     )
+    TRCell():New( oSection  ,"F1_TIPIMP"    ,cAliasTMP  ,'Tp. Imp'                     )    
     TRCell():New( oSection  ,"ModNot"       ,cAliasTMP  ,'Modelo'                      )
     TRCell():New( oSection  ,"D1_DTDIGIT"   ,cAliasTMP  ,'Dt. de Entrada'              )
     TRCell():New( oSection  ,"D1_EMISSAO"   ,cAliasTMP  ,'Dt. de Emissão'              )
@@ -109,6 +115,8 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"W6_DTREG_D"   ,cAliasTMP  ,'Data DI'                     )
     TRCell():New( oSection  ,"D1_CONTA"     ,cAliasTMP  ,'Conta Contábil'              )
     TRCell():New( oSection  ,"CT1_DESC01"   ,cAliasTMP  ,'Desc.Conta Contábil'         )
+    TRCell():New( oSection  ,"D1_CC"        ,cAliasTMP  ,'Centro de Custo'             )
+    TRCell():New( oSection  ,"CTT_XTPROC"   ,cAliasTMP  ,'Tp.Process CC'               )
     TRCell():New( oSection  ,"D1_FILIAL"    ,cAliasTMP  ,'Empresa'                     )
     TRCell():New( oSection  ,"Situacao"     ,cAliasTMP  ,'Situação'                    )
     TRCell():New( oSection  ,"TpNF"         ,cAliasTMP  ,'Tipo Nota Fiscal'            )
@@ -138,6 +146,8 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"D1_ABATISS"   ,cAliasTMP  ,'Iss Serviços'                )
     TRCell():New( oSection  ,"D1_ABATMAT"   ,cAliasTMP  ,'Iss Materiais'               )
     TRCell():New( oSection  ,"D1_VALISS"    ,cAliasTMP  ,'Valor Iss'                   )
+    //TRCell():New( oSection  ,"F1_ISS"       ,cAliasTMP  ,'ISS Duplicata'               ) 
+    TRCell():New( oSection  ,"E2_VALOR"     ,cAliasTMP  ,'ISS Duplicata'               )
     TRCell():New( oSection  ,"D1_AVLINSS"   ,cAliasTMP  ,'Inss Serviços'               )
     TRCell():New( oSection  ,"FT_BASECSL"   ,cAliasTMP  ,'Base Csll'                   )
     TRCell():New( oSection  ,"FT_ALIQCSL"   ,cAliasTMP  ,'Aliq. Csll'                  )
@@ -171,6 +181,9 @@ oSection := TRSection():New(oReport    ,"Colunas"    ,{cAliasTMP})
     TRCell():New( oSection  ,"F4_DUPLIC"    ,cAliasTMP  ,'Gera Duplicata'              )
     TRCell():New( oSection  ,"W9_TX_FOB"    ,cAliasTMP  ,'Taxa Cambial'                )
     TRCell():New( oSection  ,"SFT.R_E_C_N_O_",cAliasTMP ,'SFTREC'                      )
+    // --- CAMPO VIRTUAL (Posicionado) ---
+    // Vamos trazer a descrição do grupo (SBM)
+    TRCell():New( oSection , "V_OPER", "SC7", "Operacao", , 20)
     oReport:PrintDialog()
 
 Return 
@@ -202,6 +215,7 @@ Static Function  ReportPrint(oReport)
 	Local cCodNatur		:= ""
 	Local cCodChassi	:= ""
 	Local nVlCom		:= 0
+    Local nValISS       := 0
 
     //Monta Tmp
     ZTmpRadio1()
@@ -218,6 +232,7 @@ Static Function  ReportPrint(oReport)
     SE1->( DbSetOrder(2) ) // E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO
     SE2->( DbSetOrder(6) ) // E2_FILIAL+E2_FORNECE+E2_LOJA+E2_PREFIXO+E2_NUM+E2_PARCELA+E2_TIPO
     SC6->( DbSetOrder(4) ) // C6_FILIAL+C6_NOTA+C6_SERIE
+    SC7->( DbSetOrder(1) ) // C7_FILIAL+C7_NUM+C7_ITEM+C7_SEQUEN
 
     DbSelectArea((cAliasTMP))
     (cAliasTMP)->(dbGoTop())
@@ -279,6 +294,8 @@ Static Function  ReportPrint(oReport)
         cTpCliFor	:= ""
         cTpPessoa	:= ""
         cGRPTRIB    := ""
+        nValISS     := 0
+
         If (cAliasTMP)->F1_TIPO $ "B|D" // Benefeciamento ou devolução
             If SA1->(MsSeek( xFilial("SA1") + (cAliasTMP)->D1_FORNECE + (cAliasTMP)->D1_LOJA ))
                 cCliFor		:= SA1->A1_NOME
@@ -361,11 +378,18 @@ Static Function  ReportPrint(oReport)
 
                 //--Posiciono no titulo a pagar para pegar a natureza financeira
                 cCodNatur := ""
+                nValISS   := 0
+               
                 If SE2->( MsSeek( FWxFilial('SE2') + (cAliasTMP)->( D1_FORNECE + D1_LOJA + D1_SERIE + D1_DOC  ) ) )
                     //--Posiciono no primeiro registro lógico porque mesmo que existam parcelas a natureza ira se repetir nos demais registros
-                    //SE2->( DbGoTop() )
                     cCodNatur := SE2->E2_NATUREZ
                 EndIf 
+                
+                If SE2->( MsSeek( FWxFilial('SE2') + "01108 " + "00" + (cAliasTMP)->(D1_SERIE + D1_DOC) ) ) 
+                    IF SE2->E2_TIPO = 'ISS'
+                        nValISS   := SE2->E2_VALOR
+                    ENDIF
+                EndIf
                 
             Else
                 cCliFor		:= "FORNECEDOR NÃO ENCONTRADO NA BASE DE DADOS"
@@ -399,6 +423,11 @@ Static Function  ReportPrint(oReport)
                 cTpNF	:= "Tipo não encontrado"
         EndCase
 
+
+        //Lógica do Campo Virtual (Virtual Field Logic)
+        cDescGrp := Posicione("SX5", 1, FWxFilial("SX5") + "DJ" + SC7->C7_OPER, "X5_DESCRI")
+
+
         nVlIPIRegi := 0
         nVlIPIPres := 0
         //-- Retorna Valor de IPI regional e presumido
@@ -411,12 +440,17 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "EstCli"    ):SetValue( cEstCli                                                                                                     ) //--UF
          oSection:Cell( "D1_TES"    ):SetValue( (cAliasTMP)->D1_TES                                                                                         ) //--Tes
          oSection:Cell( "F4_FINALID"):SetValue( Alltrim( (cAliasTMP)->F4_FINALID )                                                                          ) //--Finalidade TES
+         oSection:Cell( "C7_OPER"   ):SetValue( AllTrim( (cAliasTMP)->C7_OPER )                                                                             ) //--Tipo Operação
+         oSection:Cell( "C7_XREQUIS"):SetValue( AllTrim( (cAliasTMP)->C7_XREQUIS )                                                                          ) //--Nome Requisitante
          oSection:Cell( "B1_ORIGEM" ):SetValue( AllTrim( (cAliasTMP)->B1_ORIGEM )                                                                           ) //--Origem do Produto
          oSection:Cell( "B1_POSIPI" ):SetValue( AllTrim( (cAliasTMP)->B1_POSIPI )                                                                           ) //--NCM
          oSection:Cell( "B1_EX_NCM" ):SetValue( AllTrim( (cAliasTMP)->B1_EX_NCM )                                                                           ) //--Ex-NBM
+         oSection:Cell( "F1_TIPIMP" ):SetValue( AllTrim( (cAliasTMP)->F1_TIPIMP )                                                                           ) //--Tipo Importação
          oSection:Cell( "ModVei"    ):SetValue( AllTrim( cModVei )                                                                                          ) //--Modelo Veículo
+         oSection:Cell( "F1_TIPIMP" ):SetValue( AllTrim( (cAliasTMP)->F1_TIPIMP )                                                                           ) //--Tipo Importação
          oSection:Cell( "VRK_OPCION"):SetValue( AllTrim( (cAliasTMP)->VRK_OPCION )                                                                          ) //--Opcional
          oSection:Cell( "B1_GRUPO"  ):SetValue( AllTrim( (cAliasTMP)->B1_GRUPO )                                                                            ) //--Grupo\Linha
+         oSection:Cell( "B1_XGPBEM" ):SetValue( AllTrim( (cAliasTMP)->B1_XGPBEM )                                                                          ) //--Grupo Bem
          oSection:Cell( "BM_DESC"   ):SetValue( AllTrim( Posicione("SBM",1,xFilial("SBM")+(cAliasTMP)->B1_GRUPO,"BM_DESC") )                                ) //--Descrição do Grupo
          oSection:Cell( "D1_TOTAL"  ):SetValue( (cAliasTMP)->D1_TOTAL                                                                                       ) //--Valor Total Item
          oSection:Cell( "D1_CF"     ):SetValue( (cAliasTMP)->D1_CF                                                                                          ) //--Cfop
@@ -461,7 +495,8 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "D1_DTDIGIT"):SetValue( IIF( Empty( SToD( (cAliasTMP)->D1_DTDIGIT ) ), "", SToD( (cAliasTMP)->D1_DTDIGIT ) )                        ) //--Dt. de Entrada
          oSection:Cell( "D1_EMISSAO"):SetValue( IIF( Empty( SToD( (cAliasTMP)->D1_EMISSAO ) ), "", SToD( (cAliasTMP)->D1_EMISSAO ) )                        ) //--Dt. de Emissão
          oSection:Cell( "D1_FORNECE"):SetValue( (cAliasTMP)->D1_FORNECE                                                                                     ) //--Fornecedor\Cliente
-         oSection:Cell( "GRP_TRIB"   ):SetValue( cGRPTRIB                                                                                       ) //--Loja
+         oSection:Cell( "GRP_TRIB"  ):SetValue( cGRPTRIB                                                                                                    )
+         oSection:Cell( "B1_GRTRIB" ):SetValue( AllTrim( (cAliasTMP)->B1_GRTRIB  )                                                                          )  //--Grp Tribut                                                                                      
          oSection:Cell( "D1_LOJA"   ):SetValue( (cAliasTMP)->D1_LOJA                                                                                        ) //--Loja
          oSection:Cell( "CliFor"    ):SetValue( cCliFor                                                                                                     ) //--Nome
          oSection:Cell( "Chassi"    ):SetValue( IIF( (cAliasTMP)->F1_TIPO $ "B|D" , cCodChassi ,AllTrim( (cAliasTMP)->D1_CHASSI ) )                         ) //--Chassi
@@ -513,7 +548,8 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "D1_ALIQISS"):SetValue( (cAliasTMP)->D1_ALIQISS                                                                                     ) //--Aliq. Iss
          oSection:Cell( "D1_ABATISS"):SetValue( (cAliasTMP)->D1_ABATISS                                                                                     ) //--Iss Serviços
          oSection:Cell( "D1_ABATMAT"):SetValue( (cAliasTMP)->D1_ABATMAT                                                                                     ) //--Iss Materiais
-         oSection:Cell( "D1_VALISS" ):SetValue( (cAliasTMP)->D1_VALISS                                                                                      ) //--Valor Iss
+//         oSection:Cell( "D1_VALISS" ):SetValue( (cAliasTMP)->D1_VALISS                                                                                      ) //--Valor Iss
+         oSection:Cell( "E2_VALOR"  ):SetValue( nValISS                                                                                                     ) //--ISS
          oSection:Cell( "D1_AVLINSS"):SetValue( (cAliasTMP)->D1_AVLINSS                                                                                     ) //--Inss Serviços
          oSection:Cell( "FT_BASECSL"):SetValue( (cAliasTMP)->FT_BASECSL                                                                                     ) //--Base Csll
          oSection:Cell( "FT_ALIQCSL"):SetValue( (cAliasTMP)->FT_ALIQCSL                                                                                     ) //--Aliq. Csll
@@ -532,6 +568,8 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "CodNatur"  ):SetValue( cCodNatur                                                                                                   ) //--Natureza Financeira
          oSection:Cell( "D1_TNATREC"):SetValue( (cAliasTMP)->D1_TNATREC                                                                                     ) //--Tab. Nat. Receita
          oSection:Cell( "D1_ITEMCTA"):SetValue( (cAliasTMP)->D1_ITEMCTA                                                                                     ) //--Item Contábil
+         oSection:Cell( "D1_CC"     ):SetValue( (cAliasTMP)->D1_CC                                                                                          ) //--Centro de Custos
+         oSection:Cell( "CTT_XTPROC"):SetValue( (cAliasTMP)->CTT_XTPROC                                                                                     ) //--Tipo de Processo do Centro de Custos
          oSection:Cell( "F3_ISENICM"):SetValue( (cAliasTMP)->F3_ISENICM                                                                                     ) //--ICMS Isento
          oSection:Cell( "F3_OUTRICM"):SetValue( (cAliasTMP)->F3_OUTRICM                                                                                     ) //--ICMS Outros
          oSection:Cell( "F3_ISENIPI"):SetValue( (cAliasTMP)->F3_ISENIPI                                                                                     ) //--IPI Isento
@@ -546,6 +584,7 @@ Static Function  ReportPrint(oReport)
          oSection:Cell( "F4_DUPLIC" ):SetValue( Alltrim( (cAliasTMP)->F4_DUPLIC )                                                                           ) //--Gera Duplicata
          oSection:Cell( "W9_TX_FOB" ):SetValue( (cAliasTMP)->W9_TX_FOB                                                                                      ) //-- Taxa Cambial'
          oSection:Cell( "SFT.R_E_C_N_O_" ):SetValue( Alltrim( STR((cAliasTMP)->SFTREC) )                                                                           )
+         oSection:Cell("V_OPER"):SetValue((cDescGrp)                                                                       )
          oSection:PrintLine()	
 
 	    (cAliasTMP)->(dbSkip() )
@@ -571,26 +610,26 @@ Static Function ZTmpRadio1()
 
 	cQuery += " SELECT 	SD1.D1_FILIAL , SD1.D1_COD    , SD1.D1_DOC    , SD1.D1_SERIE  , SD1.D1_TES   , SD1.D1_CF     , SD1.D1_FORNECE, SD1.D1_LOJA  , SD1.D1_EMISSAO, SD1.D1_DTDIGIT, "	+ CRLF
 	cQuery += "         SD1.D1_ITEM   , SF4.F4_FINALID, SF4.F4_TEXTO  , SFT.FT_CTIPI  , SFT.FT_CSTPIS, SFT.FT_CSTCOF , SF4.F4_ICM    , SF4.F4_IPI   , SF4.F4_CREDICM, SF4.F4_CREDIPI, SF4.F4_DUPLIC, " + CRLF
-	cQuery += "	        SB1.B1_DESC   , SB1.B1_XDESCL1, SB1.B1_GRUPO  , SB1.B1_POSIPI , SB1.B1_CEST  , SB1.B1_ORIGEM , SB1.B1_EX_NCM , SB1.B1_EX_NBM, " + CRLF
-	cQuery += "	        SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE , SF1.F1_STATUS , SF1.F1_TIPO   , SFT.FT_CHVNFE, " + CRLF
-	cQuery += "         SFT.FT_VALCONT, SFT.FT_DESCONT, SD1.D1_CONTA  , SD1.D1_ITEMCTA, SD1.D1_NFORI , SD1.D1_SERIORI, SD1.D1_VUNIT  , SD1.D1_TOTAL , " + CRLF
+	cQuery += "	        SB1.B1_DESC   , SB1.B1_XDESCL1, SB1.B1_GRUPO  , SB1.B1_POSIPI , SB1.B1_CEST  , SB1.B1_ORIGEM , SB1.B1_EX_NCM , SB1.B1_EX_NBM, SB1.B1_GRTRIB,  B1_XGPBEM, " + CRLF
+	cQuery += "	        SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE , SF1.F1_STATUS , SF1.F1_TIPO   , SF1.F1_TIPIMP, " + CRLF
+	cQuery += "         SFT.FT_CHVNFE , SFT.FT_VALCONT, SFT.FT_DESCONT, SD1.D1_CONTA  , SD1.D1_ITEMCTA, SD1.D1_CC    , SD1.D1_NFORI , SD1.D1_SERIORI, SD1.D1_VUNIT  , SD1.D1_TOTAL , " + CRLF
 	cQuery += "         CASE " + CRLF
     cQuery += "             WHEN SF1.F1_DESCONT > 0 THEN " + CRLF
     cQuery += "                 ROUND(((SD1.D1_TOTAL / SF1.F1_DESCONT) * SF1.F1_DESCONT),2)" + CRLF
     cQuery += "             WHEN SF1.F1_DESCONT = 0 THEN " + CRLF
     cQuery += "                 SF1.F1_DESCONT " + CRLF
-    cQuery += "         END AS F1_DESCONT, " + CRLF
+    cQuery += "         END AS F1_DESCONT , CTT.CTT_XTPROC, "  + CRLF
     cQuery += "         SFT.FT_CLASFIS, SFT.FT_BASERET, SFT.FT_ICMSRET, SD1.D1_DESCZFP, SD1.D1_DESCZFC," + CRLF
     cQuery += "         SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR, " + CRLF
 	cQuery += "         SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM , SFT.FT_BRETPIS, SFT.FT_ARETPIS, SFT.FT_VRETPIS, SFT.FT_BRETCOF, SFT.FT_ARETCOF, SFT.FT_VRETCOF, " + CRLF
-	cQuery += "         SFT.FT_BASEIPI, SFT.FT_ALIQIPI, SFT.FT_VALIPI , " + CRLF
+	cQuery += "         SFT.FT_BASEIPI, SFT.FT_ALIQIPI, SFT.FT_VALIPI , SF1.F1_ISS, " + CRLF
 	cQuery += "         SD1.D1_BASIMP6, SD1.D1_ALQIMP6, SD1.D1_VALIMP6, SD1.D1_BASIMP5, SD1.D1_ALQIMP5, SD1.D1_VALIMP5, " + CRLF
 	cQuery += "         SFT.FT_BASEPIS, SFT.FT_ALIQPIS, SFT.FT_VALPIS , SFT.FT_ALIQPS3, SFT.FT_VALPS3 , " + CRLF
 	cQuery += "         SFT.FT_BASECOF, SFT.FT_ALIQCOF, SFT.FT_VALCOF , SFT.FT_DIFAL  , SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3 , SFT.FT_BASEPS3, " + CRLF
 	cQuery += "         SFT.FT_BASEIRR, SFT.FT_ALIQIRR, SFT.FT_VALIRR , SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM, " + CRLF
 	cQuery += "         SFT.FT_BASECSL, SFT.FT_ALIQCSL, SFT.FT_VALCSL , SD1.D1_UM     , SD1.D1_QUANT  , SD1.D1_CHASSI , " + CRLF
-	cQuery += "         SFT.FT_BASEINS, SFT.FT_ALIQINS, SD1.D1_ABATINS, SD1.D1_AVLINSS, SFT.FT_VALINS , SC7.C7_NUM    , SFT.FT_FORMUL , " + CRLF
-	cQuery += "         SD1.D1_BASEISS, SD1.D1_ALIQISS, SD1.D1_ABATISS, SD1.D1_ABATMAT, SD1.D1_VALISS , SFT.FT_CODBCC , SFT.FT_INDNTFR, " + CRLF
+	cQuery += "         SFT.FT_BASEINS, SFT.FT_ALIQINS, SD1.D1_ABATINS, SD1.D1_AVLINSS, SFT.FT_VALINS , SC7.C7_NUM    , SC7.C7_OPER   , C7_XREQUIS    , " + CRLF
+	cQuery += "         SD1.D1_BASEISS, SD1.D1_ALIQISS, SD1.D1_ABATISS, SD1.D1_ABATMAT, SD1.D1_VALISS , SFT.FT_CODBCC , SFT.FT_INDNTFR, SFT.FT_FORMUL , " + CRLF
 	cQuery += "         SD1.D1_VALFRE , SD1.D1_DESPESA, SD1.D1_CUSTO  , SD1.D1_SEGURO , SD1.D1_VALACRS, SD1.D1_II     , SFT.FT_ICMSCOM, SD1.D1_TNATREC, SD1.D1_CONHEC, " + CRLF
 	cQuery += "         SD1.D1_PESO   , SFT.FT_MVALPIS, SFT.FT_MVALCOF, SW6.W6_DTREG_D, SW6.W6_DI_NUM , SFT.R_E_C_N_O_ SFTREC, " + CRLF
 	cQuery += "        ( Select SYD.YD_PER_II from " + RetSqlName("SYD") + " SYD " + CRLF
@@ -610,6 +649,15 @@ Static Function ZTmpRadio1()
 	cQuery += " 	AND SF1.F1_FORNECE = SD1.D1_FORNECE " 																			+ CRLF
 	cQuery += " 	AND SF1.F1_LOJA    = SD1.D1_LOJA " 																				+ CRLF
 	cQuery += " 	AND SF1.D_E_L_E_T_ = ' ' " 																						+ CRLF	
+	//cQuery += " INNER JOIN " + RetSQLName('SE2') + " SE2 "                                                                          + CRLF
+	//cQuery += " 	ON Substr(SE2.E2_FILIAL,1,6) = Substr(D1.D1_FILIAL,1,6) "                                                       + CRLF
+	//cQuery += " 	AND SE2.E2_NUM               = D1.D1_DOC                "                                                       + CRLF
+	//cQuery += " 	AND SE2.E2_TIPO              = 'ISS'                    "                                                       + CRLF
+	//cQuery += " 	AND SE2.D_E_L_E_T_           = ' '                      "                                                       + CRLF
+	cQuery += " LEFT JOIN " + RetSQLName("CTT") + " CTT "                                                                           + CRLF
+	cQuery += " 	ON CTT.CTT_FILIAL  = '" + FWxFilial('CTT') + "'  "	                                                            + CRLF
+	cQuery += " 	AND CTT.CTT_CUSTO            = SD1.D1_CC                 "                                                      + CRLF            
+	cQuery += " 	AND CTT.D_E_L_E_T_          = ' '                       "                                                       + CRLF
 	cQuery += " LEFT JOIN " + RetSQLName("SB1") + " SB1  " 																		+ CRLF
 	cQuery += " 	ON  SB1.B1_FILIAL  = '" + FWxFilial('SB1') + "'  "															    + CRLF
 	cQuery += "		AND SB1.B1_COD     = SD1.D1_COD  "	 																				+ CRLF
@@ -706,15 +754,16 @@ Static Function ZTmpRadio1()
 	cQuery += "             SD1.D1_BASIMP6, SD1.D1_ALQIMP6, SD1.D1_VALIMP6, SD1.D1_UM     , SD1.D1_QUANT  , SD1.D1_CHASSI , SD1.D1_DESCZFP, SD1.D1_DESCZFC, " + CRLF
 	cQuery += "             SD1.D1_BASIMP5, SD1.D1_ALQIMP5, SD1.D1_VALIMP5, SD1.D1_PESO   , SD1.D1_ABATINS, SD1.D1_AVLINSS, SD1.D1_ITEM   , SD1.D1_SEGURO , " + CRLF
 	cQuery += "             SD1.D1_BASEISS, SD1.D1_ALIQISS, SD1.D1_ABATISS, SD1.D1_ABATMAT, SD1.D1_VALISS , SFT.FT_CODBCC , SFT.FT_INDNTFR, SD1.D1_CONHEC , " + CRLF
-	cQuery += "             SD1.D1_VALFRE , SD1.D1_DESPESA, SD1.D1_CUSTO  , SD1.D1_VALACRS, SD1.D1_II     , SD1.D1_TNATREC,  " + CRLF
-    cQuery += "	            SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE  , SF1.F1_STATUS , SF1.F1_TIPO   ," + CRLF
-    cQuery += "             SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR, " + CRLF
+	cQuery += "             SD1.D1_VALFRE , SD1.D1_DESPESA, SD1.D1_CUSTO  , SD1.D1_VALACRS, SD1.D1_II     , SD1.D1_TNATREC, SD1.D1_CC     , " + CRLF
+    cQuery += "	            SF1.F1_ESPECIE, SF1.F1_CODNFE , SF1.F1_MENNOTA, SF1.F1_DOC    , SF1.F1_SERIE  , SF1.F1_STATUS , SF1.F1_TIPO   , SF1.F1_TIPIMP , " + CRLF
+    cQuery += "             SF1.F1_UFORITR, SF1.F1_MUORITR, SF1.F1_UFDESTR, SF1.F1_MUDESTR,  SF1.F1_ISS   , " + CRLF
     cQuery += "             CASE "  + CRLF
     cQuery += "                 WHEN SF1.F1_DESCONT > 0 THEN "  + CRLF
     cQuery += "                     ROUND(((SD1.D1_TOTAL / SF1.F1_DESCONT) * SF1.F1_DESCONT),2)"  + CRLF
     cQuery += "                 WHEN SF1.F1_DESCONT = 0 THEN "  + CRLF
     cQuery += "                     SF1.F1_DESCONT "  + CRLF
     cQuery += "             END,  "  + CRLF
+    cQuery += "             CTT.CTT_XTPROC , "        + CRLF
     cQuery += "             SF3.F3_OUTRIPI, SF3.F3_ISENIPI, SF3.F3_OUTRICM, SF3.F3_ISENICM, "
     cQuery += "             SFT.FT_CLASFIS, SFT.FT_BASERET, SFT.FT_ICMSRET, SFT.FT_VRETPIS, SFT.FT_BRETCOF, SFT.FT_CHVNFE , SFT.FT_FORMUL , SFT.FT_MVALPIS , " + CRLF
 	cQuery += "             SFT.FT_BASEICM, SFT.FT_ALIQICM, SFT.FT_VALICM , SFT.FT_BRETPIS, SFT.FT_ARETPIS, SFT.FT_ARETCOF, SFT.FT_VRETCOF, SFT.FT_DESCONT , " + CRLF
@@ -723,8 +772,8 @@ Static Function ZTmpRadio1()
 	cQuery += "             SFT.FT_BASECOF, SFT.FT_ALIQCOF, SFT.FT_VALCOF , SFT.FT_DIFAL  , SFT.FT_BASECF3, SFT.FT_ALIQCF3, SFT.FT_VALCF3 , SFT.FT_BASEPS3 , " + CRLF
 	cQuery += "             SFT.FT_BASEIRR, SFT.FT_ALIQIRR, SFT.FT_VALIRR , SFT.FT_BASECSL, SFT.FT_ALIQCSL, SFT.FT_VALCSL , SFT.FT_BASEINS, SFT.R_E_C_N_O_ , " + CRLF
 	cQuery += "             SF4.F4_FINALID, SF4.F4_TEXTO  , SF4.F4_ICM    , SF4.F4_IPI    , SF4.F4_CREDICM, SF4.F4_CREDIPI, SF4.F4_DUPLIC , " + CRLF
-    cQuery += "             SW6.W6_DTREG_D, SW6.W6_DI_NUM , VRK.VRK_OPCION, SW9.W9_TX_FOB , SC7.C7_NUM, " + CRLF
-	cQuery += "             SB1.B1_DESC, SB1.B1_XDESCL1, SB1.B1_GRUPO, SB1.B1_POSIPI, SB1.B1_CEST, SB1.B1_ORIGEM, SB1.B1_EX_NCM, SB1.B1_EX_NBM" + CRLF
+    cQuery += "             SW6.W6_DTREG_D, SW6.W6_DI_NUM , VRK.VRK_OPCION, SW9.W9_TX_FOB , SC7.C7_NUM    , SC7.C7_OPER   , C7_XREQUIS    , " + CRLF
+	cQuery += "             SB1.B1_DESC, SB1.B1_XDESCL1, SB1.B1_GRUPO, SB1.B1_POSIPI, SB1.B1_CEST, SB1.B1_ORIGEM, SB1.B1_EX_NCM, SB1.B1_EX_NBM, SB1.B1_GRTRIB, SB1.B1_XGPBEM " + CRLF
 	cQuery += " ORDER BY SD1.D1_FILIAL, SD1.D1_EMISSAO, SD1.D1_DOC, SD1.D1_SERIE, SD1.D1_ITEM, SD1.D1_FORNECE, SD1.D1_LOJA "		+ CRLF
 
 	cQuery := ChangeQuery(cQuery)

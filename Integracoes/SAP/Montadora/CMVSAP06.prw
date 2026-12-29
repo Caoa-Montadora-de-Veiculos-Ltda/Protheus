@@ -188,8 +188,8 @@ Descricao / Objetivo:   Função que retorna Error Log de rotina caso ocorra algum
 Static Function xAbrEmp(_cEmpresa,_cFilial)
 
 	RpcClearEnv()
-	RPCSetType(3)
-	RpcSetEnv(_cEmpresa, _cFilial,,,,GetEnvServer(),{ })
+	//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+	RpcSetEnv(_cEmpresa, _cFilial) //,,,,GetEnvServer(),{ })
 
 Return
 

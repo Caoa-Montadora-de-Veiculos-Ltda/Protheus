@@ -1,0 +1,20 @@
+#include "totvs.ch"
+#include 'parmtype.ch'
+
+//-----------------------------------------------------------------------------
+/*/{Protheus.doc} FINA090
+Baxa a apgar automatica - Após gravar a SE2 e antes de gerar a SE5
+
+@author Gilvan Reis
+@since 18/01/2025
+@version 1.0
+/*/
+
+User Function FINA090()
+
+	//Define o TP SAP de acordo com a natureza - Chamado 000291/000541
+	If ExistBlock("F0129101")                   
+		U_F0129101(FUNNAME())
+	Endif
+
+Return Nil

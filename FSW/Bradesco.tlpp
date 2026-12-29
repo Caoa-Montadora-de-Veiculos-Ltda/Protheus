@@ -1,0 +1,307 @@
+#INCLUDE "TOTVS.CH"
+#INCLUDE 'TLPP-CORE.TH'
+#INCLUDE 'TLPP-REST.TH'
+/*
++----------------------------------------------------------------------------+
+!                             FICHA TECNICA DO PROGRAMA                      !
++----------------------------------------------------------------------------+
+!Programa          ! bradesco                                                !
++------------------+---------------------------------------------------------+
+!Descricao         ! Classe para interação com o banco Bradesco.             !
++------------------+---------------------------------------------------------+
+!Autor             ! Alan Oliveira - Toat                                    !
++------------------+---------------------------------------------------------+
+!Data de Criacao   ! 04/2024                                                 !
++------------------+---------------------------------------------------------+
+!Alteracao         ! 04/11/2026 - TOTVS: posicoes e mascara pelo cadastro de  !
+!                  ! layout (classe LayoutConc, GRO06A07); para com aviso se  !
+!                  ! faltar linha obrigatoria.                                !
++------------------+---------------------------------------------------------+
+*/
+Class bradesco
+
+	Public Data nDtdLinhas As integer
+
+	Public Method new()
+	Public Method GetTotalLinhas()
+	Public Method LerArquivo()
+
+EndClass
+
+Method New() Class bradesco
+
+Return()
+
+Method GetTotalLinhas(cFOpen) Class bradesco
+
+	Return()
+
+Method LerArquivo(_cLayout,cFOpen,oSelf) Class bradesco
+
+	Local lRet       := .T.
+	Local oCSVFile   := Nil
+	Local nI         := 0
+//	Local _nZ        := 0
+	Local cTmpLinha	 := ""
+	Local nLinha	 := 0
+	Local _lProcessa := .T.
+	Local aLinhas    := {}
+	Local cSepara    := ""
+	Local _nBruto    := ""
+	Local _nTaxa1    := ""
+	Local _nTaxa2    := ""
+	Local _nValor    := ""
+	Local _nPosEmis  := 0
+	Local _nPosID    := 0
+	Local _nPosBRU   := 0
+	Local _nposTAX1  := 0
+	Local _nposTAX2  := 0
+	Local _nPosLIQ   := 0
+	Local _nPosSTAT  := 0
+	Local _nPosIDPO  := 0
+	Local _nPosMEIO  := 0
+	Local _nPosPARC  := 0
+	Local _cLinGru   := ""
+	Local _cTituloID := ""
+	Local _cIdPortal := ""
+	Local lCabec     := Alltrim(P16->P16_CABEC) == "S"
+	Local lTrail     := Alltrim(P16->P16_TRAILE) == "S"
+	Local cTipArq  	 := Alltrim(P16->P16_TIPOAR)
+	Local cTransa    := Alltrim(P16->P16_TRANSA)
+	Local cDataArq   := P16->P16_FORDAT
+	Local cGrureg	 := Alltrim(P16->P16_GRUREG) //Grupo de Registros Configurado no Layout
+	Local cCodLay	 := Alltrim(P16->P16_CODIGO)
+//	Local _nArqI	 := 0
+//	Local _nArqF	 := 0
+	Local oLay       := Nil
+	Local aFalta     := {}
+	Local _cCnpj     := ""
+
+	//Pega a linha e transforma em um array
+	If P16->P16_DELIMI == "1"
+		cSepara := ";"
+	ElseIf P16->P16_DELIMI == "2"
+		cSepara := "|"
+	ElseIf P16->P16_DELIMI == "3"
+		cSepara := ","
+	EndIf
+
+	//Meio de Pagamento
+	If cTransa == "1"
+		_cMeio := "CARTAO"
+	ElseIf cTransa == "2"
+		_cMeio := "BRADESCO PIX"
+	Endif
+
+	//04/11/2026: todas as posições vêm do cadastro de layout (P16), com a máscara de cada campo
+	oLay := LayoutConc():New(_cLayout)
+
+	If cTipArq == "1"
+
+		_nPosEmis := oLay:Col("DATA")
+		_nPosID   := oLay:Col("NSU")
+		_nPosBRU  := oLay:Col("BRUTO")
+		_nposTAX1 := oLay:Col("TX1")
+		_nposTAX2 := oLay:Col("TX2")
+		_nPosLIQ  := oLay:Col("VALOR")
+		_nPosSTAT := oLay:Col("STATUS")
+		_nPosIDPO := oLay:Col("IDPORTAL")
+		_nPosMEIO := oLay:Col("MEIOPAG")
+		_nPosPARC := oLay:Col("PARCPAG")
+
+	ElseIf cTipArq == "2"
+
+		//Linhas sem as quais a leitura não tem de onde tirar o dado
+		aFalta := oLay:Faltam({"POSGRUPO","DATA","NSU","BRUTO","VALOR","CNPJENT"}, .F.)
+
+		If Len(aFalta) > 0
+			cMsg := "O layout "+Alltrim(_cLayout)+" não tem posição para: "+ArrTokStr(aFalta, ", ")+"."+CRLF+;
+			        "Cadastre essas linhas no Layout Conciliação (opção Completar posições) e repita a leitura."+CRLF
+			FWAlertError(cMsg, "Atenção")
+			cTextoErro += cMsg
+			__Processa := .F.
+			Return(.F.)
+		EndIf
+
+		//Não usadas na leitura (mantidas para o cadastro): MEIOPAG e PARCPAG. A parcela continua gravada "01".
+
+	Endif
+
+	oCSVFile := FWFileReader():New(cFOpen)
+
+	If oCSVFile:Open()
+
+		If oCSVFile:hasLine()
+
+			//Transforma todas as linhas do arquivo em um array
+			aLinhas := oCSVFile:getAllLines()
+
+			::nDtdLinhas := Len(aLinhas)
+
+			__nNomArq   := cFOpen
+			__nTotalReg := Len(aLinhas)
+
+			//Sempre necessita da exclusão da SZR, antes de reprocessar
+			cQuery := " DELETE FROM "+RetSqlName("P14")+" WHERE P14_FILIAL = '"+xFilial("P14")+"' AND P14_NOMEAR = '"+__cDir+__nNomArq+"' AND P14_STATUS <> 'B' "
+			If TCSqlExec(cQuery) < 0
+				cTextoErro += "O comando SQL gerou erro: "+TCSqlError()
+			Endif
+
+			For nI := 1 To Len(aLinhas)
+
+				_lProcessa := .T.
+				cTmpLinha  := aLinhas[nI]
+
+				If !Empty(cTmpLinha)
+
+					nLinha++
+
+					If lCabec .And. nLinha == 1
+						//Linha 1 -  Registro A0 – Header de arquivo
+						_lProcessa := .F.
+					EndIf
+
+					If lTrail .And. nLinha == 2
+						//Linha 2 -  Trailer de Lote de Transações
+						_lProcessa := .F.
+					EndIf
+
+					_cLinGru := oLay:Ler("POSGRUPO",cTmpLinha)
+
+					If _cLinGru <> cGrureg
+						//Linha 2 -  Trailer de Lote de Transações
+						_lProcessa := .F.
+					EndIf
+
+					If _lProcessa
+						_nTotReg++
+						_cTituloID := oLay:Ler("NSU",cTmpLinha)
+						_cTituloID := UPPER(AllTrim(_cTituloID))
+						_cIdPortal := oLay:Ler("IDPORTAL",cTmpLinha)
+						_cIdPortal := UPPER(AllTrim(_cIdPortal))
+						_dBaixa    := oLay:Ler("DATA",cTmpLinha) //Valida o formato da data que esta configurado no layout.
+
+						If cDataArq == "1"
+
+							If !Empty(_dBaixa)
+								If Len(Alltrim(_dBaixa)) <> 10
+									cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+									FWAlertError(cMsg, "Atenção")
+									cTextoErro += cMsg
+									__Processa := .F.
+									Return(.F.)
+								EndIf
+							EndIf
+
+						ElseIf cDataArq == "2"
+
+							If !Empty(_dBaixa)
+								If Len(Alltrim(_dBaixa)) <> 29
+									cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+									FWAlertError(cMsg, "Atenção")
+									cTextoErro += cMsg
+									__Processa := .F.
+									Return(.F.)
+								EndIf
+							EndIf
+
+						ElseIf cDataArq == "3"
+
+							If !Empty(_dBaixa)
+								If Len(Alltrim(_dBaixa)) <> 08
+									cMsg := "Favor analisar o formado da data no arquivo selecionado."+CRLF
+									FWAlertError(cMsg, "Atenção")
+									cTextoErro += cMsg
+									__Processa := .F.
+									Return(.F.)
+								EndIf
+							EndIf
+
+						ElseIf cDataArq == "4"
+
+							If !Empty(_dBaixa)
+								If Len(Alltrim(_dBaixa)) <> 14
+									cMsg := "Favor analisar o formado da data no arquivo selecionado"+CRLF
+									Aviso("Inconsistências",cMsg,{"Ok"})
+									cTextoErro += cMsg
+									lRet        := .F.
+									Return(lRet)
+								Else
+									_dBaixa := SubStr(_dBaixa,1,8)
+								EndIf
+							EndIf
+
+						Endif
+
+						_nBruto := oLay:Ler("BRUTO",cTmpLinha)
+						_nBruto := val(subStr(_nBruto,1,len(_nBruto)-2)+"."+subStr(_nBruto,len(_nBruto)-1,2))
+
+						_nValor := oLay:Ler("VALOR",cTmpLinha)
+						_nValor := val(subStr(_nValor,1,len(_nValor)-2)+"."+subStr(_nValor,len(_nValor)-1,2))
+
+						_nTaxa1 := oLay:Ler("TX1",cTmpLinha)
+						_nTaxa1 := val(subStr(_nTaxa1,1,len(_nTaxa1)-2)+"."+subStr(_nTaxa1,len(_nTaxa1)-1,2))
+
+						_nTaxa2 := oLay:Ler("TX2",cTmpLinha)
+						_nTaxa2 := val(subStr(_nTaxa2,1,len(_nTaxa2)-2)+"."+subStr(_nTaxa2,len(_nTaxa2)-1,2))
+
+						_cCnpj  := oLay:Ler("CNPJENT",cTmpLinha)
+
+						If _nValor > 0 .And. _nBruto > 0
+
+							_nTotArq += _nValor
+
+							U_GRO06A05(_cTituloID,_cIdPortal,_dBaixa ,_nBruto ,_nTaxa1,_nTaxa2,_nValor  ,"N"     ,_cMeio,"01"      ,cFOpen   ,cCodLay  ,FWTimeStamp(3),"A"     ,cTransa,Nil     ,"PIX" ,"2"      ,_dBaixa ,Nil     ,_cCnpj,Nil     ,Nil     ,Nil     )
+                                    //(_cId      ,_cIDPORTl ,_dEmissao,_nBruto,_nTaxa1,_nTaxa2,_nLiquido,_cStatus,_cMeio,_cParcPago,_cNomeArq,_cNomeApi,_cDatehora    ,_cTransa,_cTpCap,_cNumCar,_cRede,_cSeqproc,_dDTlanc,_cFilori,_cCnpj,_OperPag,_TxAntec,_VlAntec)
+						Else
+							//Valor R$ Bruto ou Liquido em branco.
+							_nTotDes++
+						EndIf
+
+					EndIf
+
+				EndIf
+
+				oSelf:IncRegua1('Lendo arquivo -> ' + AllTrim(Str(nLinha)) + ' de ' + AllTrim(Str(Len(aLinhas))) + ' Registros. | ' + AllTrim(Str(Int((nLinha * 100) / Len(aLinhas)))) + '%')
+
+			Next
+
+			oSelf:IncRegua1('Lendo arquivo -> ' + AllTrim(Str(nLinha)) + ' de ' + AllTrim(Str(Len(aLinhas))) + ' Registros. | ' + AllTrim(Str(Int((nLinha * 100) / Len(aLinhas)))) + '%')
+
+		EndIf
+
+		oCSVFile:Close()
+
+		If _nTotArq == 0
+			cMsg := "Não há movimentos para Baixar"+CRLF
+			FWAlertError(cMsg, "Atenção")
+			cTextoErro += cMsg
+			lRet       := .F.
+			__Processa := lRet
+		Endif
+	Else
+		cMsg := "O arquivo informado não foi encontrado ou nao pode ser aberto. Impossível continuar!"+CRLF+;
+		        " Verifique se o diretório e o nome do arquivo estão corretos, se o arquivo esta presente no"+CRLF+;
+				" diretório informado e se o arquivo pode ser aberto."+CRLF
+		FWAlertError(cMsg, "Atenção")
+		cTextoErro += cMsg
+		lRet       := .F.
+		__Processa := lRet
+	EndIf
+
+ Return(lRet)
+
+/*
+Função para Retornar o valor do campo na linha do arquivo.
+*/
+Static Function Tratadado(cTmpLinha,_nPosID,cTipArq)
+
+	Local _cDado := ""
+	Local _aLinha:= {}
+
+	If cTipArq	== "2"
+		_aLinha := Separa(_nPosID, "-")
+		_cDado:= SubStr(cTmpLinha,Val(_aLinha[1]),Val(_aLinha[2]))
+	Endif
+
+Return _cDado

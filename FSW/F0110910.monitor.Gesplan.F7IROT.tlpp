@@ -1,0 +1,117 @@
+#include "totvs.ch"
+#include "protheus.ch"
+#include "FWMVCDef.ch"
+
+Namespace F0110910.monitor.Gesplan.F7IROT
+Using Namespace F0110910.monitor.Gesplan.F7IROT
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} MVC
+MVC de visualizacao da F7I (Gesplan Previsto).
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 2.0.0
+@return variant, Nil
+/*/
+//-------------------------------------------------------------------
+User Function MVC()
+    Local oBrowse := U_BrowseDef() as object
+    Private aRotina := U_MenuDef() as array
+
+    oBrowse:Activate()
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} BrowseDef
+Browse da F7I.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 2.0.0
+@return object, FWMBrowse
+/*/
+//-------------------------------------------------------------------
+User Function BrowseDef() as object
+    Local oBrowse := FWMBrowse():New() as object
+
+    oBrowse:SetAlias("F7I")
+    oBrowse:SetDescription("Gesplan - Previsto")
+    oBrowse:AddLegend("RTrim(F7I->F7I_INTEGR) == 'E'", "YELLOW", "Exclusao")
+    oBrowse:AddLegend("RTrim(F7I->F7I_INTEGR) <> 'E'", "GREEN", "Disponibilizado")
+
+Return oBrowse
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} MenuDef
+Menu view-only da F7I.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 2.0.0
+@return array, Opcoes do menu
+/*/
+//-------------------------------------------------------------------
+User Function MenuDef() as array
+    Local aRotina := FWMVCMenu("F0110910.monitor.Gesplan.F7IROT.MVC") as array
+    Local nX := 0 as numeric
+
+    For nX := Len(aRotina) To 1 Step -1
+        If aRotina[nX][4] == OP_INCLUIR .or. aRotina[nX][4] == OP_ALTERAR .or. aRotina[nX][4] == OP_EXCLUIR .or. aRotina[nX][4] == OP_IMPRIMIR
+            aDel(aRotina, nX)
+            aSize(aRotina, Len(aRotina) - 1)
+        EndIf
+    Next
+
+Return aRotina
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} ModelDef
+Modelo MVC da F7I.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 2.0.0
+@return object, MPFormModel
+/*/
+//-------------------------------------------------------------------
+User Function ModelDef() as object
+    Local oModel as object
+    Local oStruct := FWFormStruct(1, "F7I") as object
+
+    oModel := MPFormModel():New("MODEL_F7I", , , , )
+    oModel:AddFields("FIELDS_F7I", , oStruct)
+    oModel:SetDescription("Gesplan - Previsto")
+    oModel:GetModel("FIELDS_F7I"):SetDescription("Titulo previsto")
+    oModel:SetPrimaryKey({"F7I_FILIAL", "F7I_EXTCDH", "F7I_EXTCDD"})
+
+Return oModel
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} ViewDef
+View MVC da F7I.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 2.0.0
+@return object, FWFormView
+/*/
+//-------------------------------------------------------------------
+User Function ViewDef() as object
+    Local oView := FWFormView():New() as object
+    Local oModel := FWLoadModel("F0110910.monitor.Gesplan.F7IROT.MVC") as object
+    Local oStruct := FWFormStruct(2, "F7I") as object
+
+    oView:SetModel(oModel)
+    oView:AddField("VIEW_F7I", oStruct, "FIELDS_F7I")
+    oView:CreateHorizontalBox("CABEC", 100)
+    oView:SetOwnerView("VIEW_F7I", "CABEC")
+    oView:EnableTitleView("VIEW_F7I", "Dados disponibilizados ao Gesplan")
+
+Return oView

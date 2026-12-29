@@ -61,8 +61,8 @@ Recebe 		Json RG LOG PUT
 /*/
 Static Function ZPECF011PR( _oJson )
 
-Local _cAntEmp      := cEmpAnt
-Local _cAntFil      := cFilAnt
+//Local _cAntEmp      := cEmpAnt
+//Local _cAntFil      := cFilAnt
 
 //OneGate001 - nova empresa 90 | HMB
 Local _cEmpresa     := Space(02)
@@ -128,12 +128,33 @@ Begin Sequence
  		ZPEC11RMsg("_cSenha", "Aplicação Web não esta autorizada a acessar os serviços Protheus (_cUsuario Failed) !")
          Break
  	EndIf
+
+	/* #Virada-2510 - INICIO
+
+	- A partir do release 12.1.2510, a função RpcSetEnv vai gerar exceção caso seja usada em REST ou SOAP 
+	  Nas requisições é necessário passar a empresa e filial separados por vírgula no tenantId (header). 
+	  Comentado para manter historico.
+
+   	  Documentação: https://centraldeatendimento.totvs.com/hc/pt-br/articles/4410465974167-Cross-Segmento-TOTVS-Backoffice-Linha-Protheus-ADVPL-Abertura-de-ambiente-em-Web-Service
+	  
+
     //Tratar abertura da empresa conforme enviado no parametro
 	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
     	RpcClearEnv() 
     	RPCSetType(3) 
     	RpcSetEnv(_cEmpresa,_cFilAtu,,,,GetEnvServer(),{ })
 	EndIf
+
+	#Virada-2510 - FIM 
+    */
+
+	// #Virada-2510 - INICIO - Tratamento a seguir para filial enviada diferente da filial corrente.
+	If cEmpAnt <> _cEmpresa .or. cFilAnt <> _cFilAtu
+		ZPEC11RMsg("Empresa","A Empresa/Filial enviada na integracao esta divergente do ambiente protheus, verifique a chave PrepareIn da seção URI "+;
+	                         "e indicar no campo tenantId a empresa e filial que devem ser processados no HEADER da requisição ! ")
+        Break		
+	EndIf
+	//#Virada-2510 - FIM
 
 	// Valida os dados do oJson
 	_lRet := ValidOJson(@_oJson,"A")
@@ -222,13 +243,23 @@ If Len(_aRegVS1) > 0
 	Next
 EndIf
 
-//Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
-cEmpAnt := _cAntEmp
-cFilAnt := _cAntFil
+	/* #Virada-2510 - INICIO
 
-RpcClearEnv() 
-RPCSetType(3) 
-RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+    - A partir do release 12.1.2510, a função RpcSetEnv vai gerar exceção caso seja usada em REST ou SOAP 
+    Nas requisições é necessário passar a empresa e filial separados por vírgula no tenantId (header). 
+    Comentado para manter historico.
+
+	Documentação: https://centraldeatendimento.totvs.com/hc/pt-br/articles/4410465974167-Cross-Segmento-TOTVS-Backoffice-Linha-Protheus-ADVPL-Abertura-de-ambiente-em-Web-Service
+
+	//Retorna empresa e filial original da abertura  - Cintia Araujo 17/03/2025
+	cEmpAnt := _cAntEmp
+	cFilAnt := _cAntFil
+
+	RpcClearEnv() 
+	RPCSetType(3) 
+	RpcSetEnv(cEmpAnt,cFilAnt,,,,GetEnvServer(),{ })
+
+	#Virada-2510 - FIM */
 
 Return _lRet
 

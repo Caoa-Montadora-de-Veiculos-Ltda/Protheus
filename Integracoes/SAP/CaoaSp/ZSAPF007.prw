@@ -52,8 +52,8 @@ WSMETHOD IncLancto WSRECEIVE WSDADOS WSSEND WSRETORNO WSSERVICE ZSAPF007
 		if _cFilAtu == cxFilial
 
 			RpcClearEnv()
-			RPCSetType(3)
-			RpcSetEnv(_cEmpresa, _cFilAtu,,,,GetEnvServer(),{ })
+			//RPCSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+			RpcSetEnv(_cEmpresa, _cFilAtu) //,,,,GetEnvServer(),{ })
 			
 			Conout("[ZSAPF007] Conectando " + DTOC(dDATABASE) + " - " + TIME() )
 			

@@ -42,9 +42,9 @@ Uso......:              CAOA Barueri
 Obs......:              
 =====================================================================================
 */
-***************************
+//***************************
 Static Function zFBarueri()
-***************************
+//***************************
 
 Local cOperacao 	:= ParamIxb[1] //Tipo de operação Entrada ou Saída
 Local nItem     	:= ParamIxb[2] //Item
@@ -223,9 +223,12 @@ Case FWIsInCallStack("Ma410PvNfs")
 	If   SC5->(!Eof()) .and. SC5->(!Bof()) .and. ;//Type("Inclui") != "U" .and. Type("Altera") != "U".and. !Inclui .and. ;
 		cOperacao == 'S' .And.;
 		nItem > 0  
-		IF FWFldGet("C6_XBASST") > 0			
+		//Chamado 001076 - 16/12/2026: no Preparar Documento de Saida (Ma410PvNfs) nao ha modelo MVC ativo e o
+		//FWFldGet("C6_XBASST") dava "variable is not an object". O padrao posiciona o SC6 do item antes do calculo
+		//fiscal: le o campo do SC6, conferindo pedido e produto do item fiscal; se nao bater, mantem o calculo padrao.
+		IF SC6->(!Eof()) .And. SC6->C6_NUM == SC5->C5_NUM .And. AllTrim(SC6->C6_PRODUTO) == AllTrim(MaFisRet(nItem,"IT_PRODUTO")) .And. SC6->C6_XBASST > 0
 			nValIC   := MaFisRet(nItem,"IT_VALICM" )
-			nBaseSol := FWFldGet("C6_XBASST") //SC6->C6_XBASST
+			nBaseSol := SC6->C6_XBASST
 			lLog     := .F.
 			lMata410 := .F.
 		EndIf
@@ -289,11 +292,14 @@ If !Empty(nBaseSol)
 		Endif
 	Endif
 
+	// Trecho comentado pelo DEV Edson Bella no chamado FSW 000674 em 17/03/2026
+	/*	Trecho eliminado devido ao chamado 674 (solicitacao e aprovacao com Isabel e Freire) - 17/03/2026
 	If !lDev
 		If nBaseSol > 0 .and. nAliqSol > 0 .and. ((nBaseSol*(nAliqSol/100)) - nValIC) > 0
 			nValSol := (nBaseSol*(nAliqSol/100)) - nValIC
 		Endif	
 	Endif	
+	*/
 
 	If lLog .and. !lPortalFat
 		Conout(" MACSOLICMS - "+IIf(lVeia060,"Pedido SigaVei: "+FWFldGet("VRK_PEDIDO"),IIf(lMata410,"Pedido SigaFat: "+M->C5_NUM,""))+;

@@ -124,7 +124,7 @@ USER FUNCTION ZCOMR004(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, 
 	aDest  := aClone(aEmails)
 
 	If lIsBlind
-		RpcSetType(3)
+		//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 		RpcSetEnv(_aMatriz[1],_aMatriz[2])
 		//RpcClearEnv()
 	EndIf

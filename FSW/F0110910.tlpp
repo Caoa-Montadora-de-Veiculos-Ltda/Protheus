@@ -1,0 +1,1264 @@
+#include "totvs.ch"
+#include "protheus.ch"
+#include "fwbrowse.ch"
+#include "FWMVCDef.ch"
+
+Using Namespace F0110910.monitor.Utils
+
+Static cMarca := GetMark()
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} F0110910
+Monitor Consolidado de Integracoes com FWUIWorkArea.
+Cada workarea possui ParamBox, tabela temporaria e browse proprios.
+
+@type function
+@author Pedro Oliveira
+@since 16/06/2026
+@version 4.0.0
+@return variant, Nil
+/*/
+//-------------------------------------------------------------------
+User Function F0110910()
+    Local aSize := {} as array
+    Local oDlgWA as object
+    Local oWorkArea as object
+    Local oMenu as object
+    Local oMenuItem as object
+    Local cMenuFld as character
+
+    Private oMrkBrowse as object
+    Private oArqTMP as object
+    Private cAliasMrk := "" as character
+    Private aColumns := {} as array
+    Private aCamposWA := {} as array
+    Private cTipoWA := "" as character
+    Private aParamWA := {} as array
+    Private aParamFiltro := {} as array
+    Private aCamposFilt := {} as array
+
+    aSize := FWGetDialogSize(oMainWnd)
+
+    oDlgWA := MSDialog():New(aSize[1], aSize[2], aSize[3], aSize[4], "Monitor Consolidado de Integrações", , , , nOr(WS_VISIBLE, WS_POPUP), , , , , .T., , , , .F.)
+
+    oWorkArea := FWUIWorkArea():New(oDlgWA)
+    oWorkArea:SetMenuWidth(215)
+
+    oMenu := FWMenu():New()
+    oMenu:Init()
+
+    cMenuFld := oMenu:AddFolder("DealerNet", "E", {}, .T.)
+    oMenuItem := oMenu:GetItem(cMenuFld)
+    oMenuItem:AddSeparator()
+    oMenuItem:AddContent("Contas a Receber", "E", {|| abrirWorkArea(oWorkArea, "DN_CR")})
+    oMenuItem:AddContent("Contas a Pagar", "E", {|| abrirWorkArea(oWorkArea, "DN_CP")})
+    oMenuItem:AddContent("Movimentos Contábeis", "E", {|| abrirWorkArea(oWorkArea, "DN_CT")})
+    oMenuItem:AddContent("Recebimento/Fechamento Caixa", "E", {|| abrirWorkArea(oWorkArea, "DN_CX")})
+    oMenuItem:AddContent("Clientes", "E", {|| abrirWorkArea(oWorkArea, "DN_CL")})
+    oMenuItem:AddContent("Fornecedores", "E", {|| abrirWorkArea(oWorkArea, "DN_FO")})
+    oMenuItem:AddContent("Importa XML NF / Livros Fiscais", "E", {|| abrirWorkArea(oWorkArea, "DN_NF")})
+
+    cMenuFld := oMenu:AddFolder("Autoware", "E")
+    oMenuItem := oMenu:GetItem(cMenuFld)
+    oMenuItem:AddSeparator()
+    oMenuItem:AddContent("Contas a Pagar", "E", {|| abrirWorkArea(oWorkArea, "AW_CP")})
+
+    cMenuFld := oMenu:AddFolder("Gesplan", "E")
+    oMenuItem := oMenu:GetItem(cMenuFld)
+    oMenuItem:AddSeparator()
+    oMenuItem:AddContent("Protheus x Gesplan - Previsto", "E", {|| abrirWorkArea(oWorkArea, "GP_CX")})
+    oMenuItem:AddContent("Protheus x Gesplan - Realizado", "E", {|| abrirWorkArea(oWorkArea, "GP_RL")})
+
+    cMenuFld := oMenu:AddFolder("Outras Ações", "E")
+    oMenuItem := oMenu:GetItem(cMenuFld)
+    oMenuItem:AddSeparator()
+    oMenuItem:AddContent("Sair", "E", {|| oDlgWA:End()})
+
+    oWorkArea:SetMenu(oMenu)
+    oWorkArea:CreateHorizontalBox("LINE01", aSize[3] - 33, .T.)
+    oWorkArea:SetBoxCols("LINE01", {"WDGT01"})
+    oWorkArea:Activate()
+
+    oDlgWA:Activate(, , , , , , EnchoiceBar(oDlgWA, {||}, {|| oDlgWA:End()}, , , , , , , .F., .F.))
+
+    destruirTabelaTmp()
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aliasIntegracao
+Retorna o alias da tabela de integracao da workarea.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 2.0.0
+@param cTipo, character, Codigo da integracao
+@return character, Alias SX2 ou vazio
+/*/
+//-------------------------------------------------------------------
+Static Function aliasIntegracao(cTipo as character) as character
+    Local cAlias := "" as character
+
+    Do Case
+        Case cTipo == "DN_CR"
+            cAlias := F0110910.monitor.DealerNet.ContasReceber.u_aliasTabela()
+        Case cTipo == "DN_CP"
+            cAlias := F0110910.monitor.DealerNet.ContasPagar.u_aliasTabela()
+        Case cTipo == "DN_CL"
+            cAlias := F0110910.monitor.DealerNet.Clientes.u_aliasTabela()
+        Case cTipo == "DN_FO"
+            cAlias := F0110910.monitor.DealerNet.Fornecedores.u_aliasTabela()
+        Case cTipo == "DN_NF"
+            cAlias := F0110910.monitor.DealerNet.XmlNf.u_aliasTabela()
+        Case cTipo == "DN_CT"
+            cAlias := F0110910.monitor.DealerNet.MovimentosContabeis.u_aliasTabela()
+        Case cTipo == "DN_CX"
+            cAlias := F0110910.monitor.DealerNet.Caixa.u_aliasTabela()
+        Case cTipo == "AW_CP"
+            cAlias := F0110910.monitor.Autoware.ContasPagar.u_aliasTabela()
+        Case cTipo == "GP_CX"
+            cAlias := F0110910.monitor.Gesplan.GestaoCaixa.u_aliasTabela()
+        Case cTipo == "GP_RL"
+            cAlias := F0110910.monitor.Gesplan.GestaoCaixaRealizado.u_aliasTabela()
+    EndCase
+
+Return cAlias
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} abrirWorkArea
+Abre o ParamBox exclusivo e, se confirmado, monta TMP/browse da tela.
+
+@type function
+@author Pedro Oliveira
+@since 13/08/2026
+@version 2.0.0
+@param oWaMain, object, Workarea principal
+@param cTipo, character, Codigo da integracao
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+Static Function abrirWorkArea(oWaMain as object, cTipo as character) as logical
+    If montarParametros(cTipo)
+        cTipoWA := cTipo
+        destruirTabelaTmp()
+        If Empty(aliasIntegracao(cTipo))
+            montarPainelIntegracao(oWaMain, cTipo, .F.)
+            MsgInfo("Integracao ainda sem consulta implementada.", "Monitor de Integracoes")
+        ElseIf criarTabelaTmp(cTipo)
+            montarPainelIntegracao(oWaMain, cTipo, .T.)
+            AtuDadoTMP(cTipo, cAliasMrk)
+        EndIf
+    EndIf
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reabrirParametros
+Reabre o ParamBox da workarea ativa e atualiza os dados.
+
+@type function
+@author Pedro Oliveira
+@since 13/08/2026
+@version 2.0.0
+@return logical, .T. se confirmado
+/*/
+//-------------------------------------------------------------------
+Static Function reabrirParametros(lFiltro as logical) as logical
+    Local lOk := .F. as logical
+
+    Default lFiltro := .F.
+
+    If Empty(cTipoWA)
+        Return .F.
+    EndIf
+
+    If montarParametros(cTipoWA, lFiltro)
+        If !Empty(aliasIntegracao(cTipoWA)) .and. !Empty(cAliasMrk)
+            If lFiltro
+                oMrkBrowse:SetFilterDefault(expFiltroTMP())
+                oMrkBrowse:ExecuteFilter(.T.)
+                oMrkBrowse:GoTop(.T.)
+                oMrkBrowse:Refresh()
+            Else
+                oMrkBrowse:SetFilterDefault("")
+                oMrkBrowse:ExecuteFilter(.T.)
+                oMrkBrowse:GoTop(.T.)
+                oMrkBrowse:Refresh()
+                AtuDadoTMP(cTipoWA, cAliasMrk)
+            EndIf
+        EndIf
+        lOk := .T.
+    EndIf
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} atualizarWorkArea
+Atualiza os dados da workarea ativa sem reabrir o ParamBox.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@return variant, Nil
+/*/
+//-------------------------------------------------------------------
+Static Function atualizarWorkArea()
+    If Empty(aliasIntegracao(cTipoWA))
+        MsgInfo("Integracao ainda sem consulta implementada.", "Monitor de Integracoes")
+    Else
+        AtuDadoTMP(cTipoWA, cAliasMrk)
+    EndIf
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} coletarMarcados
+Retorna os RecNo marcados no browse temporario.
+
+@type function
+@author Pedro Oliveira
+@since 21/08/2026
+@version 1.0.0
+@return array, Lista {TMP_RECNO, TMP_STAT1, TMP_STAT2}
+/*/
+//-------------------------------------------------------------------
+Static Function coletarMarcados() as array
+    Local aRet := {} as array
+    Local nRecAtu := 0 as numeric
+    Local nI := 0 as numeric
+    Local lExiste := .F. as logical
+
+    If Empty(cAliasMrk) .or. Select(cAliasMrk) == 0
+        Return aRet
+    EndIf
+
+    nRecAtu := (cAliasMrk)->(RecNo())
+    (cAliasMrk)->(DbGoTop())
+
+    While (cAliasMrk)->(!Eof())
+        If (cAliasMrk)->TMP_MARCA == cMarca .and. (cAliasMrk)->TMP_RECNO > 0
+            lExiste := .F.
+            For nI := 1 To Len(aRet)
+                If aRet[nI][1] == (cAliasMrk)->TMP_RECNO
+                    lExiste := .T.
+                    Exit
+                EndIf
+            Next
+            If !lExiste
+                aAdd(aRet, {(cAliasMrk)->TMP_RECNO, AllTrim((cAliasMrk)->TMP_STAT1), AllTrim((cAliasMrk)->TMP_STAT2)})
+            EndIf
+        EndIf
+        (cAliasMrk)->(DbSkip())
+    EndDo
+
+    (cAliasMrk)->(DbGoTo(nRecAtu))
+
+Return aRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} executarAcao
+Despacha reprocessar/reenviar conforme a workarea ativa e atualiza o browse.
+
+@type function
+@author Pedro Oliveira
+@since 21/08/2026
+@version 2.0.0
+@param cAcao, character, REPROC ou REENVI
+@return logical, .T. se executou
+/*/
+//-------------------------------------------------------------------
+Static Function executarAcao(cAcao as character) as logical
+    Local aMarcados := {} as array
+    Local lOk := .F. as logical
+
+    Default cAcao := ""
+
+    If Empty(cTipoWA) .or. Empty(cAliasMrk)
+        MsgAlert("Nenhuma integracao carregada no monitor.", "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    If !temAcaoLote(cTipoWA)
+        Return u_acaoNaoImplementada()
+    EndIf
+
+    aMarcados := coletarMarcados()
+    If Len(aMarcados) == 0
+        MsgAlert("Marque ao menos um registro.", "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    Do Case
+        Case cTipoWA == "DN_CR"
+            lOk := F0110910.monitor.DealerNet.ContasReceber.u_acao(cAcao, aMarcados)
+        Case cTipoWA == "DN_CP"
+            lOk := F0110910.monitor.DealerNet.ContasPagar.u_acao(cAcao, aMarcados)
+        Case cTipoWA == "DN_CL"
+            lOk := F0110910.monitor.DealerNet.Clientes.u_acao(cAcao, aMarcados)
+        Case cTipoWA == "DN_FO"
+            lOk := F0110910.monitor.DealerNet.Fornecedores.u_acao(cAcao, aMarcados)
+        Case cTipoWA == "DN_NF"
+            lOk := F0110910.monitor.DealerNet.XmlNf.u_acao(cAcao, aMarcados)
+        Case cTipoWA == "DN_CT"
+            lOk := F0110910.monitor.DealerNet.MovimentosContabeis.u_acao(cAcao, aMarcados)
+        Case cTipoWA == "DN_CX"
+            lOk := F0110910.monitor.DealerNet.Caixa.u_acao(cAcao, aMarcados)
+        Case cTipoWA == "AW_CP"
+            lOk := F0110910.monitor.Autoware.ContasPagar.u_acao(cAcao, aMarcados)
+        Case cTipoWA == "GP_CX"
+            lOk := F0110910.monitor.Gesplan.GestaoCaixa.u_acao(cAcao, aMarcados)
+        Case cTipoWA == "GP_RL"
+            lOk := F0110910.monitor.Gesplan.GestaoCaixaRealizado.u_acao(cAcao, aMarcados)
+        Otherwise
+            lOk := u_acaoNaoImplementada()
+    EndCase
+
+    If lOk
+        atualizarWorkArea()
+    EndIf
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} perfilParametros
+Nome do perfil ParamBox (maximo 10 caracteres).
+
+@type function
+@author Pedro Oliveira
+@since 13/08/2026
+@version 2.0.0
+@param cTipo, character, Codigo da integracao
+@return character, Nome do perfil
+/*/
+//-------------------------------------------------------------------
+Static Function perfilParametros(cTipo as character) as character
+    Local cPerfil := "F11DNCR" as character
+
+    Do Case
+        Case cTipo == "DN_CR"
+            cPerfil := F0110910.monitor.DealerNet.ContasReceber.u_perfil()
+        Case cTipo == "DN_CP"
+            cPerfil := F0110910.monitor.DealerNet.ContasPagar.u_perfil()
+        Case cTipo == "DN_CT"
+            cPerfil := F0110910.monitor.DealerNet.MovimentosContabeis.u_perfil()
+        Case cTipo == "DN_CX"
+            cPerfil := F0110910.monitor.DealerNet.Caixa.u_perfil()
+        Case cTipo == "DN_CL"
+            cPerfil := F0110910.monitor.DealerNet.Clientes.u_perfil()
+        Case cTipo == "DN_FO"
+            cPerfil := F0110910.monitor.DealerNet.Fornecedores.u_perfil()
+        Case cTipo == "DN_NF"
+            cPerfil := F0110910.monitor.DealerNet.XmlNf.u_perfil()
+        Case cTipo == "AW_CP"
+            cPerfil := F0110910.monitor.Autoware.ContasPagar.u_perfil()
+        Case cTipo == "GP_CX"
+            cPerfil := F0110910.monitor.Gesplan.GestaoCaixa.u_perfil()
+        Case cTipo == "GP_RL"
+            cPerfil := F0110910.monitor.Gesplan.GestaoCaixaRealizado.u_perfil()
+    EndCase
+
+Return cPerfil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} tituloIntegracao
+Titulo da integracao para ParamBox e painel.
+
+@type function
+@author Pedro Oliveira
+@since 13/08/2026
+@version 2.0.0
+@param cTipo, character, Codigo da integracao
+@return character, Titulo
+/*/
+//-------------------------------------------------------------------
+Static Function tituloIntegracao(cTipo as character) as character
+    Local cTitulo := "Monitor de Integracoes" as character
+
+    Do Case
+        Case cTipo == "DN_CR"
+            cTitulo := F0110910.monitor.DealerNet.ContasReceber.u_titulo()
+        Case cTipo == "DN_CP"
+            cTitulo := F0110910.monitor.DealerNet.ContasPagar.u_titulo()
+        Case cTipo == "DN_CT"
+            cTitulo := F0110910.monitor.DealerNet.MovimentosContabeis.u_titulo()
+        Case cTipo == "DN_CX"
+            cTitulo := F0110910.monitor.DealerNet.Caixa.u_titulo()
+        Case cTipo == "DN_CL"
+            cTitulo := F0110910.monitor.DealerNet.Clientes.u_titulo()
+        Case cTipo == "DN_FO"
+            cTitulo := F0110910.monitor.DealerNet.Fornecedores.u_titulo()
+        Case cTipo == "DN_NF"
+            cTitulo := F0110910.monitor.DealerNet.XmlNf.u_titulo()
+        Case cTipo == "AW_CP"
+            cTitulo := F0110910.monitor.Autoware.ContasPagar.u_titulo()
+        Case cTipo == "GP_CX"
+            cTitulo := F0110910.monitor.Gesplan.GestaoCaixa.u_titulo()
+        Case cTipo == "GP_RL"
+            cTitulo := F0110910.monitor.Gesplan.GestaoCaixaRealizado.u_titulo()
+    EndCase
+
+Return cTitulo
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} montarParametros
+Despacha o ParamBox exclusivo da workarea ou o filtro das colunas.
+
+@type function
+@author Pedro Oliveira
+@since 13/08/2026
+@version 3.0.0
+@param cTipo, character, Codigo da integracao
+@param lFiltro, logical, .T. se veio do botao Filtro
+@return logical, .T. se confirmado
+/*/
+//-------------------------------------------------------------------
+Static Function montarParametros(cTipo as character, lFiltro as logical) as logical
+    Local aDef := {} as array
+    Local aPergs := {} as array
+    Local aParam := {} as array
+    Local bOk := {|| .T.}
+    Local cParMnt := "" as character
+    Local lOk := .F. as logical
+    Local nI := 0 as numeric
+
+    Default lFiltro := .F.
+
+    If lFiltro
+        aDef := u_montarParamFiltro(aCamposWA)
+        aPergs := aDef[1]
+        aParam := aDef[2]
+        aCamposFilt := aDef[3]
+        If Len(aParamFiltro) == Len(aParam)
+            aParam := aClone(aParamFiltro)
+            For nI := 1 To Len(aPergs)
+                aPergs[nI][3] := aParam[nI]
+            Next
+        EndIf
+        lOk := ParamBox(aPergs, "Filtro - " + tituloIntegracao(cTipo), @aParam, {|| .T.}, , .T., , , , "", .F., .F.)
+        If lOk
+            aParamFiltro := aClone(aParam)
+        EndIf
+    Else
+        aDef := definirParametros(cTipo)
+        aPergs := aDef[1]
+        aParam := aDef[2]
+        bOk := aDef[3]
+        cParMnt := perfilParametros(cTipo)
+        aParam := u_carregarParamLoad(cParMnt, aPergs, aParam)
+        lOk := ParamBox(aPergs, tituloIntegracao(cTipo), @aParam, bOk, , .T., , , , cParMnt, .T., .T.)
+        If lOk
+            aParamWA := aClone(aParam)
+        EndIf
+    EndIf
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} definirParametros
+Retorna aPergs, aParam e bOk da tela.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 3.0.0
+@param cTipo, character, Codigo da integracao
+@return array, {aPergs, aParam, bOk}
+/*/
+//-------------------------------------------------------------------
+Static Function definirParametros(cTipo as character) as array
+    Local aRet := {} as array
+
+    Do Case
+        Case cTipo == "DN_CL"
+            aRet := F0110910.monitor.DealerNet.Clientes.u_parametros()
+        Case cTipo == "DN_FO"
+            aRet := F0110910.monitor.DealerNet.Fornecedores.u_parametros()
+        Case cTipo == "DN_CR"
+            aRet := F0110910.monitor.DealerNet.ContasReceber.u_parametros()
+        Case cTipo == "DN_NF"
+            aRet := F0110910.monitor.DealerNet.XmlNf.u_parametros()
+        Case cTipo == "DN_CP"
+            aRet := F0110910.monitor.DealerNet.ContasPagar.u_parametros()
+        Case cTipo == "DN_CT"
+            aRet := F0110910.monitor.DealerNet.MovimentosContabeis.u_parametros()
+        Case cTipo == "DN_CX"
+            aRet := F0110910.monitor.DealerNet.Caixa.u_parametros()
+        Case cTipo == "AW_CP"
+            aRet := F0110910.monitor.Autoware.ContasPagar.u_parametros()
+        Case cTipo == "GP_CX"
+            aRet := F0110910.monitor.Gesplan.GestaoCaixa.u_parametros()
+        Case cTipo == "GP_RL"
+            aRet := F0110910.monitor.Gesplan.GestaoCaixaRealizado.u_parametros()
+        Otherwise
+            aRet := u_parametrosStub(cTipo)
+    EndCase
+
+Return aRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} destruirTabelaTmp
+Remove a tabela temporaria da workarea anterior.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@return variant, Nil
+/*/
+//-------------------------------------------------------------------
+Static Function destruirTabelaTmp()
+    If ValType(oMrkBrowse) == "O"
+        oMrkBrowse := Nil
+    EndIf
+    If ValType(oArqTMP) == "O"
+        oArqTMP:Delete()
+        oArqTMP := Nil
+    EndIf
+    cAliasMrk := ""
+    aColumns := {}
+    aCamposWA := {}
+    aParamFiltro := {}
+    aCamposFilt := {}
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} criarTabelaTmp
+Cria TMP e colunas com campos SX3 de browse = S.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@param cTipo, character, Codigo da integracao
+@return logical, .T. se criada
+/*/
+//-------------------------------------------------------------------
+Static Function criarTabelaTmp(cTipo as character) as logical
+    Local cAliasTab := "" as character
+    Local aAll := {} as array
+    Local aStru := {} as array
+    Local aTMP := {} as array
+    Local aPadrao := {} as array
+    Local aBrowse := {} as array
+    Local nI := 0 as numeric
+    Local cCampo := "" as character
+    Local cBrowse := "" as character
+
+    cAliasTab := aliasIntegracao(cTipo)
+    If Empty(cAliasTab)
+        Return .F.
+    EndIf
+
+    aAll := FWSX3Util():GetAllFields(cAliasTab, .T.)
+    If ValType(aAll) <> "A"
+        MsgAlert("Nao foi possivel ler o dicionario da tabela " + cAliasTab + ".", "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    aCamposWA := {}
+    aAdd(aStru, {"TMP_MARCA", "C", 002, 000})
+    aAdd(aStru, {"TMP_STAT1", "C", 002, 000})
+    aAdd(aStru, {"TMP_STAT2", "C", 002, 000})
+    aAdd(aStru, {"TMP_FLUXO", "C", 001, 000})
+
+    For nI := 1 To Len(aAll)
+        cCampo := AllTrim(aAll[nI])
+        If Empty(cCampo)
+            Loop
+        EndIf
+        cBrowse := GetSX3Cache(cCampo, "X3_BROWSE")
+        If ValType(cBrowse) <> "C" .or. AllTrim(cBrowse) <> "S"
+            Loop
+        EndIf
+        aAdd(aBrowse, cCampo)
+    Next
+
+    aBrowse := ordenarCamposOrdem(aBrowse)
+    For nI := 1 To Len(aBrowse)
+        incluirCampoWA(aBrowse[nI], @aStru)
+    Next
+
+    If Len(aCamposWA) == 0
+        aPadrao := ordenarCamposOrdem(camposBrowsePadrao(cTipo))
+        For nI := 1 To Len(aPadrao)
+            incluirCampoWA(aPadrao[nI], @aStru)
+        Next
+    EndIf
+
+    aAdd(aStru, {"TMP_RECNO", "N", 010, 000})
+
+    aTMP := CriaArqTMP(aStru)
+    cAliasMrk := aTMP[1]
+    aColumns := aTMP[2]
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} ordenarCamposOrdem
+Ordena os campos de browse pelo X3_ORDEM do dicionario.
+
+@type function
+@author Pedro Oliveira
+@since 11/11/2026
+@version 1.0.0
+@param aCampos, array, Nomes dos campos
+@return array, Campos na ordem do X3_ORDEM
+/*/
+//-------------------------------------------------------------------
+Static Function ordenarCamposOrdem(aCampos as array) as array
+    Local aOrd := {} as array
+    Local aRet := {} as array
+    Local nI := 0 as numeric
+    Local cCampo := "" as character
+    Local cOrdem := "" as character
+
+    Default aCampos := {}
+
+    For nI := 1 To Len(aCampos)
+        cCampo := AllTrim(aCampos[nI])
+        If Empty(cCampo)
+            Loop
+        EndIf
+        cOrdem := GetSX3Cache(cCampo, "X3_ORDEM")
+        If ValType(cOrdem) <> "C"
+            cOrdem := ""
+        EndIf
+        aAdd(aOrd, {cCampo, AllTrim(cOrdem), nI})
+    Next
+
+    aSort(aOrd,,, {|x, y| IIf(Empty(x[2]) .And. !Empty(y[2]), .F., IIf(!Empty(x[2]) .And. Empty(y[2]), .T., IIf(x[2] == y[2], x[3] < y[3], x[2] < y[2])))})
+
+    For nI := 1 To Len(aOrd)
+        aAdd(aRet, aOrd[nI][1])
+    Next
+
+Return aRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} existeCampoWA
+Indica se o campo esta na lista browse da workarea.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@param cCampo, character, Nome do campo
+@return logical, .T. se existe
+/*/
+//-------------------------------------------------------------------
+Static Function existeCampoWA(cCampo as character) as logical
+Return aScan(aCamposWA, {|x| AllTrim(x[1]) == AllTrim(cCampo)}) > 0
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} incluirCampoWA
+Inclui campo SX3 na TMP e na lista browse da workarea.
+
+@type function
+@author Pedro Oliveira
+@since 09/09/2026
+@version 1.0.0
+@param cCampo, character, Nome do campo
+@param aStru, array, Estrutura da TMP
+@return logical, .T. se incluiu
+/*/
+//-------------------------------------------------------------------
+Static Function incluirCampoWA(cCampo as character, aStru as array) as logical
+    Local cTipoCpo := "" as character
+    Local nTam := 0 as numeric
+    Local nDec := 0 as numeric
+
+    Default cCampo := ""
+    Default aStru := {}
+
+    cCampo := AllTrim(cCampo)
+    If Empty(cCampo) .or. existeCampoWA(cCampo)
+        Return .F.
+    EndIf
+
+    cTipoCpo := u_tipoSx3Campo(cCampo, "C")
+    nTam := u_tamSx3Campo(cCampo, 10)
+    nDec := u_decSx3Campo(cCampo)
+    If cTipoCpo == "M"
+        Return .F.
+    EndIf
+
+    aAdd(aCamposWA, {cCampo, cTipoCpo, nTam, nDec, u_tituloSx3Campo(cCampo), u_picSx3Campo(cCampo, "@!")})
+    aAdd(aStru, {cCampo, cTipoCpo, nTam, nDec})
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} camposBrowsePadrao
+Campos browse sugeridos quando a SX3 nao tem X3_BROWSE = S.
+
+@type function
+@author Pedro Oliveira
+@since 09/09/2026
+@version 1.0.0
+@param cTipo, character, Codigo da integracao
+@return array, Lista de campos
+/*/
+//-------------------------------------------------------------------
+Static Function camposBrowsePadrao(cTipo as character) as array
+    Local aCampos := {} as array
+
+    Default cTipo := ""
+
+    Do Case
+        Case cTipo == "GP_CX"
+            aCampos := {"F7I_FILIAL", "F7I_EMPR", "F7I_FILNEG", "F7I_ORGSYT", "F7I_PREFIX", "F7I_NUM", "F7I_PARCEL", "F7I_TIPO", "F7I_EMISSA", "F7I_VENCRE", "F7I_DTPGTO", "F7I_CDBENF", "F7I_LJBENF", "F7I_NBENEF", "F7I_NATURE", "F7I_SALDO", "F7I_VLCRUZ", "F7I_BANCO", "F7I_NUMBOR", "F7I_INTEGR", "F7I_STAMP", "F7I_HIST"}
+        Case cTipo == "GP_RL"
+            aCampos := {"F7N_FILIAL", "F7N_EMPR", "F7N_FILNEG", "F7N_DATA", "F7N_DTDISP", "F7N_TPEVNT", "F7N_TPDOC", "F7N_DOC", "F7N_VALOR", "F7N_NATURE", "F7N_BANCO", "F7N_AGENCI", "F7N_CONTA", "F7N_MOEDA", "F7N_HISTOR", "F7N_ORIGEM"}
+    EndCase
+
+Return aCampos
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} temAcaoLote
+Indica se a workarea exibe acoes de lote (reprocessar/reenviar).
+
+@type function
+@author Pedro Oliveira
+@since 09/09/2026
+@version 1.0.0
+@param cTipo, character, Codigo da integracao
+@return logical, .T. se exibe
+/*/
+//-------------------------------------------------------------------
+Static Function temAcaoLote(cTipo as character) as logical
+Return !(cTipo == "GP_CX" .or. cTipo == "GP_RL")
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} temAcaoReenvio
+Indica se a workarea exibe o botao de reenvio (Out-Bound).
+Autoware e In-Bound REST: so reprocessa, nao ha reenvio.
+
+@type function
+@author Pedro Oliveira
+@since 01/12/2026
+@version 1.0.0
+@param cTipo, character, Codigo da integracao
+@return logical, .T. se exibe
+/*/
+//-------------------------------------------------------------------
+Static Function temAcaoReenvio(cTipo as character) as logical
+Return temAcaoLote(cTipo) .and. cTipo <> "AW_CP"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} montarPainelIntegracao
+Monta botoes e, se houver tabela, o browse da workarea.
+
+@type function
+@author Pedro Oliveira
+@since 13/08/2026
+@version 2.0.0
+@param oWaMain, object, Workarea principal
+@param cTipo, character, Codigo da integracao
+@param lComBrowse, logical, Se monta o grid
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+Static Function montarPainelIntegracao(oWaMain as object, cTipo as character, lComBrowse as logical) as logical
+    Local oPanel as object
+    Local oWorkArea as object
+    Local oPanAct as object
+    Local oPanDad as object
+    Local aSize := {} as array
+    Local oFont as object
+    Local oBtn as object
+    Local nHeight := 0 as numeric
+    Local nCol := 0 as numeric
+    Local lLote := .T. as logical
+
+    Default lComBrowse := .F.
+
+    oPanel := oWaMain:GetPanel("WDGT01")
+    oPanel:freeChildren()
+    oMrkBrowse := Nil
+
+    aSize := FWGetDialogSize(oPanel)
+    oWorkArea := FWUIWorkArea():New(oPanel)
+    nHeight := aSize[3] - 110
+
+    oWorkArea:CreateHorizontalBox("LINEACT", 110, .T.)
+    oWorkArea:SetBoxCols("LINEACT", {"WDGTACT"})
+    oWorkArea:CreateHorizontalBox("LINEBRW", nHeight, .T.)
+    oWorkArea:SetBoxCols("LINEBRW", {"WDGTBRW"})
+    oWorkArea:Activate()
+
+    oPanAct := oWorkArea:GetPanel("WDGTACT")
+    oPanDad := oWorkArea:GetPanel("WDGTBRW")
+    oFont := TFont():New("Arial", , -12, , .T.)
+
+    TSay():New(4, 6, {|| tituloIntegracao(cTipo)}, oPanAct, , oFont, , , , .T., , , 420, 12)
+
+    lLote := temAcaoLote(cTipo)
+    nCol := 006
+    oBtn := TButton():New(22, nCol, "Visualizar Registro", oPanAct, {|| VisDadoTMP(cTipoWA, cAliasMrk)}, 070, 012, , , .F., .T., .F., , .F., , , .F.)
+    nCol := nCol + 074
+    If lLote
+        oBtn := TButton():New(22, nCol, "Reprocessar Marcados", oPanAct, {|| executarAcao("REPROC")}, 075, 012, , , .F., .T., .F., , .F., , , .F.)
+        nCol := nCol + 080
+        If temAcaoReenvio(cTipo)
+            oBtn := TButton():New(22, nCol, "Reenviar Marcados", oPanAct, {|| executarAcao("REENVI")}, 070, 012, , , .F., .T., .F., , .F., , , .F.)
+            nCol := nCol + 075
+        EndIf
+    EndIf
+    oBtn := TButton():New(22, nCol, "Nova Consulta", oPanAct, {|| reabrirParametros(.F.)}, 050, 012, , , .F., .T., .F., , .F., , , .F.)
+    nCol := nCol + 055
+    oBtn := TButton():New(22, nCol, "Atualizar", oPanAct, {|| atualizarWorkArea()}, 050, 012, , , .F., .T., .F., , .F., , , .F.)
+    nCol := nCol + 055
+    oBtn := TButton():New(22, nCol, "Filtro", oPanAct, {|| reabrirParametros(.T.)}, 050, 012, , , .F., .T., .F., , .F., , , .F.)
+    nCol := nCol + 055
+    oBtn := TButton():New(22, nCol, "Limpar Filtro", oPanAct, {|| oMrkBrowse:SetFilterDefault(""), ;
+                                                            oMrkBrowse:ExecuteFilter(.T.), ;
+                                                            oMrkBrowse:GoTop(.T.), ;
+                                                            oMrkBrowse:Refresh()}, 050, 012, , , .F., .T., .F., , .F., , , .F.)
+
+    If lComBrowse
+        criarBrowseIntegracao(oPanDad, cTipo)
+    Else
+        TSay():New(10, 6, {|| "Integracao ainda sem consulta implementada."}, oPanDad, , oFont, , , , .T., , , 420, 16)
+    EndIf
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} criarBrowseIntegracao
+Cria o MarkBrowse com colunas SX3 e legenda do status da tabela.
+
+@type function
+@author Pedro Oliveira
+@since 13/08/2026
+@version 3.0.0
+@param oPanDad, object, Painel do browse
+@param cTipo, character, Codigo da integracao
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+Static Function criarBrowseIntegracao(oPanDad as object, cTipo as character) as logical
+
+    oMrkBrowse := FWMBrowse():New()
+    oMrkBrowse:SetOwner(oPanDad)
+    oMrkBrowse:SetDataTable(.T.)
+    oMrkBrowse:DisableConfig()
+    oMrkBrowse:DisableReport()
+    oMrkBrowse:SetAlias(cAliasMrk)
+
+    If temAcaoLote(cTipo)
+        oMrkBrowse:AddMarkColumns({|| IIf(!Empty((cAliasMrk)->TMP_MARCA), "LBOK", "LBNO")}, {|| FMarkOne()}, {|| FMarkAll()})
+    EndIf
+
+    Do Case
+        Case cTipo == "DN_CR"
+            F0110910.monitor.DealerNet.ContasReceber.u_aplicarLegendas(oMrkBrowse)
+        Case cTipo == "DN_CP"
+            F0110910.monitor.DealerNet.ContasPagar.u_aplicarLegendas(oMrkBrowse)
+        Case cTipo == "DN_CL"
+            F0110910.monitor.DealerNet.Clientes.u_aplicarLegendas(oMrkBrowse)
+        Case cTipo == "DN_FO"
+            F0110910.monitor.DealerNet.Fornecedores.u_aplicarLegendas(oMrkBrowse)
+        Case cTipo == "DN_NF"
+            F0110910.monitor.DealerNet.XmlNf.u_aplicarLegendas(oMrkBrowse)
+        Case cTipo == "DN_CT"
+            F0110910.monitor.DealerNet.MovimentosContabeis.u_aplicarLegendas(oMrkBrowse)
+        Case cTipo == "DN_CX"
+            F0110910.monitor.DealerNet.Caixa.u_aplicarLegendas(oMrkBrowse)
+        Case cTipo == "AW_CP"
+            F0110910.monitor.Autoware.ContasPagar.u_aplicarLegendas(oMrkBrowse)
+        Case cTipo == "GP_CX"
+            F0110910.monitor.Gesplan.GestaoCaixa.u_aplicarLegendas(oMrkBrowse)
+        Case cTipo == "GP_RL"
+            F0110910.monitor.Gesplan.GestaoCaixaRealizado.u_aplicarLegendas(oMrkBrowse)
+        Otherwise
+            u_aplicarLegendasPadrao(oMrkBrowse)
+    EndCase
+
+    oMrkBrowse:SetColumns(aColumns)
+    If temAcaoLote(cTipo)
+        oMrkBrowse:aColumns[1]:SetTitle("*")
+        oMrkBrowse:aColumns[2]:SetTitle("Fluxo")
+        If Left(cTipo, 3) == "DN_"
+            oMrkBrowse:aColumns[3]:SetTitle("Entrada >")
+            oMrkBrowse:aColumns[4]:SetTitle("Retorno <")
+        Else
+            oMrkBrowse:aColumns[3]:SetTitle("St In")
+            oMrkBrowse:aColumns[4]:SetTitle("St Out")
+        EndIf
+    Else
+        oMrkBrowse:aColumns[1]:SetTitle("Fluxo")
+        If Left(cTipo, 3) == "DN_"
+            oMrkBrowse:aColumns[2]:SetTitle("Entrada >")
+            oMrkBrowse:aColumns[3]:SetTitle("Retorno <")
+        Else
+            oMrkBrowse:aColumns[2]:SetTitle("St In")
+            oMrkBrowse:aColumns[3]:SetTitle("St Out")
+        EndIf
+    EndIf
+    oMrkBrowse:Activate()
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} FMarkOne
+Marca o registro corrente do browser.
+
+@type function
+@author Pedro Oliveira
+@since 16/06/2026
+@version 1.0.0
+@return variant, Nil
+/*/
+//-------------------------------------------------------------------
+Static Function FMarkOne()
+    Local cAliasTmp := "" as character
+
+    cAliasTmp := oMrkBrowse:Alias()
+
+    RecLock(cAliasTmp, .F.)
+        If Empty((cAliasTmp)->TMP_MARCA)
+            (cAliasTmp)->TMP_MARCA := cMarca
+        Else
+            (cAliasTmp)->TMP_MARCA := "  "
+        EndIf
+    (cAliasTmp)->(MsUnLock())
+
+    oMrkBrowse:Refresh()
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} FMarkAll
+Inverte a marca de todos os registros do browser.
+
+@type function
+@author Pedro Oliveira
+@since 16/06/2026
+@version 1.0.0
+@return variant, Nil
+/*/
+//-------------------------------------------------------------------
+Static Function FMarkAll()
+    Local cAliasTmp := "" as character
+    Local nRecAtu := 0 as numeric
+
+    cAliasTmp := oMrkBrowse:Alias()
+    nRecAtu := (cAliasTmp)->(RecNo())
+
+    (cAliasTmp)->(DbGoTop())
+
+    While (cAliasTmp)->(!Eof())
+        RecLock(cAliasTmp, .F.)
+            If Empty((cAliasTmp)->TMP_MARCA)
+                (cAliasTmp)->TMP_MARCA := cMarca
+            Else
+                (cAliasTmp)->TMP_MARCA := "  "
+            EndIf
+        (cAliasTmp)->(MsUnLock())
+        (cAliasTmp)->(DbSkip())
+    EndDo
+
+    (cAliasTmp)->(DbGoTo(nRecAtu))
+    oMrkBrowse:GoTo(nRecAtu, .T.)
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} CriaArqTMP
+Cria a tabela temporaria e as colunas do browse a partir do SX3.
+
+@type function
+@author Pedro Oliveira
+@since 29/04/2026
+@version 2.0.0
+@param aStru, array, Estrutura da TMP
+@return array, Alias, colunas e nome real
+/*/
+//-------------------------------------------------------------------
+Static Function CriaArqTMP(aStru as array) as array
+    Local nCmp := 0 as numeric
+    Local nPos := 0 as numeric
+    Local cArqTrab := "" as character
+    Local aCols := {} as array
+    Local cNameTmp := "" as character
+    Local cCampo := "" as character
+
+    cArqTrab := GetNextAlias()
+    oArqTMP := FWTemporaryTable():New(cArqTrab)
+    oArqTMP:SetFields(aStru)
+    oArqTMP:Create()
+    cNameTmp := oArqTMP:GetRealName()
+
+    For nCmp := 1 To Len(aStru)
+        cCampo := aStru[nCmp][1]
+        If cCampo == "TMP_MARCA" .or. cCampo == "TMP_RECNO" .or. cCampo == "TMP_STAT1" .or. cCampo == "TMP_STAT2" .or. cCampo == "TMP_FLUXO"
+            Loop
+        EndIf
+        nPos := aScan(aCamposWA, {|x| AllTrim(x[1]) == AllTrim(cCampo)})
+        aAdd(aCols, FWBrwColumn():New())
+        aCols[Len(aCols)]:SetData(&("{||" + cCampo + "}"))
+        If cCampo == "TMP_STAT1"
+            aCols[Len(aCols)]:SetTitle("St In")
+        ElseIf cCampo == "TMP_STAT2"
+            aCols[Len(aCols)]:SetTitle("St Out")
+        ElseIf nPos > 0
+            aCols[Len(aCols)]:SetTitle(aCamposWA[nPos][5])
+        Else
+            aCols[Len(aCols)]:SetTitle(cCampo)
+        EndIf
+        aCols[Len(aCols)]:SetSize(aStru[nCmp][3])
+        aCols[Len(aCols)]:SetDecimal(aStru[nCmp][4])
+        aCols[Len(aCols)]:SetReadVar(aStru[nCmp][1])
+    Next
+
+Return {cArqTrab, aCols, cNameTmp}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} AtuDadoTMP
+Filtra e popula a TMP da workarea ativa.
+
+@type function
+@author Pedro Oliveira
+@since 16/06/2026
+@version 4.0.0
+@param cTipo, character, Codigo da integracao
+@param cAliasMrk, character, Alias do browser
+@return variant, Nil
+/*/
+//-------------------------------------------------------------------
+Static Function AtuDadoTMP(cTipo as character, cAliasMrk as character)
+    Local aFiltros := {} as array
+    Local cQuery := "" as character
+    Local lDadosOK := .T. as logical
+    Local lInsert := .F. as logical
+
+    If Empty(cTipo) .or. Empty(cAliasMrk) .or. Empty(aParamWA)
+        Return Nil
+    EndIf
+
+    aFiltros := aClone(aParamWA)
+
+    If Empty(aliasIntegracao(cTipo))
+        MsgInfo("Integracao ainda sem consulta implementada.", "Monitor de Integracoes")
+        Return Nil
+    EndIf
+
+    Do Case
+        Case cTipo == "DN_CL"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.DealerNet.Clientes.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+        Case cTipo == "DN_FO"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.DealerNet.Fornecedores.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+        Case cTipo == "DN_CR"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.DealerNet.ContasReceber.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+        Case cTipo == "DN_NF"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.DealerNet.XmlNf.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+        Case cTipo == "DN_CP"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.DealerNet.ContasPagar.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+        Case cTipo == "DN_CT"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.DealerNet.MovimentosContabeis.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+        Case cTipo == "DN_CX"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.DealerNet.Caixa.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+        Case cTipo == "AW_CP"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.Autoware.ContasPagar.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+        Case cTipo == "GP_CX"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.Gesplan.GestaoCaixa.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+        Case cTipo == "GP_RL"
+            FWMsgRun(, {|oSay| CursorWait(), cQuery := F0110910.monitor.Gesplan.GestaoCaixaRealizado.u_consultar(aFiltros, oSay, aCamposWA), CursorArrow()}, "Aguarde...", "Filtrando Dados")
+    EndCase
+
+    If Empty(cQuery)
+        lDadosOK := .F.
+    Else
+        FWMsgRun(, {|oSay| CursorWait(), lInsert := PopulaTMP(cQuery, cAliasMrk, oSay), CursorArrow()}, "Aguarde...", "Atualizando Dados no Browser")
+        lDadosOK := lInsert .and. (cAliasMrk)->(!Eof())
+    EndIf
+
+    If !lDadosOK .and. (Empty(cQuery) .or. lInsert)
+        Help(Nil, Nil, "NoData", Nil, "Nao foram localizados dados para os filtros informados", 1, 0, Nil, Nil, Nil, Nil, Nil, {"Verifique os dados informados no filtro"})
+    EndIf
+    If ValType(oMrkBrowse) == "O"
+        oMrkBrowse:SetAlias(cAliasMrk)
+        oMrkBrowse:GoTop(.T.)
+        oMrkBrowse:DisableDetails()
+        oMrkBrowse:Refresh()
+    EndIf
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} PopulaTMP
+Carga da TMP via INSERT INTO ... SELECT no nome real da temporaria.
+
+@type function
+@author Pedro Oliveira
+@since 16/06/2026
+@version 4.0.0
+@param cQuery, character, SELECT da integracao
+@param cAliasMrk, character, Alias do browser
+@param oSay, object, Mensagem do FWMsgRun
+@return logical, .T. se o INSERT executou
+/*/
+//-------------------------------------------------------------------
+Static Function PopulaTMP(cQuery as character, cAliasMrk as character, oSay as object) as logical
+    Local cInsert := "" as character
+    Local cCampos := "" as character
+    Local cSelect := "" as character
+    Local nI := 0 as numeric
+    Local nSQLError := 0 as numeric
+    Local lFluxo := .F. as logical
+
+    Default cQuery := ""
+    Default oSay := Nil
+
+    If Empty(cQuery) .or. ValType(oArqTMP) <> "O"
+        Return .F.
+    EndIf
+
+    If oSay <> Nil
+        oSay:cCaption := "Carregando dados na temporaria"
+        ProcessMessages()
+    EndIf
+
+    oArqTMP:Zap()
+
+    cQuery := ChangeQuery(cQuery)
+
+    lFluxo := (cAliasMrk)->(FieldPos("TMP_FLUXO")) > 0
+    cCampos := "TMP_MARCA, TMP_STAT1, TMP_STAT2"
+    cSelect := "'  ', SRC.TMP_STAT1, SRC.TMP_STAT2"
+    If lFluxo
+        cCampos += ", TMP_FLUXO"
+        cSelect += ", SRC.TMP_FLUXO"
+    EndIf
+    For nI := 1 To Len(aCamposWA)
+        cCampos += ", " + aCamposWA[nI][1]
+        cSelect += ", SRC." + aCamposWA[nI][1]
+    Next
+    cCampos += ", TMP_RECNO"
+    cSelect += ", SRC.TMP_RECNO"
+
+    cInsert := "INSERT INTO " + oArqTMP:GetRealName() + " (" + cCampos + ") " + CRLF
+    cInsert += "SELECT " + cSelect + " " + CRLF
+    cInsert += "FROM (" + cQuery + ") SRC"
+
+    nSQLError := TCSQLExec(cInsert)
+    If nSQLError < 0
+        MsgStop(TCSQLError(), "F0110910 - Erro INSERT TMP")
+        Return .F.
+    EndIf
+
+    DbSelectArea(cAliasMrk)
+    (cAliasMrk)->(DbGoTop())
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} VisDadoTMP
+Visualiza o registro da integracao posicionada.
+
+@type function
+@author Pedro Oliveira
+@since 23/06/2026
+@version 2.0.0
+@param cTipo, character, Codigo da integracao
+@param cAliasMrk, character, Alias do browser
+@return variant, Nil
+/*/
+//-------------------------------------------------------------------
+Static Function VisDadoTMP(cTipo as character, cAliasMrk as character)
+    Local nRecVis := 0 as numeric
+    Private cTitulo := "" as character
+    Private nPosRecP45 := 11
+    Private nPosStatus := 12
+    Private nPosStaRec := 13
+    Private nPosStaPrc := 14
+    Private nPosTpLin := 15
+    Private nPosMotOpe := 16
+    Private nPosStaRet := 17
+
+    If Empty(cAliasMrk) .or. (cAliasMrk)->(Eof())
+        MsgAlert("Selecione um registro para visualizar.", "Monitor de Integracoes")
+        Return Nil
+    EndIf
+
+    nRecVis := (cAliasMrk)->TMP_RECNO
+    If nRecVis <= 0
+        MsgAlert("Registro sem identificacao para visualizacao.", "Monitor de Integracoes")
+        Return Nil
+    EndIf
+
+    If cTipo == "DN_CL"
+        DbSelectArea("ZZV")
+        ZZV->(DbGoTo(nRecVis))
+        FWExecView("Visualizacao", "AXCADZZV", 1, , {|| .T.})
+    ElseIf cTipo == "DN_FO"
+        DbSelectArea("ZZX")
+        ZZX->(DbGoTo(nRecVis))
+        FWExecView("Visualizacao", "AXCADZZX", 1, , {|| .T.})
+    ElseIf cTipo == "DN_CR"
+        DbSelectArea("ZZT")
+        ZZT->(DbGoTo(nRecVis))
+        cTitulo := "Integracao Dealernet-Contas a Receber [Processamentos]"
+        u_xVisZZT()
+    ElseIf cTipo == "DN_CP"
+        DbSelectArea("P19")
+        P19->(DbGoTo(nRecVis))
+        cTitulo := "Integracao Dealernet-Contas a Pagar [Processamentos]"
+        FWExecView("Visualizacao", "XCADP19", 1, , {|| .T.})
+    ElseIf cTipo == "DN_CT"
+        DbSelectArea("P10")
+        P10->(DbGoTo(nRecVis))
+        cTitulo := "Integracao Dealernet-Movimentos Contabeis [Processamentos]"
+        u_xVisP10()
+    ElseIf cTipo == "DN_CX"
+        DbSelectArea("P46")
+        P46->(DbGoTo(nRecVis))
+        cTitulo := "Integracao Dealernet-Recebimento/Fechamento Caixa [Processamentos]"
+        u_xVisZZR()
+    ElseIf cTipo == "DN_NF"
+        DbSelectArea("P25")
+        P25->(DbGoTo(nRecVis))
+        cTitulo := "Integracao Dealernet-Importa XML NF [Processamentos]"
+        FWExecView("Visualizacao", "F1IDE04", 1, , {|| .T.})
+    ElseIf cTipo == "AW_CP"
+        DbSelectArea("ZAW")
+        ZAW->(DbGoTo(nRecVis))
+        cTitulo := "Integracao Autoware-Contas a Pagar [Processamentos]"
+        FWExecView("Visualizacao", "ZAWROT", 1, , {|| .T.})
+    ElseIf cTipo == "GP_CX"
+        DbSelectArea("F7I")
+        F7I->(DbGoTo(nRecVis))
+        cTitulo := "Integracao Gesplan-Previsto [Processamentos]"
+        FWExecView("Visualizacao", "F0110910.monitor.Gesplan.F7IROT.MVC", MODEL_OPERATION_VIEW, , {|| .T.})
+    ElseIf cTipo == "GP_RL"
+        DbSelectArea("F7N")
+        F7N->(DbGoTo(nRecVis))
+        cTitulo := "Integracao Gesplan-Realizado [Processamentos]"
+        FWExecView("Visualizacao", "F0110910.monitor.Gesplan.F7NROT.MVC", MODEL_OPERATION_VIEW, , {|| .T.})
+    Else
+        MsgAlert("Visualizacao ainda nao implementada para esta integracao.", "Monitor de Integracoes")
+    EndIf
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} expFiltroTMP
+Monta a expressao de filtro do TMP a partir das colunas da tela.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 3.0.0
+@return character, Expressao AdvPL
+/*/
+//-------------------------------------------------------------------
+Static Function expFiltroTMP() as character
+    Local cExp := "" as character
+
+    cExp := u_expFiltroCampos(aCamposFilt, aParamFiltro)
+    If Empty(cExp)
+        cExp := ".T."
+    EndIf
+
+Return cExp

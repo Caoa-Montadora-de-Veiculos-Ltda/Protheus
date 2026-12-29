@@ -10,6 +10,7 @@
 @obs        Ponto de entrada do MATA125
 @project
 @history    Salvar dados adicionais em CP
+@history    16/12/2026; Joni; Merge dos ajustes de Produção com os do projeto.
 */
 User Function MT125OK
 Local _lRet       := .T.

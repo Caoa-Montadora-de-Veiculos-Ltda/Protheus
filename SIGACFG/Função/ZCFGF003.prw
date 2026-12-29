@@ -4,7 +4,6 @@
 #include "fwbrowse.ch"
 #include 'fwmvcdef.ch'
 
-
 /*
 =====================================================================================
 Programa.:              ZCFGF003
@@ -24,8 +23,8 @@ User function ZCFGF003()
     Private aRotina     := MenuDef()
 
     //  U_ZGENUSER( <ID User> , <"NOME DA FUNÇÃO"> , <.F.=Não Exibe Msg; .T.=Exibe Msg> )
-    lUserAut 	:= U_ZGENUSER( RetCodUsr() ,"ZCFGF003",.T.)
-        
+    lUserAut     := U_ZGENUSER( RetCodUsr() ,"ZCFGF003",.T.)
+
     If lUserAut
         //Cria um Browse Simples instanciando o FWMBrowse
         oBrowse := FWMBrowse():New()
@@ -35,11 +34,11 @@ User function ZCFGF003()
         oBrowse:SetDescription('Manutenção dos Acessos x Rotinas (CAOA)')
 
         // Definição da legenda
-        oBrowse:AddLegend( "SZX->ZX_ROTINA == '**********'.And.SZX->ZX_ACESSO == 'S'"	, "BR_AZUL"	        ,"Usuário Com Acesso Completo" )
-        oBrowse:AddLegend( "SZX->ZX_ACESSO == 'B'"	                                    , "BR_VERMELHO"		,"Usuário Bloqueado" )
-        oBrowse:AddLegend( "SZX->ZX_ACESSO == 'S'"	                                    , "BR_VERDE"	    ,"Usuário Liberado" )
-        oBrowse:AddLegend( "SZX->ZX_ACESSO == 'N'"	                                    , "BR_CINZA"	    ,"Usuário Sem Acesso" )
-        oBrowse:AddLegend( "SZX->ZX_ACESSO == 'T'"	                                    , "BR_AMARELO"	    ,"Usuário Com Acesso Temporário" )
+        oBrowse:AddLegend( "SZX->ZX_ROTINA == '**********'.And.SZX->ZX_ACESSO == 'S'"    , "BR_AZUL"            ,"Usuário Com Acesso Completo" )
+        oBrowse:AddLegend( "SZX->ZX_ACESSO == 'B'"                                        , "BR_VERMELHO"        ,"Usuário Bloqueado" )
+        oBrowse:AddLegend( "SZX->ZX_ACESSO == 'S'"                                        , "BR_VERDE"        ,"Usuário Liberado" )
+        oBrowse:AddLegend( "SZX->ZX_ACESSO == 'N'"                                        , "BR_CINZA"        ,"Usuário Sem Acesso" )
+        oBrowse:AddLegend( "SZX->ZX_ACESSO == 'T'"                                        , "BR_AMARELO"        ,"Usuário Com Acesso Temporário" )
 
         //Ativa o Browse
         oBrowse:Activate()
@@ -63,14 +62,23 @@ Static Function MenuDef()
 
     Local aRotina := {}
 
-    ADD OPTION aRotina TITLE 'Pesquisar'	        ACTION 'PesqBrw'		  OPERATION 1 ACCESS 0
-    ADD OPTION aRotina TITLE 'Visualizar'	        ACTION 'VIEWDEF.ZCFGF003' OPERATION 2 ACCESS 0
-    ADD OPTION aRotina Title 'Incluir'              ACTION 'VIEWDEF.ZCFGF003' OPERATION 3 ACCESS 0
-    ADD OPTION aRotina Title 'Alterar'              ACTION 'VIEWDEF.ZCFGF003' OPERATION 4 ACCESS 0
-    ADD OPTION aRotina Title 'Excluir'              ACTION 'VIEWDEF.ZCFGF003' OPERATION 5 ACCESS 0
-    ADD OPTION aRotina TITLE 'Legenda'    	        ACTION 'U_zBrwLeg()'      OPERATION 6 ACCESS 0
-    ADD OPTION aRotina TITLE 'Copiar Acessos'       ACTION 'U_zCopySZX()'     OPERATION 7 ACCESS 0
-    ADD OPTION aRotina TITLE 'Bloqueio de Acessos'  ACTION 'U_zBlqSZX()'	  OPERATION 8 ACCESS 0
+    // Trecho descontinuado BSO MigCli
+    // ADD OPTION aRotina TITLE 'Pesquisar'            ACTION 'PesqBrw'          OPERATION 1 ACCESS 0
+    // ADD OPTION aRotina TITLE 'Visualizar'            ACTION 'VIEWDEF.ZCFGF003' OPERATION 2 ACCESS 0
+    // ADD OPTION aRotina Title 'Incluir'              ACTION 'VIEWDEF.ZCFGF003' OPERATION 3 ACCESS 0
+    // ADD OPTION aRotina Title 'Alterar'              ACTION 'VIEWDEF.ZCFGF003' OPERATION 4 ACCESS 0
+    // ADD OPTION aRotina Title 'Excluir'              ACTION 'VIEWDEF.ZCFGF003' OPERATION 5 ACCESS 0
+    // ADD OPTION aRotina TITLE 'Legenda'                ACTION 'U_zBrwLeg()'      OPERATION 6 ACCESS 0
+    // ADD OPTION aRotina TITLE 'Copiar Acessos'       ACTION 'U_zCopySZX()'     OPERATION 7 ACCESS 0
+    // ADD OPTION aRotina TITLE 'Bloqueio de Acessos'  ACTION 'U_zBlqSZX()'      OPERATION 8 ACCESS 0
+    aAdd(aRotina, {'Pesquisar'          , 'PesqBrw'          , 0, 1, 0, .F.})
+    aAdd(aRotina, {'Visualizar'         , 'VIEWDEF.ZCFGF003' , 0, 2, 0, .F.})
+    aAdd(aRotina, {'Incluir'            , 'VIEWDEF.ZCFGF003' , 0, 3, 0, .F.})
+    aAdd(aRotina, {'Alterar'            , 'VIEWDEF.ZCFGF003' , 0, 4, 0, .F.})
+    aAdd(aRotina, {'Excluir'            , 'VIEWDEF.ZCFGF003' , 0, 5, 0, .F.})
+    aAdd(aRotina, {'Legenda'            , 'U_zBrwLeg()'      , 0, 6, 0, .F.})
+    aAdd(aRotina, {'Copiar Acessos'     , 'U_zCopySZX()'     , 0, 7, 0, .F.})
+    aAdd(aRotina, {'Bloqueio de Acessos', 'U_zBlqSZX()'      , 0, 8, 0, .F.})
 
 Return( aRotina )
 
@@ -140,7 +148,6 @@ Static Function ViewDef()
     //Adiciona no nosso View um controle do tipo FormFields(antiga enchoice)
     oView:AddField( 'VIEW_SZX', oStruSZX, 'SZXMASTER' )
 
-
     // Criar um "box" horizontal para receber algum elemento da view
     oView:CreateHorizontalBox( 'TELA' , 100 )
 
@@ -166,11 +173,11 @@ User Function zBrwLeg()
     Local aLegenda := {}
 
     //Monta as cores
-    AADD(aLegenda,{"BR_VERMELHO"	,"Usuário Bloqueado"		        })
-    AADD(aLegenda,{"BR_VERDE"		,"Usuário Liberado"	                })
-    AADD(aLegenda,{"BR_CINZA"		,"Usuário Sem Acesso"	            })
-    AADD(aLegenda,{"BR_AZUL"		,"Usuário Com Acesso Completo"	    })
-    AADD(aLegenda,{"BR_AMARELO"		,"Usuário Com Acesso Temporário"    })
+    AADD(aLegenda,{"BR_VERMELHO"    ,"Usuário Bloqueado"                })
+    AADD(aLegenda,{"BR_VERDE"        ,"Usuário Liberado"                    })
+    AADD(aLegenda,{"BR_CINZA"        ,"Usuário Sem Acesso"                })
+    AADD(aLegenda,{"BR_AZUL"        ,"Usuário Com Acesso Completo"        })
+    AADD(aLegenda,{"BR_AMARELO"        ,"Usuário Com Acesso Temporário"    })
 
     BrwLegenda("Status", "Pendências", aLegenda)
 
@@ -190,15 +197,15 @@ Obs......:
 */  
 Static Function bPosSZX(oModel)
 
-    Local oModelSZX		:= oModel:getmodel('SZXMASTER')
+    Local oModelSZX        := oModel:getmodel('SZXMASTER')
     Local cRotina       := oModelSZX:GetValue('ZX_ROTINA')
     Local cId           := oModelSZX:GetValue('ZX_ID')
-    Local dDataDe		:= oModelSZX:GetValue('ZX_DTAUTDE')
-    Local dDataAte		:= oModelSZX:GetValue('ZX_DTAUTAT')
+    Local dDataDe        := oModelSZX:GetValue('ZX_DTAUTDE')
+    Local dDataAte        := oModelSZX:GetValue('ZX_DTAUTAT')
     Local cAcesso       := oModelSZX:GetValue('ZX_ACESSO')
     Local cMotBloq      := oModelSZX:GetValue('ZX_MOTBLOQ')
     Local nOperation    := oModel:GetOperation()
-    local lRet			:= .T.
+    local lRet            := .T.
     Local lExistSZX     := .F.
 
     //1 - View
@@ -209,7 +216,7 @@ Static Function bPosSZX(oModel)
     If nOperation == 3 .Or. nOperation == 4
 
         //Verifica se já existe esse acesso para esse usuário e rotina.
-        lExistSZX	:= ZSeekSZX(cRotina,cId,nOperation)
+        lExistSZX    := ZSeekSZX(cRotina,cId,nOperation)
 
         If !(lExistSZX)
             If cAcesso == "T"
@@ -257,8 +264,8 @@ Obs......:
 */ 
 Static Function ZSeekSZX(cRotina,cId,nOperation)
 
-    Local cQrySZX   	:= ""
-    Local cAliSZX 		:= GetNextAlias()
+    Local cQrySZX       := ""
+    Local cAliSZX         := GetNextAlias()
     Local cRotSeek      := cRotina
     Local cIDSeek       := cId
     Local nOperSeek     := nOperation
@@ -282,10 +289,10 @@ Static Function ZSeekSZX(cRotina,cId,nOperation)
         cQrySZX += " SELECT ZX_ROTINA, ZX_ID, ZX_LOGIN, ZX_ACESSO "                             + CRLF
         cQrySZX += " FROM "+RetSQLName('SZX')+" SZX "                                           + CRLF
         cQrySZX += " WHERE SZX.ZX_FILIAL = '"+FWxFilial('SZX')+"' "                             + CRLF
-        cQrySZX += " AND SZX.ZX_ID = '" + cIDSeek + "' "                       					+ CRLF
+        cQrySZX += " AND SZX.ZX_ID = '" + cIDSeek + "' "                                           + CRLF
         cQrySZX += " AND (SZX.ZX_ROTINA = '" + cRotSeek + "' OR SZX.ZX_ROTINA = '**********') " + CRLF
-        cQrySZX += " AND SZX.D_E_L_E_T_ = ' ' "                                					+ CRLF
-        cQrySZX += " ORDER BY SZX.ZX_FILIAL, SZX.ZX_ID, SZX.ZX_ROTINA "       					+ CRLF
+        cQrySZX += " AND SZX.D_E_L_E_T_ = ' ' "                                                    + CRLF
+        cQrySZX += " ORDER BY SZX.ZX_FILIAL, SZX.ZX_ID, SZX.ZX_ROTINA "                           + CRLF
 
         cQrySZX := ChangeQuery(cQrySZX)
 
@@ -334,10 +341,10 @@ Obs......:
 */ 
 User Function ZCopySZX()
 
-Local cQryUpd   	:= ""
+Local cQryUpd       := ""
 // Local cError        := ""
-Local cQryCopy   	:= ""
-Local cAliCopy 		:= GetNextAlias()
+Local cQryCopy       := ""
+Local cAliCopy         := GetNextAlias()
 Local cPerg         := "ZCFGF003P1"
 Local lMaster       := .F.
 Local lContinua     := .T.
@@ -363,7 +370,7 @@ If !( Empty(MV_PAR01) .Or. Empty(MV_PAR02) )
                 //Verifica se o DE: possui cadastro de acesso, caso não possua, cancela a operação
                 SZX->(DbSetOrder(1)) //ZX_FILIAL + ZX_ID + ZX_ROTINA
                 If SZX->( dbSeek( xFilial("SZX") + MV_PAR01 ))
-                
+
                     //Verifica se o PARA: possui cadastro de acesso, caso possua, pergunta se realmente deseja substituir.
                     SZX->(DbSetOrder(1)) //ZX_FILIAL + ZX_ID + ZX_ROTINA
                     If SZX->( dbSeek( xFilial("SZX") + MV_PAR02 ))
@@ -378,7 +385,7 @@ If !( Empty(MV_PAR01) .Or. Empty(MV_PAR02) )
                             cQryUpd += " AND ZX_ID = '" + MV_PAR02 + "' "   + CRLF
                             
                             lUpdSZX :=  TcSqlExec(cQryUpd)
-        
+
                             If lUpdSZX <> 0
                                 ApMsgStop("Problema para substituir os registros! Tente novamente." + CRLF + CRLF + "SQL Error: " +TcSqlError() ,"ZCFGF003")    
                                 lContinua := .F.
@@ -389,7 +396,7 @@ If !( Empty(MV_PAR01) .Or. Empty(MV_PAR02) )
                             lContinua := .F.
                         EndIf
                     EndIf
-                
+
                     If lContinua
                         If Select((cAliCopy)) > 0
                             (cAliCopy)->(DbCloseArea())
@@ -416,8 +423,11 @@ If !( Empty(MV_PAR01) .Or. Empty(MV_PAR02) )
                                 SZX->ZX_FILIAL      := xFilial("SZX")
                                 SZX->ZX_ROTINA      := (cAliCopy)->ZX_ROTINA
                                 SZX->ZX_ID          := MV_PAR02
-                                SZX->ZX_LOGIN       := UsrRetName( MV_PAR02 )
-                                SZX->ZX_NOME        := UsrFullName( MV_PAR02 )
+                                // Trecho descontinuado BSO MigCli
+                                // SZX->ZX_LOGIN       := UsrRetName( MV_PAR02 )
+                                // SZX->ZX_NOME        := UsrFullName( MV_PAR02 )
+                                SZX->ZX_LOGIN       := GetUsrRetAPI( MV_PAR02 )
+                                SZX->ZX_NOME        := GetUsrFullAPI( MV_PAR02 )
                                 SZX->ZX_DEPART      := AllTrim( MV_PAR03 )
                                 SZX->ZX_ACESSO      := (cAliCopy)->ZX_ACESSO
                                 SZX->ZX_DESCROT     := (cAliCopy)->ZX_DESCROT
@@ -451,6 +461,12 @@ EndIf
 
 Return()
 
+Static Function GetUsrRetAPI(cUsr)
+Return UsrRetName(cUsr)
+
+Static Function GetUsrFullAPI(cUsr)
+Return UsrFullName(cUsr)
+
 /*
 =====================================================================================
 Programa.:              ZBlqSZX
@@ -465,8 +481,8 @@ Obs......:
 */ 
 User Function ZBlqSZX()
 
-Local cQryBlq   	:= ""
-Local cAliBlq 		:= GetNextAlias()
+Local cQryBlq       := ""
+Local cAliBlq         := GetNextAlias()
 Local cPerg         := "ZCFGF003P2"
 // Local lMaster       := .F.
 // Local lContinua     := .T.
@@ -504,7 +520,7 @@ If !( Empty(MV_PAR01) )
             DbSelectArea((cAliBlq))
             (cAliBlq)->(dbGoTop())
             While (cAliBlq)->(!Eof())
-                
+
                 SZX->(DbSetOrder(1)) //ZX_FILIAL + ZX_ID + ZX_ROTINA
                 If SZX->( DbSeek( (cAliBlq)->ZX_FILIAL  + (cAliBlq)->ZX_ID + (cAliBlq)->ZX_ROTINA  ))
                     Reclock( "SZX" , .F. )

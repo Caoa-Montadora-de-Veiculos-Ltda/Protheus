@@ -3,7 +3,7 @@
 #include 'parmtype.ch'
 #include 'TOPCONN.CH'
 
-#DEFINE CRLF  	CHAR(13) + CHAR(10)
+#DEFINE CRLF      CHAR(13) + CHAR(10)
 
 Class TrfUnit
 
@@ -11,12 +11,12 @@ Class TrfUnit
     Data cDstLoc
     Data cDstEnd
     Data cOriLoc
-    
+
     Data cOriEnd
     Data cAlias
     Data aErr
 
-    Method New(cUnitz, cOriLoc, cOriEnd, cDstLoc, cDstEnd) Constructor	    // construtor da classe
+    Method New(cUnitz, cOriLoc, cOriEnd, cDstLoc, cDstEnd) Constructor        // construtor da classe
 
     Method SetLocEndOri()
     Method GetLocEndDst()
@@ -51,10 +51,8 @@ Method New(cUnitz, cOriLoc, cOriEnd, cDstLoc, cDstEnd) class TrfUnit
 
 Return Self
 
-
 Method GetErros()  class TrfUnit
 Return ::aErr
-
 
 Method Chk_Ori(lRetSeErr) class TrfUnit
     Local lOk := .T.
@@ -74,11 +72,9 @@ Method Chk_Ori(lRetSeErr) class TrfUnit
 
 Return lOk
 
-
 Method SetUnitz(cUnitz) class TrfUnit
     ::cUnitz := cUnitz
 Return
-
 
 Method GetLocEndDst() class TrfUnit
 
@@ -86,10 +82,10 @@ Method GetLocEndDst() class TrfUnit
         VtClear()
         @ 0,00 VTSAY "- Transf CAOA (2) -"
 
-        @ 1,00 VTSAY "Armz.Destino:"	VTGet ::cDstLoc Pict PesqPict("NNR", "NNR_CODIGO") Valid ValidaInf("NNR", 1, Xfilial("NNR") + ::cDstLoc, "NNR_CODIGO")
+        @ 1,00 VTSAY "Armz.Destino:"    VTGet ::cDstLoc Pict PesqPict("NNR", "NNR_CODIGO") Valid ValidaInf("NNR", 1, Xfilial("NNR") + ::cDstLoc, "NNR_CODIGO")
 
         @ 2,00 VTSAY "Endereco Destino:"
-        @ 3,00 VTSAY "" 				VTGet ::cDstEnd Pict PesqPict("SBE", "BE_LOCALIZ") Valid ValidaInf("SBE", 1, Xfilial("SBE") + ::cDstLoc + ::cDstEnd, "BE_LOCALIZ")
+        @ 3,00 VTSAY ""                 VTGet ::cDstEnd Pict PesqPict("SBE", "BE_LOCALIZ") Valid ValidaInf("SBE", 1, Xfilial("SBE") + ::cDstLoc + ::cDstEnd, "BE_LOCALIZ")
         VTRead()
         If VtLastKey() = KEY_ESC
             Return .F.
@@ -98,13 +94,15 @@ Method GetLocEndDst() class TrfUnit
 Return .T.
 
 Method SetLocEndOri() class TrfUnit
-    Local cmd	:= ""
+    Local cmd    := ""
 
     cmd += CRLF + " SELECT * FROM "
     cmd += CRLF + RetSQLName("D14") + " D14 "
     cmd += CRLF + " WHERE "
-    cmd += CRLF + " 	D_E_L_E_T_ <> '*' "
-    cmd += CRLF + "	AND D14_FILIAL = '" + cFilAnt + "' "
+    // Trecho descontinuado BSO MigCli
+    //cmd += CRLF + "     D_E_L_E_T_ <> '*' "
+    cmd += CRLF + "     D_E_L_E_T_ = ' ' "
+    cmd += CRLF + "    AND D14_FILIAL = '" + cFilAnt + "' "
     cmd += CRLF + " AND D14_IDUNIT = '" + cOriUnitz  + "' "
 
     TcQuery cmd new Alias (::cAlias)
@@ -139,7 +137,6 @@ Method Chk_D0R() class TrfUnit
 
 Return .T.
 
-
 Method Chk_DCF() class TrfUnit
     Local cRes := ""
     Local cmd  := ""
@@ -165,7 +162,6 @@ Method Chk_DCF() class TrfUnit
     EndIf
 
 Return .T.
-
 
 Method Chk_D12() class TrfUnit
     Local cRes := ""
@@ -194,14 +190,16 @@ Method Chk_D12() class TrfUnit
 Return .T.
 
 Method Chk_SZJ() class TrfUnit
-    Local cmd	:= ""
+    Local cmd    := ""
     Local nRes  := ""
 
     cmd += CRLF + " SELECT ZJ_LOCORI, ZJ_ENDORI, ZJ_STATUS, R_E_C_N_O_ AS RECNO"
     cmd += CRLF + "  FROM " + RetSQLName("SZJ") + " SZJ"
     cmd += CRLF + " WHERE"
-    cmd += CRLF + " 	D_E_L_E_T_ <> '*' "
-    cmd += CRLF + " AND ZJ_FILIAL = '" + cFilAnt + "'   "
+    // Trecho descontinuado BSO MigCli
+    //cmd += CRLF + "     D_E_L_E_T_ <> '*' "
+    cmd += CRLF + "     D_E_L_E_T_ = ' ' "
+    cmd += CRLF + " AND ZJ_FILIAL = '" + cFilAnt + "'
     cmd += CRLF + " AND ZJ_IDUNIT = '" + ::cUnitz + "' "
     cmd += CRLF + " AND ZJ_STATUS in (' ', 'E', 'X') "
     cmd += CRLF + " AND ROWNUM = 1 "
@@ -220,7 +218,6 @@ Method Chk_SZJ() class TrfUnit
 
 Return .T.
 
-
 Method Chk_OriDst() class TrfUnit
 
     If (::cDstLoc = ::cOriLoc) .AND. (::cDstEnd = ::cOriEnd)
@@ -229,7 +226,6 @@ Method Chk_OriDst() class TrfUnit
     EndIf
 
 Return .T.
-
 
 Method Chk_DC3() class TrfUnit
     Local cBeEstFis := Posicione("SBE", 1, Xfilial("SBE") + ::cDstLoc + ::cDstEnd, "BE_ESTFIS")
@@ -280,7 +276,7 @@ Method Chk_DC3() class TrfUnit
     cmd += CRLF + "     DC3.D_E_L_E_T_ = ' ' "
     cmd += CRLF + " AND DC3_FILIAL = D14_FILIAL "
     cmd += CRLF + " AND DC3_CODPRO = D14_PRODUT"
-    cmd += CRLF + " AND DC3_LOCAL = '" 		+ ::cDstLoc + "'"
+    cmd += CRLF + " AND DC3_LOCAL = '"         + ::cDstLoc + "'"
     cmd += CRLF + " AND DC3.DC3_TPESTR = '" + cBeEstFis + "'"
 
     bMsg      := {|| lRes:= .F., Aadd(::aErr, "Seq abastec (2) Unitz:" + Alltrim((::cAlias)->D14_IDUNIT) + " Prd:" + Alltrim((::cAlias)->D14_PRODUT)) }
@@ -294,7 +290,6 @@ Method Chk_DC3() class TrfUnit
 
 Return lRes
 
-
 Method Chk_BlEndDst() class TrfUnit
     Local xValor := Posicione("SBE", 1, cFilAnt + ::cDstLoc + ::cDstEnd, "BE_STATUS")
 
@@ -306,8 +301,8 @@ Method Chk_BlEndDst() class TrfUnit
 Return .T.
 
 Method Chk_CapDst(nQtUniz) class TrfUnit
-    Local lRes		:= .T.
-    Local cmd		:= ""
+    Local lRes        := .T.
+    Local cmd        := ""
     Local nQtCapDst := Posicione("SBE", 1, Xfilial("SBE") + ::cDstLoc + ::cDstEnd, "BE_NRUNIT")
     Local nQtEmFila := 0
     Local nQtLocDst := 0
@@ -356,28 +351,25 @@ Method Chk_CapDst(nQtUniz) class TrfUnit
 
 Return lRes
 
-
 Method IsArmazInv(cArmazem) class TrfUnit
-	Local cQy3	  := " "
-	Local cAlias  := GetNextAlias()
+    Local cQy3      := " "
+    Local cAlias  := GetNextAlias()
     Local lRes    := .T.
 
-	// verificar na SB2
-	cQy3 += Char(13) + Char(10) + " SELECT B2_COD, B2_LOCAL, B2_DTINV FROM " + RetSqlName("SB2") + " SB2 "
-	cQy3 += Char(13) + Char(10) + " WHERE D_E_L_E_T_ = ' '
-	cQy3 += Char(13) + Char(10) + " AND B2_LOCAL = '" + cArmazem + "' "
-	cQy3 += Char(13) + Char(10) + " AND B2_DTINV <> ' '    "
+    // verificar na SB2
+    cQy3 += Char(13) + Char(10) + " SELECT B2_COD, B2_LOCAL, B2_DTINV FROM " + RetSqlName("SB2") + " SB2 "
+    cQy3 += Char(13) + Char(10) + " WHERE D_E_L_E_T_ = ' '
+    cQy3 += Char(13) + Char(10) + " AND B2_LOCAL = '" + cArmazem + "' "
+    cQy3 += Char(13) + Char(10) + " AND B2_DTINV <> ' '    "
 
-	TcQuery cQy3 new alias (cAlias)
+    TcQuery cQy3 new alias (cAlias)
 
-	If !Empty( (cAlias)->B2_DTINV)
+    If !Empty( (cAlias)->B2_DTINV)
         Aadd(::aErr, "Armazem " + cArmazem + " bloqueado por inventário (B2_DTINV > 0)")
         lRes := .F.
-	EndIf
+    EndIf
 
-	(cAlias)->(DbCloseArea())
+    (cAlias)->(DbCloseArea())
 
 Return  lRes
-
-
 

@@ -20,70 +20,74 @@
 @project
 @history    Importar ajustes de CM por Produto da planilha excel (gatilhado preco unit)
 /*/
-User Function ZESTF001()  
-Local cExtens   := "Arquivo CSV | *.CSV"
-Local aPergs    := {}
-Local cArq      := ""
-Local nOpca     := 0
-Local _dDtFim   := Date()                      //MV_PAR02 = DataProc
-Private aArea     := GetArea()
-Private cMainPath := GetMv("CMV_EST001")       //"C:\TEMP"  //"C:\Users\antonio.poliveira\Documents\Desenvolvimento\Tabelas"   //"C:\TEMP"   
-Private lRes      := .F.
-Private aRetP     := {}
-Private _lRetorno := .T.
-Private _dFecha   := GetMv("MV_ULMES")
-Private _dFecha1  := GetMv("MV_DBLQMOV")
-Private _nReco    := 0
-Private cLogWrite := " " 
-Private cStatus   := ""
-Private cFileOpen := ""
-Private cArqLog	  := cMainPath+"\AJUSCM_"+DTOS(Date())+StrTran(Time(),":")+".LOG"
+User Function ZESTF001()
+	Local cExtens   := "Arquivo CSV | *.CSV"
+	Local aPergs    := {}
+	Local cArq      := ""
+	Local nOpca     := 0
+	Local _dDtFim   := Date()                      //MV_PAR02 = DataProc
+	Private aArea     := GetArea()
+	Private cMainPath := GetMv("CMV_EST001")       //"C:\TEMP"  //"C:\Users\antonio.poliveira\Documents\Desenvolvimento\Tabelas"   //"C:\TEMP"
+	Private lRes      := .F.
+	Private aRetP     := {}
+	Private _lRetorno := .T.
+	Private _dFecha   := GetMv("MV_ULMES")
+	Private _dFecha1  := GetMv("MV_DBLQMOV")
+	Private _nReco    := 0
+	Private cLogWrite := " "
+	Private cStatus   := ""
+	Private cFileOpen := ""
+	Private cArqLog	  := cMainPath+"\AJUSCM_"+DTOS(Date())+StrTran(Time(),":")+".LOG"
+	Private oTmpTab1
 
 ////U_ZGENUSER( <ID User> , <"NOME DA FUNÇÃO"> , <.F.=Não Exibe Msg; .T.=Exibe Msg> )
-IF U_ZGENUSER( RetCodUsr() ,"ZESTF001" ,.T.) = .F. 
-   RETURN Nil
-ENDIF
+	IF U_ZGENUSER( RetCodUsr() ,"ZESTF001" ,.T.) = .F.
+		RETURN Nil
+	ENDIF
 
-aAdd( aPergs ,{1,"Data de Procesamento ",_dDtFim      ,"   ","U_TestaDT()","   " ,'.T.',80,.F.})
-aAdd( aPergs ,{6,"Selecione arquivo "   ,cMainPath    ,"@!" ,     ,'.T.' ,80,.T.,cExtens })
+	aAdd( aPergs ,{1,"Data de Procesamento ",_dDtFim      ,"   ","U_TestaDT()","   " ,'.T.',80,.F.})
+	aAdd( aPergs ,{6,"Selecione arquivo "   ,cMainPath    ,"@!" ,     ,'.T.' ,80,.T.,cExtens })
 
-If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.T.) 
+	If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.T.)
 
-   DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("Importação Ajustes Custos") PIXEL
-   @ 18, 6 TO 66, 287 LABEL "" OF oDlg  PIXEL
-   @ 29, 15 SAY OemToAnsi("Esta rotina realiza a Importação Ajustes Custos") SIZE 268, 8 OF oDlg PIXEL
-   @ 38, 15 SAY OemToAnsi("Conforme layout:  D3_PRODUTO,D3_LOCAL,D3_CUSTO1,D3_VALUNIT") SIZE 268, 8 OF oDlg PIXEL
-   @ 48, 15 SAY OemToAnsi("Confirma Processo ? ") SIZE 268, 8 OF oDlg PIXEL
-   DEFINE SBUTTON FROM 80, 223 TYPE 1 ACTION (oDlg:End(),nOpca:=1) ENABLE OF oDlg
-   DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
-   ACTIVATE MSDIALOG oDlg CENTER
+		DEFINE MSDIALOG oDlg FROM  96,9 TO 310,592 TITLE OemToAnsi("Importação Ajustes Custos") PIXEL
+		@ 18, 6 TO 66, 287 LABEL "" OF oDlg  PIXEL
+		@ 29, 15 SAY OemToAnsi("Esta rotina realiza a Importação Ajustes Custos") SIZE 268, 8 OF oDlg PIXEL
+		@ 38, 15 SAY OemToAnsi("Conforme layout:  D3_PRODUTO,D3_LOCAL,D3_CUSTO1,D3_VALUNIT") SIZE 268, 8 OF oDlg PIXEL
+		@ 48, 15 SAY OemToAnsi("Confirma Processo ? ") SIZE 268, 8 OF oDlg PIXEL
+		DEFINE SBUTTON FROM 80, 223 TYPE 1 ACTION (oDlg:End(),nOpca:=1) ENABLE OF oDlg
+		DEFINE SBUTTON FROM 80, 250 TYPE 2 ACTION oDlg:End() ENABLE OF oDlg
+		ACTIVATE MSDIALOG oDlg CENTER
 
-   If nOpca == 0
-      Return()
-   Endif
+		If nOpca == 0
+			Return()
+		Endif
 
-   cArq := ALLTRIM(MV_PAR02)
+		cArq := ALLTRIM(MV_PAR02)
 
-   cFileOpen := cArq
+		cFileOpen := cArq
 
-   Processa({|| ZESTF001B(cFileOpen,@cArqLog) }, "[ZESTF001] - Carga de Dados.", "Aguarde .... Realizando a carga dos registros...." )
-		
-   MSGINFO( "Final do processamento!" + CRLF +  "Para mais informações, verifique o arquivo de log: " + cArqLog )
-	 
-Endif
+		Processa({|| ZESTF001B(cFileOpen,@cArqLog) }, "[ZESTF001] - Carga de Dados.", "Aguarde .... Realizando a carga dos registros...." )
 
-Return Nil 
+		MSGINFO( "Final do processamento!" + CRLF +  "Para mais informações, verifique o arquivo de log: " + cArqLog )
+		If ValType(oTmpTab1)	==	"O"
+			oTmpTab1:Delete() //Exclui a temporária
+		Endif
+
+	Endif
+
+Return Nil
 
 
 User Function TestaDT()
-    IF _dFecha > MV_PAR01
-    	MsgInfo("Data de Processmanto menor que o Fechamento! ","ZESTF001")
-        _lRetorno := .T.
-    Endif
-    IF _dFecha1 > MV_PAR01
-    	MsgInfo("Data de Processmanto menor que o Fechamento! ","ZESTF001")
-        _lRetorno := .T.
-    Endif
+	IF _dFecha > MV_PAR01
+		MsgInfo("Data de Processmanto menor que o Fechamento! ","ZESTF001")
+		_lRetorno := .T.
+	Endif
+	IF _dFecha1 > MV_PAR01
+		MsgInfo("Data de Processmanto menor que o Fechamento! ","ZESTF001")
+		_lRetorno := .T.
+	Endif
 Return(_lRetorno)
 
 
@@ -97,72 +101,56 @@ Alterações.....:    //4110108106  caso precise fixar conta contábil
 ===============================================================================================
 */
 Static Function ZESTF001B(cFileOpen,cArqLog)
-Local aDados 		:= {}						// Array dos dados da linha do laco
-Local aDadosLi      := {}
-Local nPasso        := 0
-Local nLoop         := 0
-Local nTotal        := 0
-Local cSepar        := ""
+	Local aDados 		:= {}						// Array dos dados da linha do laco
+	Local aDadosLi      := {}
+	Local nPasso        := 0
+	Local nLoop         := 0
+	Local nTotal        := 0
+	Local cSepar        := ""
 //Local lMovitou      := .F.
-Private nAtual      := 0
-Private nValUn      := 0
-Private cProduto	:= ""
-Private cLocal    	:= ""
-Private cCCC      	:= ""
-Private cConta		:= ""
-Private cUM         := ""
-Private cDoc  		:= ""
-Private nQuant 		:= 0
-Private nCusto 		:= 0
-Private nCusto1		:= 0
-Private dDtRet      := 0
-Private cTM    		:= ""
-Private cNumSeq     := ""
-Private cObserva    := "" 
-Private _cBlq       := ""
-Private _cUser      := Substr(cUserName,1,20)
-Private _cMesProc   := Month(_dFecha)
-Private _aStruLog   := {}
-Private _cArqTRB    := ""
-Private _cIndice    := ""
-Private _cChaveInd  := ""
-Private lAutoErrNoFile := .T.
-private lMsErroAuto := .F.
+	Private nAtual      := 0
+	Private nValUn      := 0
+	Private cProduto	:= ""
+	Private cLocal    	:= ""
+	Private cCCC      	:= ""
+	Private cConta		:= ""
+	Private cUM         := ""
+	Private cDoc  		:= ""
+	Private nQuant 		:= 0
+	Private nCusto 		:= 0
+	Private nCusto1		:= 0
+	Private dDtRet      := 0
+	Private cTM    		:= ""
+	Private cNumSeq     := ""
+	Private cObserva    := ""
+	Private _cBlq       := ""
+	Private _cUser      := Substr(cUserName,1,20)
+	Private _cMesProc   := Month(_dFecha)
+	Private _aStruLog   := {}
+	Private _cArqTRB    := ""
+	Private _cIndice    := ""
+	Private _cChaveInd  := ""
+	Private lAutoErrNoFile := .T.
+	private lMsErroAuto := .F.
 
-AADD(_aStruLog,{"LINHA"      ,"C",006,0})
-AADD(_aStruLog,{"STATUS"     ,"C",010,0})
-AADD(_aStruLog,{"LOG"        ,"C",280,0})
-AADD(_aStruLog,{"FILIAL"     ,"C",010,0})
-AADD(_aStruLog,{"COD"        ,"C",TamSx3("B1_COD")[1],0})
-AADD(_aStruLog,{"DOC"        ,"C",009,0})
-AADD(_aStruLog,{"UM"         ,"C",002,0})
-AADD(_aStruLog,{"QUANT"      ,"N",013,3})
-AADD(_aStruLog,{"CUSTO"      ,"N",014,2})
-AADD(_aStruLog,{"CUSTO1"     ,"N",014,2})    
-AADD(_aStruLog,{"ARMAZEM"    ,"C",003,0})
-AADD(_aStruLog,{"TM"         ,"C",003,0})  
-AADD(_aStruLog,{"CONTA"      ,"C",020,0})      
-AADD(_aStruLog,{"CC"         ,"C",011,0})
-AADD(_aStruLog,{"NUMSEQ"     ,"C",006,0})    
-AADD(_aStruLog,{"EMISSAO"    ,"D",008,0})           
-AADD(_aStruLog,{"OBSERVA"    ,"C",240,0})              
-	      
-_cArqTRB   := Criatrab(_aStruLog,.T.)
-_cIndice   := CriaTrab(Nil,.F.)
-_cChaveInd := "COD"
-
-If Select("TRB1") > 0
-    dbSelectArea("TRB1")
-    dbCloseArea()
-    TCDelFile(_cArqTRB)
-EndIf
-
-dbCreate( _cArqTRB , _aStruLog , "TOPCONN" )
-dbUseArea( .T., __LocalDriver, _cArqTRB , "TRB1", .F., .F. )
-dbCreateIndex( _cArqTRB ,_cChaveInd )
-
-dbSelectArea( "TRB1" )
-dbSetOrder(1)
+	AADD(_aStruLog,{"LINHA"      ,"C",006,0})
+	AADD(_aStruLog,{"STATUS"     ,"C",010,0})
+	AADD(_aStruLog,{"LOG"        ,"C",280,0})
+	AADD(_aStruLog,{"FILIAL"     ,"C",010,0})
+	AADD(_aStruLog,{"COD"        ,"C",TamSx3("B1_COD")[1],0})
+	AADD(_aStruLog,{"DOC"        ,"C",009,0})
+	AADD(_aStruLog,{"UM"         ,"C",002,0})
+	AADD(_aStruLog,{"QUANT"      ,"N",013,3})
+	AADD(_aStruLog,{"CUSTO"      ,"N",014,2})
+	AADD(_aStruLog,{"CUSTO1"     ,"N",014,2})
+	AADD(_aStruLog,{"ARMAZEM"    ,"C",003,0})
+	AADD(_aStruLog,{"TM"         ,"C",003,0})
+	AADD(_aStruLog,{"CONTA"      ,"C",020,0})
+	AADD(_aStruLog,{"CC"         ,"C",011,0})
+	AADD(_aStruLog,{"NUMSEQ"     ,"C",006,0})
+	AADD(_aStruLog,{"EMISSAO"    ,"D",008,0})
+	AADD(_aStruLog,{"OBSERVA"    ,"C",240,0})
+U_CriaTabelaTemp(@oTmpTab1, "TRB1", _aStruLog, {{"COD"}})
 
 FT_FUSE(cFileOpen)
 FT_FGOTOP()
@@ -713,3 +701,28 @@ Static Function PrintReport(oReport)
     oSection1:Finish()
 
 Return
+
+
+/*
+TESTE EM DEBUG DA MUDANÇA CRIATRAB PARA FWTEMPORARYTABLE
+*/
+/*
+User Function DBG_CriaTabelaTemp()
+	Private oTmpTab1
+	Private _dFecha
+	Private _dFecha1
+
+	RpcSetType(2)
+	RpcSetEnv("01","2010022001")
+	_dFecha   := GetMv("MV_ULMES")
+	_dFecha1  := GetMv("MV_DBLQMOV")
+
+	ZESTF001B()
+
+	If ValType(oTmpTab1)	==	"O"
+		oTmpTab1:Delete() //Exclui a temporária
+	Endif
+
+Return Nil
+*/
+

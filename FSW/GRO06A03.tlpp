@@ -1,0 +1,2682 @@
+#INCLUDE "TOTVS.CH"
+#INCLUDE "TLPP-CORE.TH"
+#INCLUDE "TLPP-REST.TH"
+#INCLUDE "RPTDEF.CH"
+#INCLUDE "FWPrintSetup.CH"
+/*/{Protheus.doc} GRO06A03
+Conciliação financeira - Rotina para realizar a inclusão de titulos e a baixa dos mesmos no contas a receber.
+@type function
+@version V.12
+@author Alan S. R. Oliveira
+@since 19/02/2024
+/*/
+User Function GRO06A03()
+
+	Local cPerg       := ""
+	Local aInfoCustom := {}
+	Local bProcess    := {|oSelf| sfExecuta(oSelf) }
+	Local cFontUti    := "Tahoma"
+	Local cRootPath   := GetSrvProfString("Startpath","")
+
+	Private oSelf           := Nil
+	Private cDirLog         := cRootPath+"LOG_CONCILIACAO_FIN"
+	Private lMsErroAuto 	:= .F.
+	Private lAutoErrNoFile  := .T.
+	Private lMsHelpAuto 	:= .T.
+	Private aColUP			:= {}
+    Private aColDown		:= {}
+	Private QryUp	 		:= ""
+    Private QryDown 		:= ""
+
+	Private oFontBtn    	:= TFont():New(cFontUti,,-14)
+	Private cPastaErro 		:= cDirLog
+    Private cNomeErro  		:= "conciliador_" + dToS(Date()) + "_" + StrTran(Time(), ":", "-") + ".txt"
+	Private cTextoErro      := ""
+	Private _cTransa        := ""
+	Private _cBD		    := TcGetDb()
+
+	Public __nTotalReg		:= 0
+	Public __nNomArq        := ""
+	Public __Processa       := .T.
+	Public __cDir			:= ""
+	Public __cNomProc		:= ""
+
+	//Se a pasta de log não existir, cria ela
+    If !ExistDir(cDirLog)
+       If !FwMakeDir(cDirLog)
+			cDirLog := ""
+        Endif
+    Endif
+
+		oSelf := tNewProcess():New("GRO06A03","Conciliador Financeiro",bProcess,;
+								"Conciliação financeira. Rotina para realizar a baixa no contas a receber.",;
+								cPerg,aInfoCustom, .F.,5, "Descrição do painel Auxiliar", .F. )
+
+Return Nil
+
+/*/{Protheus.doc} sfExecuta
+Inicia o processo de execução do programa
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+Static Function sfExecuta(oSelf)
+
+	Local lRetOK           := .T.
+	Local lContinua        := .T.
+
+	Private cBaixa         := ""
+	Private cTaxa          := ""
+	Private cAliasTRB1     := ""
+	Private cAliasTRB2     := ""
+	Private _cBanco        := ""
+	Private _cAgencia      := ""
+	Private _cConta        := ""
+	Private cNaturez       := ""
+	Private cLiqPref       := "LIQ"
+	Private cLiqTipo       := ""
+	Private cLiqCli        := ""
+	Private cLiqLoja       := ""
+	Private cMeio          := ""
+	Private aColumns1      := {}
+	Private aColumns2      := {}
+	Private _aStru1        := {}
+	Private _aHeader       := {}
+	Private _aHeadRel	   := {}
+	Private _aCols         := {}
+	Private _dBaixa        := dDataBase
+	Private _nDiasDisp     := 0
+	Private _nTotArq       := 0
+	Private _nTotBai       := 0
+	Private _nTotReg       := 0
+	Private _nTotDes       := 0
+	Private _nTot          := 0
+	Private _nTotA         := 0
+	Private _nTotB         := 0
+	Private _nTotC         := 0
+	Private _nTotD         := 0
+	Private _nTotE         := 0
+	Private _Table1        := Nil
+	Private _Table2        := Nil
+	Private cLogAtu        := ""
+	Private cPastaDat      := "\conciliacao_fin\"
+	Private _cLayout       := ""
+	Private _cTab1         := ""
+	Private _cCodTXt1	   := ""
+	Private _cCodTXt2	   := ""
+	Private _cGrpReg	   := ""
+	Private _cTpArq        := ""
+	Private _cP16Client    := ""
+	Private _cP16Loja      := ""
+
+	lAutoErrNoFile := .T.
+	lMsErroAuto    := .F.
+
+	While lContinua
+
+		// Reset das barras de progresso
+		oSelf:SetRegua1(1)
+		oSelf:IncRegua1("Aguardando selecao de arquivo...")
+		oSelf:SetRegua2(1)
+		oSelf:IncRegua2("Aguardando selecao de arquivo...")
+
+		// Reset de todas as variaveis de controle a cada execucao
+		cBaixa      := ""
+		cTaxa       := ""
+		cAliasTRB1  := ""
+		cAliasTRB2  := ""
+		_cBanco     := ""
+		_cAgencia   := ""
+		_cConta     := ""
+		cNaturez    := ""
+		cLiqPref    := "LIQ"
+		cLiqTipo    := ""
+		cLiqCli     := ""
+		cLiqLoja    := ""
+		cMeio       := ""
+		cLogAtu     := ""
+		aColumns1   := {}
+		aColumns2   := {}
+		_aStru1     := {}
+		_aHeader    := {}
+		_aHeadRel   := {}
+		_aCols      := {}
+		_dBaixa     := dDataBase
+		_nDiasDisp  := 0
+		_nTotArq    := 0
+		_nTotBai    := 0
+		_nTotReg    := 0
+		_nTotDes    := 0
+		_nTot       := 0
+		_nTotA      := 0
+		_nTotB      := 0
+		_nTotC      := 0
+		_nTotD      := 0
+		_nTotE      := 0
+		_Table1     := Nil
+		_Table2     := Nil
+		cPastaDat   := "\conciliacao_fin\"
+		_cLayout    := ""
+		_cTab1      := ""
+		_cCodTXt1   := ""
+		_cCodTXt2   := ""
+		_cGrpReg    := ""
+		_cTpArq     := ""
+		_cP16Client := ""
+		_cP16Loja   := ""
+		cTextoErro  := ""
+		cNomeErro   := "conciliador_" + dToS(Date()) + "_" + StrTran(Time(), ":", "-") + ".txt"
+		__nTotalReg := 0
+		__Processa  := .T.
+
+		// Abre selecao de arquivo/layout -- cancela encerra o loop
+		If !sfPergunte()
+			Exit
+		EndIf
+
+		_cLayout := Padr(MV_PAR01, TamSX3("P16_CODIGO")[1])
+
+		If MV_PAR03 == 3  // Leitura e Processar - executa os dois em sequencia
+
+			// Passo 1: Leitura
+			MV_PAR03 := 1
+			lRetOK   := ProcDados(oSelf)
+
+			If lRetOK
+				// Passo 2: Processamento - reseta controles sem alterar variaveis de ambiente
+				cTextoErro += CRLF + "========================================" + CRLF
+				cTextoErro += "INICIANDO PROCESSAMENTO" + CRLF
+				cTextoErro += "========================================" + CRLF + CRLF
+				__Processa := .T.
+				MV_PAR03  := 2
+				// Reseta barra 1 para o processamento -- barra 2 ja foi setada pela leitura
+				oSelf:SetRegua1(1)
+				oSelf:IncRegua1("Iniciando processamento...")
+				lRetOK    := ProcDados(oSelf)
+			EndIf
+
+			MV_PAR03 := 3  // Restaura para o proximo loop
+
+		Else
+			lRetOK := ProcDados(oSelf)
+		EndIf
+
+		// Criando o arquivo txt e incrementa o log
+		cDir2Log := IIf(Empty(cDirLog), cDirLog, cDirLog+"\")
+		FWMsgRun(Nil, {||;
+			hdl := FCreate(cDir2Log+cNomeErro, 0),;
+			FWrite(hdl, cTextoErro),;
+			FClose(hdl)}, "Conciliador Financeiro", "Gravando arquivo de log, aguarde...")
+
+		// Geracao da Planilha de Conferencia
+		//sfExcelLog(cDir2Log, StrTran(cNomeErro, ".txt", ".xml"))
+
+		// Abre o Arquivo de Log
+		fAbriLogPro(cDir2Log, cNomeErro)
+
+		// Pergunta se deseja processar outro arquivo
+		lContinua := MsgYesNo("Deseja processar outro arquivo?", "Conciliador Financeiro")
+
+	EndDo
+
+Return Nil
+
+/*/{Protheus.doc} ProcDados
+Função que realiza a leitura do arquivo e popula a tabela temporaria
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+@history    05/05/2026; Wanderley M Silva; Performance: removido OpenFile de retorno apos cada baixa. OpenFile de restauracao movido para apos o While (1x no total). Log do loop acumulado em array aLogErros. IncRegua2 a cada 50 registros. Registros com P14_FILORI em branco ignorados antes do ExecAuto (Loop).
+/*/
+Static Function ProcDados(oSelf)
+
+	Local lRet       := .T.
+	Local cFOpen     := ""
+	Local cHoraIni   := ""
+	Local cHoraIniBx := ""
+	Local cHoraFim   := ""
+	Local cDuracao   := ""
+	Local cQuery     := ""
+	Local cPastaLoc  := ""
+	Local cDrive     := ""
+	Local cDir       := ""
+	Local cExt       := ""
+	Local cNome      := ""
+	Local nx         := 0
+	Local nNaoCop    := 0
+	Local _trbP14    := ""
+	Local _cSeqPro   := ""
+	Local _cFilori   := cFilAnt
+	Local nTotReg	 := 0
+	Local aLogErros  := {}    // Performance: log acumulado em array, flush no final
+	Local oWSBanco	 := Nil
+	Local _cNewarq  := ""
+
+	cHoraIni := Time()
+
+	cTextoErro += "Conciliador Financeiro - Início do processamento das informações. Data: "+Dtoc(MsDate())+" Hora: "+cHoraIni+CRLF+CRLF
+
+	If MV_PAR03 == 1
+
+		//Verifica o tipo do arquivo importado|1=CSV,2=TXT,3=API
+		If Alltrim(_cTpArq) == "1"
+
+			//Diretorio Raiz.
+			If !ExistDir(cPastaDat)
+				MakeDir(cPastaDat)
+			EndIf
+
+			cPastaLoc := Alltrim(MV_PAR02)
+			cPastaLoc := StrTran(cPastaLoc,".","")
+			If SubStrig(cPastaLoc,Len(cPastaLoc)-3,3) <> "TXT"
+				_cNewarq  := cPastaLoc+".txt"
+				FRename(Alltrim(MV_PAR02), _cNewarq)
+			Else
+				_cNewarq  := cPastaLoc
+			EndIf
+
+			SplitPath(cPastaLoc,@cDrive,@cDir,@cNome,@cExt )
+
+			CpyT2S(cDrive+cDir+cNome+cExt,cPastaDat)
+
+			If File(cPastaDat+cNome+cExt)
+				cFOpen := cPastaDat+cNome+cExt
+			Else
+				nNaoCop++
+			EndIf
+
+			If nNaoCop == 0
+				cTextoErro += "Arquivo ["+cNome+cExt+"] enviado para o servidor com sucesso!" + CRLF + CRLF
+			EndIf
+
+			If Alltrim(P16->P16_BANCO) == "4"//Banco Sicredi
+
+				_cCodTXt1 := P16->P16_CODTX1
+
+				oWSBanco := Sicredi():New()
+				oWSBanco:GetTotalLinhas(cFOpen)
+				If oSelf <> nil
+					oSelf:SetRegua1(oWSBanco:nDtdLinhas)
+					oSelf:IncRegua1("Realizando leitura dos dados - "+Alltrim(__cNomProc))
+				EndIf
+				oWSBanco:LerArquivo(_cLayout,cFOpen,oSelf)
+
+			ElseIf Alltrim(P16->P16_BANCO) == "1"//NuPay
+
+				_cCodTXt1 := P16->P16_CODTX1
+				_cCodTXt2 := P16->P16_CODTX2
+
+				oWSBanco := Nupay():New()
+				oWSBanco:GetTotalLinhas(cFOpen)
+				If oSelf <> nil .and. __Processa
+					oSelf:SetRegua1(oWSBanco:nDtdLinhas)
+					oSelf:IncRegua1("Realizando leitura dos dados - "+Alltrim(__cNomProc))
+					oWSBanco:LerArquivo(_cLayout,cFOpen,oSelf)
+				Else
+					Return .F.
+				EndIf
+
+			ElseIf Alltrim(P16->P16_BANCO) == "1"//NuPay
+
+				_cCodTXt1 := P16->P16_CODTX1
+				_cCodTXt2 := P16->P16_CODTX2
+
+				oWSBanco := Nupay():New()
+				oWSBanco:GetTotalLinhas(cFOpen)
+				If oSelf <> nil .and. __Processa
+					oSelf:SetRegua1(oWSBanco:nDtdLinhas)
+					oSelf:IncRegua1("Realizando leitura dos dados - "+Alltrim(__cNomProc))
+					oWSBanco:LerArquivo(_cLayout,cFOpen,oSelf)
+				Else
+					Return .F.
+				EndIf
+
+			EndIf
+
+		ElseIf Alltrim(_cTpArq) == "2"
+
+			//Cria o diretorio na pasta Protheus_Data
+			If !ExistDir(cPastaDat)
+				MakeDir(cPastaDat)
+			EndIf
+
+			cPastaLoc := Alltrim(MV_PAR02)
+
+			SplitPath(cPastaLoc,@cDrive,@cDir,@cNome,@cExt )
+
+			//Copia arquivo da pasta local para a pasta no servidor
+			If !CpyT2S(cDrive+cDir+cNome+cExt,cPastaDat)
+				cMsg := "Falha ao copiar o arquivo." + CRLF
+				FWAlertWarning(cMsg, "GRO06A03")
+				cTextoErro += cMsg
+				Return .F.
+			EndIf
+
+			If File(cPastaDat+cNome+cExt)
+				cFOpen := cPastaDat+cNome+cExt
+			Else
+				nNaoCop++
+			EndIf
+
+			If nNaoCop == 0
+				cTextoErro += "Arquivo ["+cNome+cExt+"] enviado para o servidor com sucesso!" + CRLF + CRLF
+			EndIf
+
+			//Processamento do SITEF
+			If P16->P16_TRANSA == "3"
+
+				oWSBanco := Sitef():New()
+				oWSBanco:GetTotalLinhas(cFOpen)
+				If oSelf <> nil .and. __Processa
+					oSelf:SetRegua1(oWSBanco:nDtdLinhas)
+					oSelf:IncRegua1("Realizando leitura dos dados - "+Alltrim(__cNomProc))
+					oWSBanco:LerArquivo(_cLayout,cFOpen,oSelf)
+				Else
+					Return .F.
+				EndIf
+
+			//Processamento do Banco Safra
+			ElseIf Alltrim(P16->P16_BANCO) == "422"
+
+				oWSBanco := safrapay():New()
+				oWSBanco:GetTotalLinhas(cFOpen)
+				If oSelf <> nil .and. __Processa
+					oSelf:SetRegua1(oWSBanco:nDtdLinhas)
+					oSelf:IncRegua1("Realizando leitura dos dados - "+Alltrim(__cNomProc))
+					oWSBanco:LerArquivo(_cLayout,cFOpen,oSelf)
+				Else
+					Return .F.
+				EndIf
+
+			//Processamento do Banco Bracesco
+			ElseIf Alltrim(P16->P16_BANCO) == "237"
+
+				oWSBanco := bradesco():New()
+				oWSBanco:GetTotalLinhas(cFOpen)
+				If oSelf <> nil .and. __Processa
+					oSelf:SetRegua1(oWSBanco:nDtdLinhas)
+					oSelf:IncRegua1("Realizando leitura dos dados - "+Alltrim(__cNomProc))
+					oWSBanco:LerArquivo(_cLayout,cFOpen,oSelf)
+				Else
+					Return .F.
+				EndIf
+
+			EndIf
+
+			//Deleta o arquivo copiado para servidor, após o processamento.
+    		FErase(cPastaDat+cNome+cExt)
+
+		ElseIf Alltrim(_cTpArq) == "3"
+
+			//Processamento via API
+			oSelf:IncRegua1("Comunicando com a API e buscando informações")
+
+			If Alltrim(P16->P16_BANCO) == "2"//Paypal
+				oWSBanco := Paypal():New()
+				If oSelf <> nil .and. __Processa
+					oSelf:IncRegua1("Realizando leitura dos dados - "+Alltrim(__cNomProc))
+					oWSBanco:LerTitulos(oSelf)
+				Else
+					Return .F.
+				EndIf
+			ElseIf Alltrim(P16->P16_BANCO) == "3"//MercadoPago
+				oWSBanco := MercadoPago():New()
+				If oSelf <> nil .and. __Processa
+					oSelf:IncRegua1("Realizando leitura dos dados - "+Alltrim(__cNomProc))
+					oWSBanco:LerTitulos(_cLayout,oSelf)
+				Else
+					Return .F.
+				EndIf
+			EndIf
+
+		EndIf
+
+		oSelf:IncRegua1("Leitura dos dados "+Alltrim(__cNomProc)+" Finalizada.")
+		oSelf:SetRegua2( __nTotalReg )
+		oSelf:IncRegua2("Populando tabela temporaria e ajustando legenda.")
+
+		cHoraFim   := Time()
+		cDuracao   := ElapTime( cHoraIni, cHoraFim )
+		cTextoErro += CRLF + "Conciliador Financeiro - Fim do processamento das informações. Data: "+Dtoc(MsDate())+" Hora: "+cHoraIni+" Tempo: "+cDuracao+CRLF
+		__Processa := .F.
+
+	Else
+		If _cTransa == "3" .AND. MV_PAR03 == 2
+
+			GerTitSITEF(oSelf)
+
+			cHoraFim := Time()
+			cDuracao := ElapTime( cHoraIni, cHoraFim )
+			cTextoErro += CRLF + "Conciliador Financeiro - Fim do processamento das informações. Data: "+Dtoc(MsDate())+" Hora: "+cHoraIni+" Tempo: "+cDuracao+CRLF
+
+		ElseIf MV_PAR03 == 2
+
+			// Rateia os valores da P15 para a P14 antes de iniciar a baixa
+			fRateioP15()
+
+			//Contador de Registros
+			_cQuery := "SELECT COUNT(*) NREG FROM "+RetSqlName("P14") + " P14 WHERE P14.P14_FILIAL = '"+xFilial("P14")+"'"
+			_cQuery += "                                                        AND P14.D_E_L_E_T_ = ' '"
+			_cQuery += "                                                        AND P14.P14_MEIO   = '"+UPPER(cMeio)+"'"
+			_cQuery += "                                                        AND P14.P14_PROCES = 'A'"
+			nTotReg := MPSysExecScalar(_cQuery,"NREG")
+
+			//incluindo informações na segunda tabela temporaria com inforções do título
+			_trbP14 := GetNextAlias()
+
+			cQuery := "SELECT P14.R_E_C_N_O_ AS RECP14, P14.P14_EMISSA, P14.P14_SEQPRO, P14.P14_DTLANC,"
+			cQuery += "       P14.P14_ID, P14.P14_PARCPA, P14.P14_BRUTO, P14.P14_LIQUID, P14.P14_FILORI "
+			cQuery += "FROM "+RetSqlName("P14")+" P14 "
+			cQuery += "WHERE P14.P14_FILIAL = '"+xFilial("P14")+"'"
+			cQuery += "  AND P14.D_E_L_E_T_ = ' '"
+			cQuery += "  AND P14.P14_MEIO   = '"+UPPER(cMeio)+"'"
+			cQuery += "  AND P14.P14_PROCES = 'A'"
+			cQuery += "ORDER BY CASE WHEN P14.P14_SEQPRO = '1' THEN 0 WHEN P14.P14_SEQPRO IN ('5','6') THEN 1 ELSE 2 END, "
+			cQuery += "         P14.P14_EMISSA, P14.P14_DTLANC "  // 1=gera titulos, 5/6=chargeback compensa, 2/3/4=baixa normal
+			cQuery := ChangeQuery(cQuery)
+			dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),_trbP14,.F.,.T.)
+
+			DbSelectArea(_trbP14)
+			(_trbP14)->(dbGotop())
+
+			If (_trbP14)->(Eof())
+				cTextoErro += "Não foram encontrados registros na tabela P14."+CRLF
+			Else
+				While (_trbP14)->(!Eof())
+					Nx++
+					cHoraFim := Time()
+					cDuracao := ElapTime( cHoraIni, cHoraFim )
+
+					// Performance: AAdd no array - evita reconstrucao de string grande a cada iteracao
+					AAdd(aLogErros, "Conciliador Financeiro - Processando tabela temporária. Tempo: "+cDuracao)
+
+					oSelf:IncRegua2("Realizando a baixa dos títulos(s) ...")
+					// Performance: IncRegua2 a cada 50 registros
+					If Nx % 50 == 0 .Or. Nx == nTotReg
+						oSelf:IncRegua2("Executando a Baixa dos títulos(s) ..."+cValtoChar(Nx)+" - "+cValtoChar(nTotReg))
+					EndIf
+
+					AAdd(aLogErros, 'Realizando a Baixa -> ' + Alltrim(Str(nx)) + ' de ' + Alltrim(Str(nTotReg)) + ' Data(s). | ' + Alltrim(Str(Int((nx * 100) / nTotReg))) + '%')
+					cHoraIniBx := Time()
+
+					//Baixa os Títulos de SITEF e Gera os Títulos de Parcelas
+					P14->(DBGoto((_trbP14)->RECP14))
+
+					// Guarda: registro pode ter sido CONSUMIDO por um chargeback na
+					// compensacao (Cenario A). Se nao esta mais 'A', ja foi processado
+					// -> ignora para nao baixar em duplicidade.
+					If P14->P14_PROCES != 'A'
+						(_trbP14)->(DbSkip())
+						Loop
+					EndIf
+
+					// Valida filial antes de qualquer processamento
+					// Registro sem P14_FILORI nao deve ir para o ExecAuto
+					If Empty(AllTrim(P14->P14_FILORI))
+						cTextoErro += "P14_FILORI em branco para ID: "+AllTrim(P14->P14_ID)+". Registro ignorado."+CRLF
+						(_trbP14)->(DbSkip())
+						Loop
+					EndIf
+
+					//Usa a Filial de Origem do Título para realizar a baixa
+					If cFilAnt != P14->P14_FILORI
+						cFilAnt := P14->P14_FILORI
+						cNumEmp := cEmpAnt + cFilAnt
+						OpenFile(cNumEmp)
+					EndIf
+					/*P14->P14_SEQPRO
+					SITEF
+					1 - Previsão
+					Se for PIX -> 2 - Liquidação Normal
+
+					SAFRA
+					1 - Previsão
+					2 - Liquidação Normal
+					3 - Liquidação Antecipada
+
+					BRADESCO
+					2 - Liquidação Normal
+					*/
+					_cSeqPro := P14->P14_SEQPRO
+
+					If _cSeqPro == "1" //1-Previsão | 2-Liquidação Normal | 3-Liquidação Antecipada
+						fBaixaPre((_trbP14)->RECP14,oSelf)
+
+					//PIX e Cartão de debito
+					ElseIf _cSeqPro == "2" .or. _cSeqPro == "4" //1-Previsão | 2-Liquidação Normal | 3-Liquidação Antecipada
+						fBxParcelas((_trbP14)->RECP14,oSelf,_cSeqPro)
+
+					ElseIf _cSeqPro == "3" //1-Previsão | 2-Liquidação Normal | 3-Liquidação Antecipada
+						fBxAntecip((_trbP14)->RECP14,oSelf)
+
+					ElseIf _cSeqPro == "5" .Or. _cSeqPro == "6" // Chargeback Desagendamento/Liquidacao
+						// Performance: DBGoto ja foi feito acima, passa RECP14 direto
+						If _cSeqPro == "5"
+							fBxChargeBk((_trbP14)->RECP14, oSelf)
+						ElseIf _cSeqPro == "6"
+							fBxChgBkLiq((_trbP14)->RECP14, oSelf)
+						EndIf
+					EndIf
+
+					cHoraFim := Time()
+					cDuracao := ElapTime( cHoraIniBx, cHoraFim )
+
+					// Performance: log acumulado em array, nao em string
+					AAdd(aLogErros, "Conciliação finalizada. Tempo de processamento: "+cDuracao)
+					AAdd(aLogErros, "----------------------------------------------------------------------------------------")
+
+					// Performance: OpenFile de retorno removido
+					// A filial permanece trocada ate o proximo registro que exigir outra
+					// Antes: 2x OpenFile por registro com filial diferente -> agora: 1x so quando muda
+
+					(_trbP14)->(DbSkip())
+				EndDo
+
+				// Garante que a barra de progresso chegue a 100% ao fim do loop
+				oSelf:IncRegua2("Processamento concluído. "+cValtoChar(Nx)+" registros analisados.")
+
+			EndIf
+
+			// Performance: flush do array de log em uma unica operacao
+			AEval(aLogErros, {|cMsg| cTextoErro += cMsg + CRLF})
+			aLogErros := {}
+
+			// Restaura filial original UMA UNICA VEZ apos todos os registros
+			If cFilAnt != _cFilori
+				cFilAnt := _cFilori
+				cNumEmp := cEmpAnt + cFilAnt
+				OpenFile(cNumEmp)
+			EndIf
+
+			cHoraFim := Time()
+			cDuracao := ElapTime( cHoraIni, cHoraFim )
+			cTextoErro += CRLF + "Conciliador Financeiro - Fim do processamento das informações. Data: "+Dtoc(MsDate())+" Hora: "+cHoraIni+" Tempo: "+cDuracao+CRLF
+		EndIf
+	EndIf
+
+Return(lRet)
+
+/*/{Protheus.doc} fBaixaPre
+Função Responsável por realizar a baixa dos títulos do SITEF e gerar os títulos de parcelas
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+Static Function fBaixaPre(_nRecP14,oSelf)
+
+	Local lRet         := .F.
+	Local lProcessa    := .F.
+	Local aVAAut       := {}
+	Local cNumTit      := ""
+	Local cMsgRet      := ""
+
+	Default _nRecP14   := 0
+	Default oSelf      := Nil
+
+	lMsErroAuto := .F.
+	aVAAut      := {}
+	lProcessa   := .F.
+
+	_cQuery  := "SELECT "
+	If Upper(_cBD) == "MSSQL"
+		_cQuery  += " ISNULL(R_E_C_N_O_,0) RECSE1 "
+	Else
+		_cQuery  += " NVL(R_E_C_N_O_,0) RECSE1 "
+	EndIf
+	_cQuery += " FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO = 'SIT' AND E1_NSUTEF = '"+Alltrim(P14->P14_ID)+"' AND D_E_L_E_T_ = ' '"
+	_nRecSE1:= MPSysExecScalar(_cQuery,"RECSE1")
+
+	//Realiza a Baixa do Título de SITEF
+	If _nRecSE1 > 0
+		SE1->(DbSelectaRea("SE1"))
+		SE1->(DBGoto(_nRecSE1))
+
+		cNumTit := SE1->E1_NUM
+
+		If SE1->E1_SALDO > 0
+			//Realiza a Baixa com a Data de Ocorrência do Arquivo
+			fBxTitulo(_nRecSE1,_nRecP14,SE1->E1_VENCTO)
+
+			//GILVAN - Realiza a movimentacao bancaria - ID 231
+			fMovBco(@cMsgRet,_nRecSE1, 3, SE1->E1_BAIXA)
+
+			If !Empty(cMsgRet)
+				cError := "Houve erros na movimentação da conta transitoria, arquivo SITEF não processado para o NSU: "+P14->P14_ID+CRLF
+				RecLock("P14",.F.)
+				P14->P14_OBS    := cError
+				P14->P14_PROCES := "A" //A=Apto a processar
+				P14->P14_STATUS := "E" //E=Erro
+				P14->(MsUnlock())
+				cTextoErro += cError + CRLF + cMsgRet
+				Return .F.
+			Endif
+			//GILVAN - FIM - Realiza a movimentacao bancaria - ID 231
+		EndIf
+
+	ElseIf _nRecSE1 == 0 .AND. P14->P14_TPCAPT <> "2" //Caso não haja registro e seja diferente de POS.
+		cError := "Houve erros na Geração das parcelas, arquivo SITEF não processado para o NSU: "+P14->P14_ID+CRLF
+		RecLock("P14",.F.)
+		P14->P14_OBS    := cError
+		P14->P14_PROCES := "A" //A=Apto a processar
+		P14->P14_STATUS := "E" //E=Erro
+		P14->(MsUnlock())
+		cTextoErro += cError
+		Return .F.
+	EndIf
+
+	//Geração dos Títulos de Parcelas
+	GeTitParcela(cNumTit)
+
+Return(lRet)
+
+/*/{Protheus.doc} fBxAntecip
+Função Responsável por realizar a baixa dos títulos
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+Static Function fBxAntecip(_nRecP14,oSelf)
+
+	Local lRet         := .F.
+	Local lProcessa    := .F.
+	Local aVAAut       := {}
+	Local cNumTit      := ""
+	Local cError	   := ""
+	Local cMsgRet      := ""
+
+	Default _nRecP14   := 0
+	Default oSelf      := Nil
+
+	lMsErroAuto := .F.
+	aVAAut      := {}
+	lProcessa   := .F.
+
+	_cQuery  := "SELECT "
+	If Upper(_cBD) == "MSSQL"
+		_cQuery  += " ISNULL(R_E_C_N_O_,0) RECSE1 "
+	Else
+		_cQuery  += " NVL(R_E_C_N_O_,0) RECSE1 "
+	EndIf
+	_cQuery += " FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO = 'SIT' AND E1_NSUTEF = '"+Alltrim(P14->P14_ID)+"' AND D_E_L_E_T_ = ' ' "
+	_nRecSE1:= MPSysExecScalar(_cQuery,"RECSE1")
+
+	//Realiza a Baixa do Título de SITEF
+	If _nRecSE1 > 0
+		SE1->(DbSelectaRea("SE1"))
+		SE1->(DBGoto(_nRecSE1))
+
+		cNumTit := SE1->E1_NUM
+		If SE1->E1_SALDO > 0
+			//Realiza a Baixa com a Data de Ocorrência do Arquivo
+			fBxTitulo(_nRecSE1,_nRecP14)
+
+			//GILVAN - INICIO - Realiza a movimentacao bancaria - ID 231
+			fMovBco(@cMsgRet,_nRecSE1, 3, SE1->E1_BAIXA)
+
+			If !Empty(cMsgRet)
+				cError := "Houve erros na movimentação da conta transitoria, arquivo SITEF não processado para o NSU: "+P14->P14_ID+CRLF
+				RecLock("P14",.F.)
+				P14->P14_OBS    := cError
+				P14->P14_PROCES := "A" //A=Apto a processar
+				P14->P14_STATUS := "E" //E=Erro
+				P14->(MsUnlock())
+				cTextoErro += cError + CRLF + cMsgRet
+				Return .F.
+			Endif
+			//GILVAN - FIM - Realiza a movimentacao bancaria - ID 231
+		EndIf
+	Else
+		If P14->P14_TPCAPT <> "2" //Caso não haja registro e seja diferente de POS.
+			cError := "Houve erros na Geração do título, arquivo SITEF não processado para o NSU: "+P14->P14_ID+CRLF
+			RecLock("P14",.F.)
+			P14->P14_OBS    := cError
+			P14->P14_PROCES := "A" //A=Apto a processar
+			P14->P14_STATUS := "E" //E=Erro
+			P14->(MsUnlock())
+			cTextoErro += cError
+			Return .F.
+		Else
+			//Geração dos Títulos de Parcelas
+			GeTitParcela(cNumTit)
+		EndIf
+	EndIf
+
+	//Verifica se existe títulos em Parcela no sistema, caso não efetua a geração das parcelas.
+	_cQuery  := "SELECT "
+	If Upper(_cBD) == "MSSQL"
+		_cQuery  += " ISNULL(R_E_C_N_O_,0) RECSE1 "
+	Else
+		_cQuery  += " NVL(R_E_C_N_O_,0) RECSE1 "
+	EndIf
+	_cQuery += " FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO <> 'SIT' AND E1_PARCELA = '"+P14->P14_PARCPA+"' AND E1_NSUTEF = '"+Alltrim(P14->P14_ID)+"' AND E1_SALDO > 0 AND D_E_L_E_T_ = ' ' "
+	_nRecSE1:= MPSysExecScalar(_cQuery,"RECSE1")
+
+	//Geração dos Títulos de Parcelas
+	If _nRecSE1 == 0
+		GeTitParcela(cNumTit)
+	EndIf
+
+	//Realiza a alteração e a baixa do título por conta da Antecipação
+	_cQuery  := "SELECT "
+	If Upper(_cBD) == "MSSQL"
+		_cQuery  += " ISNULL(R_E_C_N_O_,0) RECSE1 "
+	Else
+		_cQuery  += " NVL(R_E_C_N_O_,0) RECSE1 "
+	EndIf
+	_cQuery += " FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO <> 'SIT' AND E1_PARCELA ='"+P14->P14_PARCPA+"' AND E1_NSUTEF = '"+Alltrim(P14->P14_ID)+"' AND E1_SALDO > 0 AND D_E_L_E_T_ = ' ' "
+	_nRecSE1:= MPSysExecScalar(_cQuery,"RECSE1")
+
+	SE1->(DbSelectaRea("SE1"))
+	SE1->(DBGoto(_nRecSE1))
+
+	//Realiza a Alteração do título para incluir a taxa de Antecipação
+	fAlterarTit(_nRecSE1)
+
+	//Realiza a Baixa com a Data de Ocorrência do Arquivo
+	fBxTitulo(_nRecSE1,_nRecP14)
+
+Return(lRet)
+
+/*/{Protheus.doc} fBxParcelas
+Função Responsável por realizar a baixa dos títulos do SITEF e gerar os títulos de parcelas
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+@history    05/05/2026; Wanderley M Silva; Performance: removida query SE1 duplicada (segunda busca identica a primeira). Reusa _nRecSE1 da query anterior.
+/*/
+Static Function fBxParcelas(_nRecP14,oSelf,_cSeqPro)
+
+	Local lRet      := .F.
+	Local lProcessa := .F.
+	Local aVAAut    := {}
+	Local cNumTit   := ""
+	Local cError	:= ""
+	Local cMsgRet   := ""
+
+	Default _nRecP14 := 0
+	Default oSelf    := Nil
+	Default _cSeqPro := ""
+
+	lMsErroAuto := .F.
+	aVAAut      := {}
+	lProcessa   := .F.
+
+	_cQuery  := "SELECT "
+	If Upper(_cBD) == "MSSQL"
+		_cQuery  += " ISNULL(R_E_C_N_O_,0) RECSE1 "
+	Else
+		_cQuery  += " NVL(R_E_C_N_O_,0) RECSE1 "
+	EndIf
+	If Alltrim(P14->P14_REDE) == "PIX"
+		_cQuery += " FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO = 'SIT' AND E1_XCHPIX = '"+Alltrim(P14->P14_ID)+"' AND D_E_L_E_T_ = ' ' "
+	Else
+		_cQuery += " FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO = 'SIT' AND E1_NSUTEF = '"+Alltrim(P14->P14_ID)+"' AND D_E_L_E_T_ = ' ' "
+	EndIf
+	_nRecSE1:= MPSysExecScalar(_cQuery,"RECSE1")
+
+	//Realiza a Baixa do Título de SITEF
+	If _nRecSE1 > 0
+		SE1->(DbSelectaRea("SE1"))
+		SE1->(DBGoto(_nRecSE1))
+
+		cNumTit := SE1->E1_NUM
+		If SE1->E1_SALDO > 0
+			//Realiza a Baixa com a Data de Ocorrência do Arquivo
+			fBxTitulo(_nRecSE1, _nRecP14,iIf(_cSeqPro=="4",SE1->E1_VENCTO,""))
+
+			//GILVAN - INICIO - Realiza a movimentacao bancaria - ID 231
+			fMovBco(@cMsgRet,_nRecSE1, 3, SE1->E1_BAIXA)
+
+			If !Empty(cMsgRet)
+				cError := "Houve erros na movimentação da conta transitoria, arquivo SITEF não processado para o NSU: "+P14->P14_ID+CRLF
+				RecLock("P14",.F.)
+				P14->P14_OBS    := cError
+				P14->P14_PROCES := "A" //A=Apto a processar
+				P14->P14_STATUS := "E" //E=Erro
+				P14->(MsUnlock())
+				cTextoErro += cError + CRLF + cMsgRet
+				Return .F.
+			Endif
+			//GILVAN - FIM - Realiza a movimentacao bancaria - ID 231
+		EndIf
+	Else
+		If (Alltrim(P14->P14_REDE) == "PIX" .and. P14->P14_TPCAPT == "2") .or. P14->P14_TPCAPT <> "2" //Meio de Captura - Caso não haja registro e seja diferente de POS.
+			cError := "Houve erros na Geração do título, arquivo SITEF não processado para o NSU: "+P14->P14_ID+CRLF
+			RecLock("P14",.F.)
+			P14->P14_OBS    := cError
+			P14->P14_PROCES := "A" //A=Apto a processar
+			P14->P14_STATUS := "E" //E=Erro
+			P14->(MsUnlock())
+			cTextoErro += cError
+			Return .F.
+		Else
+			//Geração dos Títulos de Parcelas
+			GeTitParcela(cNumTit)
+		EndIf
+	EndIf
+
+	//Verifica se existe Títulos em Parcela no sistema, caso não efetua a geração das parcelas.
+	_cQuery  := "SELECT "
+	If Upper(_cBD) == "MSSQL"
+		_cQuery  += " ISNULL(R_E_C_N_O_,0) RECSE1 "
+	Else
+		_cQuery  += " NVL(R_E_C_N_O_,0) RECSE1 "
+	EndIf
+	If Alltrim(P14->P14_REDE) == "PIX"
+		_cQuery += " FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO <> 'SIT' AND E1_PARCELA = '"+P14->P14_PARCPA+"' AND E1_XCHPIX = '"+Alltrim(P14->P14_ID)+"' AND E1_SALDO > 0 AND D_E_L_E_T_ = ' ' "
+	Else
+		_cQuery += " FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO <> 'SIT' AND E1_PARCELA = '"+P14->P14_PARCPA+"' AND E1_NSUTEF = '"+Alltrim(P14->P14_ID)+"' AND E1_SALDO > 0 AND D_E_L_E_T_ = ' ' "
+	EndIf
+	_nRecSE1:= MPSysExecScalar(_cQuery,"RECSE1")
+
+	//Geração dos Títulos de Parcelas
+	If _nRecSE1 == 0
+		GeTitParcela(cNumTit)
+		// Reobtem o RECNO do titulo recem gerado, senao a baixa abaixo nao executa (PIX ficava em aberto)
+		_nRecSE1 := MPSysExecScalar(_cQuery,"RECSE1")
+	EndIf
+
+	// Performance: query duplicada removida (era identica a query anterior L687-698)
+	// _nRecSE1 ja contem o RECNO correto da query anterior
+	// Se _nRecSE1 == 0, GeTitParcela ja foi chamado acima e gerou o titulo
+	// Reposiciona SE1 e executa a baixa com o resultado disponivel
+	If _nRecSE1 > 0
+		SE1->(DbSelectaRea("SE1"))
+		SE1->(DBGoto(_nRecSE1))
+		//Realiza a Baixa com a Data de Ocorrência do Arquivo
+		fBxTitulo(_nRecSE1, _nRecP14)
+	EndIf
+
+Return(lRet)
+
+/*/{Protheus.doc} sfPergunte
+Função para apresentar as perguntas da rotina.
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+Static function sfPergunte()
+
+	Local lRet    := .T.
+	Local aParam  := Array(2)
+	Local aPergs  := {}
+	Local cRotina       := ""
+
+	aParam[01] := Space(GetSx3Cache("P16_CODIGO"	,"X3_TAMANHO"))
+	aParam[02] := Space(120)
+
+	aAdd(aPergs, {1,"Layout"        , aParam[01] ,"", "ExistCpo('P16')", "P16"		, "", 30, .T.})
+	aAdd(aPergs, {6,"Buscar arquivo", aParam[02] ,"", ""           	   , "U_WhenData(1)",100,.F.,"Todos os arquivos (*.*) |*.*"}) //9
+	aAdd(aPergs, {3,"Tipo Processo" , 1          ,{"Leitura","Processar","Leitura e Processar"}, 100,'.T.',.T.})
+
+	lRet := ParamBox(aPergs,"Conciliação",@aParam,{||sfValPerg()},,.F.,90,50,,cRotina,.T.,.T.)
+
+Return(lRet)
+
+/*/{Protheus.doc} sfValPerg
+Função para validar as perguntas.
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+Static Function sfValPerg()
+
+	Local lRet      := .T.
+
+	_cLayout  := Padr(MV_PAR01,TamSX3("P16_CODIGO")[1])
+
+	P16->(dbSetOrder(1))//P16_FILIAL+P16_CODIGO+P16_IDSEQ
+	P16->(dbGotop())
+	If P16->(dbSeek(xFilial("P16") + _cLayout ))
+
+		cTaxa      := cvaltochar(P16->P16_TAXA)
+		cBaixa     := P16->P16_ACAO //1-Baixa | 2-Liquidação | 3-Leitura
+		_cBanco    := P16->P16_BANCOB
+		_cAgencia  := P16->P16_AGENCB
+		_cConta    := P16->P16_CONTA
+		_nDiasDisp := P16->P16_DISP
+		_cTpArq    := P16->P16_TIPOAR
+		_cTransa   := P16->P16_TRANSA
+		_cCodTXt1  := P16->P16_CODTX1
+		_cCodTXt2  := P16->P16_CODTX2
+		_cGrpReg   := P16->P16_GRUREG
+		cMeio      := P16->P16_DESCRI
+		_cP16Client := P16->P16_CLIENT
+		_cP16Loja   := P16->P16_LOJA
+
+		If Empty(cBaixa) .Or. cBaixa == "3" //1-Baixa | 2-Liquidação | 3-Leitura
+
+			cBaixa := "3"
+
+		ElseIf cBaixa == "1" .Or. cBaixa == "2" //1-Baixa | 2-Liquidação | 3-Leitura
+
+			If !Empty(_cBanco) .and. !Empty(_cAgencia) .and. !Empty(_cConta)
+				SA6->(dbSetorder(1))
+				If !SA6->(dbSeek(xFilial("SA6")+_cBanco+_cAgencia+_cConta) )
+					FWAlertError("Banco/Agencia/Conta não encontrado."+CRLF+"Favor revisar o cadastro do layout.", "Inconsistências")
+					lRet := .F.
+				EndIf
+			Else
+				FWAlertError("Banco/Agencia/Conta em branco no cadastro do layout.", "Inconsistências")
+				lRet := .F.
+			EndIf
+
+			If lRet .And. cBaixa == "2"
+				cNaturez    := P16->P16_NATURE
+				cLiqPref    := P16->P16_PREFIX
+				cLiqTipo    := P16->P16_TIPO
+				cLiqCli     := P16->P16_CLIENT
+				cLiqLoja    := P16->P16_LOJA
+				If Empty(cNaturez) .Or. Empty(cLiqPref) .Or. Empty(cLiqTipo) .Or. Empty(cLiqCli) .Or. Empty(cLiqLoja)
+					FWAlertError("Dados referente a liquidação em branco."+CRLF+"Favor revisar o cadastro do layout.", "Inconsistências")
+					lRet := .F.
+				EndIf
+			EndIf
+
+		EndIf
+
+		If lRet .And. cTaxa == "1"
+			If Empty(P16->P16_CODTX1) .And. Empty(P16->P16_CODTX2)
+				FWAlertError("Dados referente a taxa em branco." + CRLF + "Favor revisar o cadastro do layout..", "Inconsistências")
+				lRet := .F.
+			EndIf
+		EndIf
+
+		If lRet
+			//Verifica o tipo do arquivo |1=CSV,2=TXT,3=API
+			If Alltrim(P16->P16_TIPOAR) $ "12"
+				If Empty(MV_PAR02)
+					FWAlertError("Favor escolher um arquivo valido para realizar a importação.", "Inconsistências")
+					lRet := .F.
+				EndIf
+			EndIf
+		EndIf
+		__cNomProc := P16->P16_DESCRI
+	Else
+		FWAlertError("Favor escolher um layout valido para realizar a importação do arquivo.", "Inconsistências")
+		lRet := .F.
+	EndIf
+
+Return(lRet)
+
+/*/{Protheus.doc} WhenData
+Efetua validação dos parâmetros no inicio do processo.
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+User Function WhenData(mvCampo)
+
+	Local lRet      := .T.
+/* Desabilitado com a possibilidade de utilizar a função no futuro.
+	Default mvCampo := 0
+
+	_cLayout  := Padr(MV_PAR01,TamSX3("P16_CODIGO")[1])
+	cBanco    := Posicione("P16",1,xFilial("P16")+_cLayout,"P16_BANCO")
+
+	If mvCampo == 1
+		If Alltrim(cBanco) == "1"//NuPay
+			lRet := .T.
+		ElseIf Alltrim(cBanco) == "2"//Paypal
+			lRet := .F.
+		ElseIf Alltrim(cBanco) == "3"//MercadoPago
+			lRet := .F.
+		ElseIf Alltrim(cBanco) == "4"//Sicred
+			lRet := .T.
+		EndIf
+	ElseIf mvCampo == 2
+		If Alltrim(cBanco) == "1"//NuPay
+			lRet := .T.
+		ElseIf Alltrim(cBanco) == "2"//Paypal
+			lRet := .T.
+		ElseIf Alltrim(cBanco) == "3"//MercadoPago
+			lRet := .T.
+		ElseIf Alltrim(cBanco) == "4"//Sicred
+			lRet := .F.
+		EndIf
+	ElseIf mvCampo == 3
+		If Alltrim(cBanco) == "1"//NuPay
+			lRet := .F.
+		ElseIf Alltrim(cBanco) == "2"//Paypal
+			lRet := .T.
+		ElseIf Alltrim(cBanco) == "3"//MercadoPago
+			lRet := .F.
+		ElseIf Alltrim(cBanco) == "4"//Sicred
+			lRet := .F.
+		EndIf
+	EndIf
+*/
+Return(lRet)
+
+/*/{Protheus.doc} GeTitParcela
+Geração de Títulos Parcelados para Adm de Acordo com o Arquivo SITEF.
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+Static Function GeTitParcela(cNumTit)
+
+	Local aArea    := { P43->(FwGetArea()), SA1->(FwGetArea()), FwGetArea() }
+	Local aArray   := {}
+	Local aVAAut   := {}
+	Local nAux     := 0
+	Local _cQuery  := ""
+	Local _cTit    := 0
+	Local lRet     := .T.
+	Local nTentativ := 0
+	Local nMaxTent  := 5   //Numero maximo de tentativas em caso de colisao de E1_NUM (ORA-00001/unique constraint)
+	Local lColidiu  := .F.
+	Local lAutoGer  := .F. //.T. quando o numero do titulo e' calculado automaticamente (nao informado em cNumTit)
+	Local lErroChv  := .F. //.T. quando o erro do FINA040 e' especificamente de chave duplicada
+	Local cError    := ""
+	Local aLogErro  := {}
+	Local _aAreaSE1 := {}
+
+	Default cNumTit := ""
+
+	//Busca o registro do P43 referente a filial do SITEF
+	P43->(DBSetOrder(2)) //P43_FILIAL+P43_FILSIT+P43_CODP16
+	If !P43->(DBSeek(xFilial("P43")+cFilAnt+P16->P16_CODIGO))
+		cTextoErro += "Houve erros na geracao do titulo, a filial "+cFilAnt+" nao encontrada na tabela P43, para o codigo do layout "+P16->P16_CODIGO+". ID: "+P14->P14_ID+CRLF
+		lRet := .F.
+	Endif
+
+	SA1->(DBSetOrder(1)) //A1_FILIAL+A1_COD+A1_LOJA
+	If lRet .and. !SA1->(DBSeek(xFilial("SA1")+_cP16Client+_cP16Loja))
+		cTextoErro += "Houve erros na geracao do titulo, o cliente "+_cP16Client+"/"+_cP16Loja+" nao encontrada na tabela SA1. ID: "+P14->P14_ID+CRLF
+		lRet := .F.
+	Endif
+
+	If lRet
+
+		lAutoGer := Empty(cNumTit)
+
+		nTentativ := 0
+		lColidiu  := .T.
+
+		//Loop de retentativa: cobre tanto a colisao detectada por pre-checagem (DBSeek)
+		//quanto a colisao que so aparece no proprio FINA040 (ORA-00001/unique constraint),
+		//que pode ocorrer mesmo sem concorrencia real, por defasagem de leitura entre o
+		//calculo do numero (MPSysExecScalar) e a gravacao efetiva (MsExecAuto/FINA040).
+		//Ver chamado de erro reportado por Alan em 31/07 e 03/08/2026.
+		While lColidiu .And. nTentativ < nMaxTent
+
+			nTentativ++
+			lColidiu    := .F.
+			lErroChv    := .F.
+			aArray      := {}
+			lMsErroAuto := .F.
+
+			//Caso Nao Tenha Titulo de SITEF sera gerado um titulo com o proximo numero do prefixo informado.
+			If lAutoGer
+				_cQuery := "SELECT "
+				If Upper(_cBD) == "MSSQL"
+					_cQuery  += " ISNULL(MAX(E1_NUM)+1,1) TITULO "
+				Else
+					_cQuery  += " NVL(MAX(E1_NUM)+1,1) TITULO "
+				EndIf
+				_cQuery += " FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO = '"+P16->P16_PREFIX+"' AND D_E_L_E_T_ = ' ' "
+
+				_cTit:= MPSysExecScalar(_cQuery,"TITULO")
+				_cTit:= StrZero(_cTit,9)
+
+				//Confirma diretamente na SE1 (mesma sessao) se esse numero ja esta em uso ativo
+				//para este prefixo, cobrindo o cenario em que o MPSysExecScalar ainda nao enxerga
+				//um insert recem-commitado por outra conexao/camada (FINA040).
+				_aAreaSE1 := SE1->(FwGetArea())
+				SE1->(DBSetOrder(1)) //E1_FILIAL+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO
+				If SE1->(DBSeek(xFilial("SE1")+P16->P16_PREFIX+_cTit))
+					lColidiu := .T.
+				EndIf
+				RestArea(_aAreaSE1)
+
+				If lColidiu
+					Loop //Recalcula sem tentar o FINA040, ja sabemos que este numero esta ocupado
+				EndIf
+			Else
+				_cTit := cNumTit
+			EndIf
+
+			//Alteracao do Titulo para inclusao do Valor Acessorio
+			If P14->P14_TAXA1 > 0 .Or. P14->P14_TAXA2 > 0
+				aVAAut := {}
+				If P14->P14_TAXA1 > 0
+					aAdd(aVAAut, {_cCodTXt1, P14->P14_TAXA1})
+				EndIf
+
+				If P14->P14_TAXA2 > 0
+					aAdd(aVAAut, {_cCodTXt2, P14->P14_TAXA2})
+				EndIf
+			EndIf
+
+			AADD(aArray , {"E1_PREFIXO"	, P16->P16_PREFIX            , NIL})
+			AADD(aArray , {"E1_XEMP"	, P43->P43_EMP          	 , NIL})
+			AADD(aArray , {"E1_XDIVIS"	, P43->P43_DIVISA          	 , NIL})
+			AADD(aArray , {"E1_XFIL"	, SubStr(P43->P43_FILSIT,6,4), NIL})
+			AADD(aArray , {"E1_NUM"		, _cTit			             , NIL})
+			AADD(aArray , {"E1_PARCELA"	, P14->P14_PARCPA  		     , NIL})
+			AADD(aArray , {"E1_XTPSAP"	, 'DZ'				         , NIL})
+			AADD(aArray , {"E1_TIPO"  	, P16->P16_TIPO			     , NIL})
+			AADD(aArray , {"E1_CLIENTE"	, SA1->A1_COD		   	     , NIL})
+			AADD(aArray , {"E1_LOJA"  	, SA1->A1_LOJA		   	     , NIL})
+			AADD(aArray , {"E1_NOMCLI" 	, Alltrim(SA1->A1_NOME)	     , NIL})
+			AADD(aArray , {"E1_NATUREZ"	, P16->P16_NATURE		     , NIL})
+			AADD(aArray , {"E1_MOEDA"  	, 1		   			         , NIL})
+			AADD(aArray , {"E1_EMISSAO" , P14->P14_EMISSA  	   	     , NIL})
+			AADD(aArray , {"E1_VENCTO"  , P14->P14_DTLANC  	         , NIL})
+			AADD(aArray , {"E1_VENCREA" , P14->P14_DTLANC		     , NIL})
+			AADD(aArray , {"E1_VALOR"  	, P14->P14_BRUTO	   	     , NIL})
+			AADD(aArray , {"E1_ORIGEM" 	, Alltrim(P14->P14_MEIO)     , NIL})
+			AADD(aArray , {"E1_NSUTEF"  , P14->P14_ID                , NIL})
+			AADD(aArray , {"E1_LA" 		, " " 					  	 , NIL}) //Identificador de LA. Quando igual "S", o sistema nao processa a contabilizacao.
+
+			If Alltrim(P14->P14_REDE) == "PIX"
+				AADD(aArray , {"E1_XCHPIX"  , P14->P14_ID      	   , NIL})
+			EndIf
+
+			//Titulos com o prefixo SIT nao podem entrar no fluxo de caixa
+			If P16->P16_PREFIX == "SIT"
+				AADD(aArray , {"E1_FLUXO"  , "N" 				   , NIL})
+			EndIf
+
+			MsExecAuto( { |x,y,z,w,k,a,b,c| FINA040(x,y,,,,,,c)}, aArray, 3,,,,,,aVAAut) //3 - Inclusao, 4 - Alteracao, 5 - Exclusao
+
+			If lMsErroAuto
+				cError := ""
+				aLogErro := GetAutoGRLog()
+				For nAux := 1 To Len(aLogErro)
+					cError += aLogErro[nAux] + CRLF
+				Next
+
+				//Detecta especificamente colisao de chave (ORA-00001/unique constraint) para
+				//decidir se vale a pena recalcular o numero e tentar de novo, ou se e' um erro
+				//de outra natureza que nao se resolve tentando outra vez.
+				If lAutoGer .And. ( "ORA-00001" $ Upper(cError) .Or. "UNIQUE CONSTRAINT" $ Upper(cError) .Or. "SE1010_UNQ" $ Upper(cError) )
+					lErroChv := .T.
+					lColidiu := .T. //Forca nova volta do loop, recalculando o proximo numero
+				EndIf
+			EndIf
+
+		EndDo
+
+		If lMsErroAuto
+			cError := "Houve erros na geracao do titulo, segue inconsistencia abaixo para analise. ID: "+P14->P14_ID+CRLF
+			aLogErro := GetAutoGRLog()
+			For nAux := 1 To Len(aLogErro)
+				cError += aLogErro[nAux] + CRLF
+			Next
+			If lErroChv
+				cError += "Obs: colisao de numero de titulo (chave duplicada) persistiu apos "+cValToChar(nTentativ)+" tentativa(s)."+CRLF
+			EndIf
+			cTextoErro += cError
+			RecLock("P14",.F.)
+			P14->P14_OBS    := cError
+			P14->P14_PROCES := "A" //A=Apto a processar
+			P14->P14_STATUS := "E" //E=Erro
+			P14->(MsUnlock())
+		Else
+			cTextoErro += "GR06A03 - Prefixo: "+P16->P16_PREFIX+" Titulo: "+_cTit+"/"+P14->P14_PARCPA+" gerado com sucesso. ID: "+Alltrim(P14->P14_ID)+" Meio: "+P14->P14_MEIO+CRLF
+			cQuery:= "UPDATE "+RetSqlName("SE1")+" SET E1_XDTCV = '"+Dtos(P14->P14_EMISSA)+"' WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_NSUTEF = '"+P14->P14_ID+"' AND E1_PREFIXO = 'SIT' AND E1_XDTCV = ' ' AND D_E_L_E_T_ = ' ' "
+			If TCSqlExec(cQuery) < 0
+				cTextoErro += "O comando SQL gerou erro:"+TCSqlError() + CRLF
+			EndIf
+			RecLock("P14",.F.)
+			P14->P14_OBS    := ""
+			P14->P14_PROCES := "S" //S=Processado
+			P14->P14_STATUS := "B" //B=Baixado
+			P14->P14_FILORI := cFilAnt
+			P14->(MsUnlock())
+		EndIf
+
+	EndIf
+
+	AEval(aArea, {|area| FwRestArea(area)})
+
+Return Nil
+
+/*/{Protheus.doc} GerTitSITEF
+Geração de Títulos Parcelados para Adm de Acordo com o Arquivo SITEF.
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+Static Function GerTitSITEF(oSelf)
+
+	Local aArea     := { SA1->(FwGetArea()), P43->(FwGetArea()), FwGetArea() }
+	Local aArray    := {}
+	Local nAux      := 0
+	Local _cQuery   := ""
+	Local _cCodcli  := ""
+	Local _cAliP14  := GetNextAlias()
+	//Local _cDtini   := Dtos(MV_PAR03) //Data Inicial
+	Local _cFilori  := cFilAnt
+
+	SA1->(dbSetOrder(1)) //A1_FILIAL+A1_COD+A1_LOJA
+	P43->(DBSetOrder(2)) //P43_FILIAL+P43_FILSIT+P43_CODP16
+
+	//Contador de Registros
+	//_cQuery  := "SELECT COUNT(P14_ID) NREG FROM "+RetSqlName("P14") + " WHERE P14_FILIAL = '"+xFilial("P14")+"' AND P14_MEIO = '"+cMeio+"' AND P14_EMISSA = '"+_cDtini+"' AND P14_PROCES = 'A' AND D_E_L_E_T_ = ' ' "
+	_cQuery  := "SELECT COUNT(P14_ID) NREG FROM "+RetSqlName("P14") + " WHERE P14_FILIAL = '"+xFilial("P14")+"' AND P14_MEIO = '"+cMeio+"' AND P14_PROCES = 'A' AND D_E_L_E_T_ = ' ' "
+	_NRegs  := MPSysExecScalar(_cQuery,"NREG")
+	oSelf:SetRegua1(_NRegs)
+
+	BeginSql Alias _cAliP14
+		SELECT
+			P14_ID, P14_IDPIX, P14_BRUTO, P14_EMISSA, P14_REDE, R_E_C_N_O_ P14REC, P14_MEIO, P14_FILORI,P14_PARCPA 
+		FROM
+			%Table:P14% P14
+		WHERE P14.P14_FILIAL = %xFilial:P14A%
+		  AND P14.P14_MEIO   = %EXP:cMeio%
+		 // AND P14.P14_EMISSA = %EXP:_cDtini% //AND %EXP:_cDtFim%
+		  AND P14.P14_PROCES = 'A'
+		  AND P14.%NotDel%
+	EndSql
+
+	If !(_cAliP14)->(Eof())
+		While !(_cAliP14)->(Eof())
+
+			If cFilAnt != (_cAliP14)->P14_FILORI
+				cFilAnt := (_cAliP14)->P14_FILORI
+				cNumEmp := cEmpAnt + cFilAnt
+				OpenFile(cNumEmp)
+			EndIf
+
+			_cCodcli := _cP16Client+_cP16Loja
+			lRet     := .T.
+			nAux++
+
+			oSelf:IncRegua1("Processando Registro do SITEF "+cValToChar(nAux))
+
+			If Upper(_cBD) == "MSSQL"
+				_cQuery  := "SELECT ISNULL(E1_NSUTEF,'') NSUTEF "
+			Else
+				_cQuery  := "SELECT NVL(E1_NSUTEF,'') NSUTEF "
+			EndIf
+			_cQuery  += " FROM " +RetSqlName("SE1") + " "
+			_cQuery  += " WHERE E1_NSUTEF = '"+(_cAliP14)->P14_ID+"' "
+			_cQuery  += " AND E1_CLIENTE||E1_LOJA = '"+_cCodcli+"' "
+			_cQuery  += " AND D_E_L_E_T_ = ' ' "
+			_cTit:= MPSysExecScalar(_cQuery,"NSUTEF")
+			If !Empty(Alltrim(_cTit))
+				(_cAliP14)->(DbSkip())
+				Loop
+			EndIf
+
+			//Busca o registro do P43 referente a filial do SITEF
+			If !P43->(DBSeek(xFilial("P43")+cFilAnt+P16->P16_CODIGO))
+				cTextoErro += "Houve erros na geração do título, a filial "+cFilAnt+" não encontrada na tabela P43, para o código do layout "+P16->P16_CODIGO+". ID: "+(_cAliP14)->P14_ID+CRLF
+				lRet := .F.
+			Endif
+
+			If lRet .and. !SA1->(DbSeek(xFilial("SA1")+_cCodcli))
+				cTextoErro += "Houve erros na geração do título, o cliente "+_cP16Client+"/"+_cP16Loja+" não encontrada na tabela SA1. ID: "+(_cAliP14)->P14_ID+CRLF
+				lRet := .F.
+			Endif
+
+			If lRet
+
+				aArray := {}
+
+				lMsErroAuto := .F.
+
+				If Upper(_cBD) == "MSSQL"
+					_cQuery  := "SELECT ISNULL(MAX(E1_NUM)+1,1) TITULO  FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO = 'SIT' AND D_E_L_E_T_ = ' ' "
+				Else
+					_cQuery  := "SELECT NVL(MAX(E1_NUM)+1,1) TITULO     FROM " +RetSqlName("SE1") + " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' AND E1_PREFIXO = 'SIT' AND D_E_L_E_T_ = ' ' "
+				eNDIf
+				_cTit := MPSysExecScalar(_cQuery,"TITULO")
+
+				AADD(aArray , {"E1_PREFIXO"	, P16->P16_PREFIX          		, NIL})
+				AADD(aArray , {"E1_XEMP"	, P43->P43_EMP          		, NIL})
+				AADD(aArray , {"E1_XDIVIS"	, P43->P43_DIVISA          		, NIL})
+				AADD(aArray , {"E1_XFIL"	, SubStr(P43->P43_FILSIT,6,4)   , NIL})
+				AADD(aArray , {"E1_NUM"		, StrZero(_cTit,9)         		, NIL})
+				AADD(aArray , {"E1_PARCELA"	, Alltrim((_cAliP14)->P14_PARCPA)	, NIL})
+				AADD(aArray , {"E1_XTPSAP"	, 'DZ'				       		, NIL})
+				AADD(aArray , {"E1_TIPO"  	, P16->P16_TIPO			   		, NIL})
+				AADD(aArray , {"E1_CLIENTE"	, SA1->A1_COD		   	   		, NIL})
+				AADD(aArray , {"E1_LOJA"  	, SA1->A1_LOJA		   	   		, NIL})
+				AADD(aArray , {"E1_NOMCLI" 	, Alltrim(SA1->A1_NOME)	   		, NIL})
+				AADD(aArray , {"E1_NATUREZ"	, P16->P16_NATURE	   	   		, NIL})
+				AADD(aArray , {"E1_MOEDA"  	, 1		   			   			, NIL})
+				AADD(aArray , {"E1_EMISSAO" , Stod((_cAliP14)->P14_EMISSA)  , NIL})
+				AADD(aArray , {"E1_VENCTO"  , Stod((_cAliP14)->P14_EMISSA)  , NIL})
+				AADD(aArray , {"E1_VENCREA" , Stod((_cAliP14)->P14_EMISSA)  , NIL})
+				AADD(aArray , {"E1_NSUTEF"  , Alltrim((_cAliP14)->P14_ID)	, NIL})
+
+				If upper(Alltrim((_cAliP14)->P14_REDE))=="PIX"
+					AADD(aArray , {"E1_XCHPIX"  , Alltrim((_cAliP14)->P14_ID) , NIL})
+				EndIf
+
+				//Títulos com o prefixo SIT não podem entrar no fluxo de caixa
+				If P16->P16_PREFIX == "SIT"
+					AADD(aArray , {"E1_FLUXO"  , "N" , NIL})
+				EndIf
+
+				AADD(aArray , {"E1_VALOR"  	, (_cAliP14)->P14_BRUTO	   		, NIL})
+				AADD(aArray , {"E1_ORIGEM" 	, Alltrim((_cAliP14)->P14_MEIO) , NIL})
+				AADD(aArray , {"E1_LA" 		, " " 							, NIL})  //Identificador de LA. Quando igual "S", o sistema não processa a contabilização.
+
+				//Geração de Novo Título
+				MsExecAuto({ |x,y| FINA040(x,y)},aArray,3) //3 - Inclusao, 4 - Alteração, 5 - Exclusão
+
+				If lMsErroAuto
+					cError := "Houve erros na Geração do título, segue inconsistencia a baixo para analise. ID: "+Alltrim((_cAliP14)->P14_ID)+ CRLF
+					//Pegando log do ExecAuto
+					aLogErro := GetAutoGRLog()
+					For nAux := 1 To Len(aLogErro)
+						cError += aLogErro[nAux] + CRLF
+					Next
+					cTextoErro += cError
+					P14->(DBGoto((_cAliP14)->P14REC))
+					If !P14->(Eof())
+						RecLock("P14",.F.)
+						P14->P14_OBS    := cError
+						P14->P14_PROCES := "A" //A=Apto a processar
+						P14->P14_STATUS := "E" //E=Erro
+						P14->(MsUnlock())
+					Endif
+				Else
+					cTextoErro += "GR06A03 - Prefixo: "+P16->P16_PREFIX+" Título: "+StrZero(_cTit,9)+"/01"+" gerado com sucesso. ID: "+Alltrim((_cAliP14)->P14_ID)+" Meio: "+(_cAliP14)->P14_MEIO+CRLF
+					cQuery:= "UPDATE "+RetSqlName("P14")+" SET P14_STATUS = 'B', P14_PROCES ='S' WHERE P14_FILIAL = '"+xFilial("P14")+"' AND UPPER(P14_ID) = '"+Alltrim((_cAliP14)->P14_ID)+"' AND P14_MEIO = 'SITEF'"
+					If TCSqlExec(cQuery) < 0
+						cTextoErro += "O comando SQL gerou erro: "+TCSqlError() + CRLF
+					EndIf
+				EndIf
+
+				If cFilAnt != _cFilori
+					cFilAnt := _cFilori
+					cNumEmp := cEmpAnt + cFilAnt
+					OpenFile(cNumEmp)
+				EndIf
+			EndIf
+
+			(_cAliP14)->(DbSkip())
+
+		Enddo
+	Else
+		//cTextoErro += "Não existem registros na tabela P14 para processar, referente ao meio "+Alltrim(cMeio)+", na data "+Dtoc(MV_PAR03)+"." + CRLF
+		cTextoErro += "Não existem registros na tabela P14 para processar, referente ao meio "+Alltrim(cMeio)+"." + CRLF
+	Endif
+
+	AEval(aArea, {|area| FwRestArea(area)})
+
+Return
+
+//-----------------------------------------------------------------------------
+/*/{Protheus.doc} fGerFaturaCBK
+Gera fatura a pagar (SE2) para o cliente do caixa apos processamento
+do Chargeback de titulo sem liquidacao (Desagendamento - P14_SEQPRO = 5).
+O cliente e valor sao obtidos do titulo NCC gerado pelo caixa.
+@type  Function
+@author Wanderley M Silva
+@since 05/06/2026
+@param _nRecNCC, Numeric, RECNO do titulo NCC na SE1
+@param _nRecP14, Numeric, RECNO do registro P14 em processamento
+@return cErro, Character, Mensagem de erro ou vazio se sucesso
+/*/
+//-----------------------------------------------------------------------------
+Static Function fGerFaturaCBK(_nRecNCC, _nRecP14)
+
+	Local aArea    := { SE1->(FwGetArea()), P14->(FwGetArea()), FwGetArea() }
+	Local aArray   := {}
+	Local aLogErro := {}
+	Local nAux     := 0
+	Local cErro    := ""
+
+	Default _nRecNCC := 0
+	Default _nRecP14 := 0
+
+	lMsErroAuto := .F.
+
+	DbSelectArea("P14")
+	P14->(DbGoto(_nRecP14))
+
+	DbSelectArea("SE1")
+	SE1->(DbGoto(_nRecNCC))
+
+	// Array para ExecAuto da FINA040 - Inclusao titulo a receber (SE1) tipo FT
+	aadd(aArray, {"E1_FILIAL" , SE1->E1_FILIAL,  Nil})
+	aadd(aArray, {"E1_CLIENTE", SE1->E1_CLIENTE, Nil}) // Cliente do titulo NCC do caixa
+	aadd(aArray, {"E1_LOJA"   , SE1->E1_LOJA,    Nil})
+	aadd(aArray, {"E1_PREFIXO", "FAT",           Nil}) 
+	aadd(aArray, {"E1_NUM"    , SE1->E1_NUM,     Nil}) 
+	aadd(aArray, {"E1_PARCELA", SE1->E1_PARCELA, Nil}) 
+	aadd(aArray, {"E1_XTPSAP" , SE1->E1_XTPSAP,  Nil}) // Tip Doc CAOA obrigatorio
+	aadd(aArray, {"E1_TIPO"   , "FT",            Nil}) // Tipo conforme MIT041
+	aadd(aArray, {"E1_NATUREZ", cNaturez,        Nil})
+	aadd(aArray, {"E1_EMISSAO", IIf(Empty(P14->P14_DTLANC), dDataBase, P14->P14_DTLANC), Nil})
+	aadd(aArray, {"E1_VENCTO" , IIf(Empty(P14->P14_DTLANC), dDataBase, P14->P14_DTLANC), Nil})
+	aadd(aArray, {"E1_VENCREA", IIf(Empty(P14->P14_DTLANC), dDataBase, P14->P14_DTLANC), Nil})
+	aadd(aArray, {"E1_VALOR"  , SE1->E1_VALOR,   Nil}) // Valor cheio da NCC
+	aadd(aArray, {"E1_HIST"   , "CHARGEBACK - NSU: " + Alltrim(P14->P14_ID), Nil})
+
+	MSExecAuto({|x, y| FINA040(x, y)}, aArray, 3) // Inclusao titulo a receber SE1 tipo FT
+
+	If lMsErroAuto
+		cErro := "Erro na Geração da Fatura CBK, NSU: "+Alltrim(P14->P14_ID)+" Inconsistências:" + CRLF
+		aLogErro := GetAutoGRLog()
+		For nAux := 1 To Len(aLogErro)
+			cErro += aLogErro[nAux] + CRLF
+		Next nAux
+		cTextoErro += cErro
+	Else
+		cTextoErro += "Fatura CBK Gerada - SE1 FT: "+Alltrim(SE1->E1_NUM)+" Cliente: "+Alltrim(SE1->E1_CLIENTE)+" NSU: "+Alltrim(P14->P14_ID)+CRLF
+	EndIf
+
+	AEval(aArea, {|area| FwRestArea(area)})
+
+Return cErro
+
+//-----------------------------------------------------------------------------
+/*/{Protheus.doc} fBxChgBkLiq
+Processa Chargeback de titulo JA LIQUIDADO (Fluxo 2 - P14_SEQPRO = 6).
+Gera NCC CHB/NCC, busca titulo compensador no mesmo arquivo, compensa
+via FINA070 (motivo CEC - sem movimento bancario) e gera fatura FT
+para o cliente do caixa (reaproveita fGerFaturaCBK).
+Caso nao haja compensador suficiente, a NCC permanece em aberto
+(DebitBalance) para compensacao em processamento futuro.
+@type  Function
+@author Wanderley M Silva
+@since 12/06/2026
+@param _nRecP14, Numeric, RECNO do registro P14 (SeqPro 6) em processamento
+@param oSelf, Object, Objeto do TNewProcess para atualizacao de regua
+/*/
+//-----------------------------------------------------------------------------
+Static Function fBxChgBkLiq(_nRecP14, oSelf, _nRecSE1Pre)
+
+	Local aArea       := { SE1->(FwGetArea()), P14->(FwGetArea()), FwGetArea() }
+	Local aArray      := {}
+	Local aLogErro    := {}
+	Local nAux        := 0
+	Local cError      := ""
+	Local _cQuery     := ""
+	Local _cQryNCC    := ""
+	Local _cQryComp   := ""
+	Local _cQryFat    := ""
+	Local _nRecSE1    := 0
+	Local _nRecNCC    := 0
+	Local _nRecComp   := 0
+	Local _cAliasComp := ""
+	Local _nRecFatNCC := 0
+	Local _nValNCC    := 0
+	Local _cNSU       := ""
+	Local _nSaldoNCC  := 0
+	Local _nRecP14C   := 0
+	Local _nSaldoComp := 0
+	Local _nUsar      := 0
+
+	Default _nRecSE1Pre := 0
+
+	DbSelectArea("P14")
+	P14->(DbGoto(_nRecP14))
+	_cNSU := Alltrim(P14->P14_ID)
+
+	If _nRecSE1Pre > 0
+		// Performance: RECNO ja localizado pela query unica em fBxChargeBk
+		_nRecSE1 := _nRecSE1Pre
+	Else
+		// PASSO 1 - Localiza titulo original na SE1, ja liquidado (saldo = 0)
+		// (chamada direta via P14_SEQPRO == 6 - sem RECNO pre-localizado)
+		_cQuery := "SELECT R_E_C_N_O_ RECSE1 "
+		_cQuery += " FROM " + RetSqlName("SE1")
+		_cQuery += " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' "
+		_cQuery += " AND E1_NSUTEF = '" + PadR(_cNSU, 50) + "' " // PadR aproveita indice N (E1_FILIAL+DTOS(E1_EMISSAO)+E1_NSUTEF)
+		_cQuery += " AND E1_PARCELA = '" + P14->P14_PARCPA + "' "
+		_cQuery += " AND E1_TIPO <> 'NCC' "
+		_cQuery += " AND E1_ORIGEM <> 'SITEF' " // Mira no titulo definitivo; ignora o SIT guarda-chuva
+		_cQuery += " AND E1_SALDO = 0 "
+		_cQuery += " AND E1_BAIXA <> ' ' "   
+		_cQuery += " AND D_E_L_E_T_ = ' ' "
+
+		_nRecSE1 := MPSysExecScalar(_cQuery, "RECSE1")
+	EndIf
+
+	If _nRecSE1 == 0
+		cError := "Chargeback Liquidacao: Titulo nao encontrado/nao liquidado na SE1 para o NSU: "+_cNSU+" Parcela: "+P14->P14_PARCPA+CRLF
+		cTextoErro += cError
+		RecLock("P14",.F.)
+		P14->P14_OBS    := cError
+		P14->P14_PROCES := "A"
+		P14->P14_STATUS := "E"
+		P14->(MsUnlock())
+		AEval(aArea, {|area| FwRestArea(area)})
+		Return
+	EndIf
+
+	SE1->(DbSelectArea("SE1"))
+	SE1->(DbGoto(_nRecSE1))
+
+	// PASSO 2 - Gera NCC CHB/NCC via FINA040 com dados do titulo original
+	aArray := {}
+	aadd(aArray, {"E1_PREFIXO", "CHB",            Nil}) // Prefixo conforme definido pelo Alan
+	aadd(aArray, {"E1_NUM"    , SE1->E1_NUM,      Nil}) // Numero do titulo original (FINA040 ajusta)
+	aadd(aArray, {"E1_PARCELA", SE1->E1_PARCELA,  Nil})
+	aadd(aArray, {"E1_TIPO"   , "NCC",            Nil}) // Tipo conforme definido pelo Alan
+	aadd(aArray, {"E1_NSUTEF" , Alltrim(P14->P14_ID), Nil}) // NSU do chargeback (vem da P14): rastreio + busca da fatura no PASSO 6
+	aadd(aArray, {"E1_CLIENTE", SE1->E1_CLIENTE,  Nil})
+	aadd(aArray, {"E1_LOJA"   , SE1->E1_LOJA,     Nil})
+	aadd(aArray, {"E1_EMISSAO", IIf(Empty(P14->P14_DTLANC), dDataBase, P14->P14_DTLANC), Nil})
+	aadd(aArray, {"E1_VENCTO" , IIf(Empty(P14->P14_DTLANC), dDataBase, P14->P14_DTLANC), Nil})
+	aadd(aArray, {"E1_VENCREA", IIf(Empty(P14->P14_DTLANC), dDataBase, P14->P14_DTLANC), Nil})
+	//aadd(aArray, {"E1_VALOR"  , P14->P14_BRUTO,   Nil}) // Valor do chargeback
+	aadd(aArray, {"E1_VALOR"  , P14->P14_LIQUID,   Nil}) // Valor da parcela do chargeback
+	aadd(aArray, {"E1_HIST"   , "CHARGEBACK LIQUIDACAO - NSU: " + _cNSU, Nil})
+	aadd(aArray, {"E1_NATUREZ", cNaturez,         Nil})
+	aadd(aArray, {"E1_XTPSAP" , SE1->E1_XTPSAP,   Nil})
+
+	lMsErroAuto := .F.
+	MSExecAuto({|x, y| FINA040(x, y)}, aArray, 3)
+
+	If lMsErroAuto
+		cError := "Erro na Geracao da NCC CHB (Liquidacao), NSU: "+_cNSU+" Inconsistencias:" + CRLF
+		aLogErro := GetAutoGRLog()
+		For nAux := 1 To Len(aLogErro)
+			cError += aLogErro[nAux] + CRLF
+		Next nAux
+		cTextoErro += cError
+		RecLock("P14",.F.)
+		P14->P14_OBS    := cError
+		P14->P14_PROCES := "A"
+		P14->P14_STATUS := "E"
+		P14->(MsUnlock())
+		AEval(aArea, {|area| FwRestArea(area)})
+		Return
+	EndIf
+
+	cTextoErro += "NCC CHB Gerada (Liquidacao) - NSU: "+_cNSU+" Valor: "+AllTrim(Str(P14->P14_BRUTO))+CRLF
+
+	// Localiza a NCC CHB recem gerada
+	_cQryNCC := "SELECT R_E_C_N_O_ RECNCC "
+	_cQryNCC += " FROM " + RetSqlName("SE1")
+	_cQryNCC += " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' "
+	_cQryNCC += " AND LTRIM(RTRIM(E1_PREFIXO)) = 'CHB' "
+	_cQryNCC += " AND LTRIM(RTRIM(E1_TIPO)) = 'NCC' "
+	_cQryNCC += " AND E1_HIST LIKE '%"+_cNSU+"%' "
+	_cQryNCC += " AND D_E_L_E_T_ = ' ' "
+	_cQryNCC += " ORDER BY R_E_C_N_O_ DESC "
+
+	_nRecNCC := MPSysExecScalar(_cQryNCC, "RECNCC")
+
+	If _nRecNCC == 0
+		cError := "Chargeback Liquidacao: NCC CHB gerada mas nao localizada para NSU: "+_cNSU+CRLF
+		cTextoErro += cError
+		RecLock("P14",.F.)
+		P14->P14_OBS    := cError
+		P14->P14_PROCES := "A"
+		P14->P14_STATUS := "E"
+		P14->(MsUnlock())
+		AEval(aArea, {|area| FwRestArea(area)})
+		Return
+	EndIf
+
+	SE1->(DbGoto(_nRecNCC))
+	_nValNCC := SE1->E1_SALDO
+
+	// PASSO 3/4/5 - Compensacao por SOMA de titulos do mesmo arquivo (Cenario A).
+	// Regras (Alan): ordem tanto faz; o ultimo titulo pode entrar PARCIAL desde que
+	// a soma cubra 100% do chargeback; o TROCO de um compensador maior segue baixa
+	// NORMAL 100%. Se os titulos do arquivo nao cobrirem tudo, a NCC permanece em
+	// aberto (DebitBalance) para compensacao no proximo arquivo.
+	_nSaldoNCC := _nValNCC
+
+	// Candidatos: titulos normais do MESMO arquivo (P14_NOMEAR), ainda NAO processados
+	// (P14_PROCES = 'A'), saldo > 0, NSU diferente do chargeback, tipo <> NCC.
+	// Traz RECNO do P14 (marcar consumido) e do SE1 (compensar/baixar troco).
+	_cQryComp := " SELECT P14B.R_E_C_N_O_ RECP14C, SE1B.R_E_C_N_O_ RECSE1C, SE1B.E1_SALDO VLCOMP, "
+	_cQryComp += "        SE1B.E1_FILORIG FILCOMP, SE1B.E1_PREFIXO PREFCOMP, SE1B.E1_NUM NUMCOMP, "
+	_cQryComp += "        SE1B.E1_PARCELA PARCCOMP, SE1B.E1_NSUTEF NSUCOMP "
+	_cQryComp += " FROM " + RetSqlName("P14") + " P14B "
+	_cQryComp += " INNER JOIN " + RetSqlName("SE1") + " SE1B "
+	_cQryComp += "   ON SE1B.E1_NSUTEF = RPAD(RTRIM(P14B.P14_ID), 50) "
+	_cQryComp += "  AND SE1B.E1_PARCELA = P14B.P14_PARCPA "
+	_cQryComp += "  AND SE1B.D_E_L_E_T_ = ' ' "
+	_cQryComp += " WHERE P14B.P14_NOMEAR = '"+P14->P14_NOMEAR+"' "
+	_cQryComp += "  AND P14B.P14_PROCES = 'A' "
+	_cQryComp += "  AND P14B.P14_SEQPRO NOT IN ('5','6') "
+	_cQryComp += "  AND LTRIM(RTRIM(P14B.P14_ID)) <> '"+_cNSU+"' "
+	_cQryComp += "  AND LTRIM(RTRIM(SE1B.E1_TIPO)) <> 'NCC' "
+	_cQryComp += "  AND SE1B.E1_SALDO > 0 "
+	_cQryComp += "  AND P14B.D_E_L_E_T_ = ' ' "
+	_cQryComp += " ORDER BY P14B.R_E_C_N_O_ "
+
+	_cAliasComp := GetNextAlias()
+	_cQryComp := ChangeQuery(_cQryComp)
+	dbUseArea(.T., "TOPCONN", TcGenQry(,,_cQryComp), _cAliasComp, .F., .T.)
+
+	While (_cAliasComp)->(!Eof()) .And. _nSaldoNCC > 0
+
+		_nRecP14C   := (_cAliasComp)->RECP14C
+		_nRecComp   := (_cAliasComp)->RECSE1C
+		_nSaldoComp := (_cAliasComp)->VLCOMP
+		_nUsar      := Min(_nSaldoNCC, _nSaldoComp)   // ultimo titulo pode entrar parcial
+
+		// Compensa a NCC contra o titulo (motivo CEC - sem movimento bancario)
+		// Passa o NSU do compensador ((_cAliasComp)->NSUCOMP) para compor o
+		// historico rastreavel "NSU.ORI x COMP. y" (pedido Alan 04/08/2026)
+		If !fCompCECCBK(_nRecNCC, _nUsar, _cNSU, .T., @cError, (_cAliasComp)->NSUCOMP)
+			cTextoErro += cError
+			Exit
+		EndIf
+		If !fCompCECCBK(_nRecComp, _nUsar, _cNSU, .F., @cError, (_cAliasComp)->NSUCOMP)
+			cTextoErro += cError
+			Exit
+		EndIf
+
+		_nSaldoNCC -= _nUsar
+
+		// Troco do compensador maior -> baixa NORMAL 100% do saldo restante
+		If _nSaldoComp > _nUsar
+			If !fBxResiduoCBK(_nRecComp, @cError)
+				cTextoErro += cError
+			EndIf
+		EndIf
+
+		// Marca o P14 do compensador como consumido (loop principal ignora via guarda)
+		P14->(DbGoto(_nRecP14C))
+		RecLock("P14", .F.)
+		P14->P14_PROCES := "S"
+		P14->P14_STATUS := "B"
+		P14->P14_OBS    := "Consumido na compensacao do Chargeback NSU " + _cNSU
+		P14->(MsUnlock())
+		P14->(DbGoto(_nRecP14))   // volta o ponteiro para o registro do chargeback
+
+		cTextoErro += "Compensacao - Chargeback NSU " + _cNSU + " abateu " + AllTrim(Str(_nUsar)) + ;
+		              " com titulo compensador " + AllTrim((_cAliasComp)->FILCOMP) + " " + ;
+		              RTrim((_cAliasComp)->PREFCOMP) + (_cAliasComp)->NUMCOMP + (_cAliasComp)->PARCCOMP + ;
+		              " NSU " + AllTrim((_cAliasComp)->NSUCOMP) + CRLF
+
+		(_cAliasComp)->(DbSkip())
+	End
+	(_cAliasComp)->(DbCloseArea())
+
+	// PASSO 5 - Saldo remanescente da NCC permanece em aberto (DebitBalance)
+	If _nSaldoNCC > 0
+		cTextoErro += "Chargeback NSU " + _cNSU + ": titulos do arquivo insuficientes. NCC em aberto " + ;
+		              "no saldo de " + AllTrim(Str(_nSaldoNCC)) + " (DebitBalance - proximo arquivo)." + CRLF
+	Else
+		cTextoErro += "Chargeback NSU " + _cNSU + ": NCC compensada 100% com titulos do arquivo." + CRLF
+	EndIf
+
+	// PASSO 6 - Gera fatura FT para o cliente do caixa (mesma logica do Fluxo 1)
+	_cQryFat := "SELECT R_E_C_N_O_ RECNCC "
+	_cQryFat += " FROM " + RetSqlName("SE1")
+	_cQryFat += " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' "
+	_cQryFat += " AND E1_NSUTEF = '"+PadR(_cNSU, 50)+"' " // PadR aproveita indice N
+	_cQryFat += " AND LTRIM(RTRIM(E1_PREFIXO)) = 'NCC' "
+	_cQryFat += " AND LTRIM(RTRIM(E1_TIPO)) = 'NCC' "
+	_cQryFat += " AND D_E_L_E_T_ = ' ' "
+
+	_nRecFatNCC := MPSysExecScalar(_cQryFat, "RECNCC")
+
+	If _nRecFatNCC > 0
+		cError := fGerFaturaCBK(_nRecFatNCC, _nRecP14)
+		If !Empty(cError)
+			cTextoErro += cError
+			RecLock("P14",.F.)
+			P14->P14_OBS    := cError
+			P14->P14_PROCES := "A"
+			P14->P14_STATUS := "E"
+			P14->(MsUnlock())
+			AEval(aArea, {|area| FwRestArea(area)})
+			Return
+		EndIf
+	Else
+		cError := "Chargeback Liquidacao: Titulo NCC do caixa nao encontrado na SE1 para NSU: "+_cNSU+". Fatura a pagar nao gerada."+CRLF
+		cTextoErro += cError
+		RecLock("P14",.F.)
+		P14->P14_OBS    := cError
+		P14->P14_PROCES := "A"
+		P14->P14_STATUS := "E"
+		P14->(MsUnlock())
+		AEval(aArea, {|area| FwRestArea(area)})
+		Return
+	EndIf
+
+	// Finaliza - processo concluido
+	RecLock("P14",.F.)
+	P14->P14_OBS    := ""
+	P14->P14_PROCES := "S" // S=Processado
+	P14->P14_STATUS := "B" // B=Baixado
+	P14->P14_SEQPRO := "6" // Identifica que passou pelo Fluxo 2 (Liquidacao)
+	P14->(MsUnlock())
+
+	AEval(aArea, {|area| FwRestArea(area)})
+
+Return
+
+/*/{Protheus.doc} fBxTitulo
+Função responsável por realizar a baixa do Título
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+Static Function fBxTitulo(_nRecSE1,_nRecP14,_dBaixa)
+
+	Local aArea  := { SE1->(FwGetArea()), P43->(FwGetArea()), FwGetArea() }
+    Local _Motbx := ""
+	Local aArray :=  {}
+	Local nAux   := 0
+	Local cError := ""
+	Local lRet   := .T.
+
+	Default _dBaixa := ctod("  /  /  ")
+
+	//Realiza a Baixa do Título
+	DbSelectArea("SE1")
+	SE1->(DBGoto(_nRecSE1))
+
+	//Tabela de Filiais X Codigos SITEF
+	P43->(DBSetOrder(2)) //P43_FILIAL+P43_FILSIT+P43_CODP16
+	If !P43->(DBSeek(xFilial("P43")+SE1->E1_FILORIG+P16->P16_CODIGO))
+		cTextoErro += "Houve erros na geração do Título, a filial "+SE1->E1_FILORIG+" não encontrada na tabela P43, para o código do layout "+P16->P16_CODIGO+". Título: "+SE1->E1_PREFIXO+"/"+SE1->E1_NUM + CRLF
+		lRet := .F.
+	Endif
+
+	_Motbx := IIF(SE1->E1_PREFIXO == "SIT","SIT","NOR")
+
+	If lRet
+		lMsErroAuto := .F.
+
+		aadd(aArray,{"E1_PREFIXO"  , SE1->E1_PREFIXO, Nil })
+		aadd(aArray,{"E1_NUM"	   , SE1->E1_NUM,     Nil })
+		aadd(aArray,{"E1_CLIENT"   , SE1->E1_CLIENTE, Nil })
+		aadd(aArray,{"E1_LOJA"	   , SE1->E1_LOJA,    Nil })
+		aadd(aArray,{"E1_PARCELA"  , SE1->E1_PARCELA, Nil })
+		aadd(aArray,{"E1_TIPO"	   , SE1->E1_TIPO,    Nil })
+		aadd(aArray,{"AUTBANCO"    , P43->P43_BANCOB, Nil })
+		aadd(aArray,{"AUTAGENCIA"  , P43->P43_AGENCB, Nil })
+		aadd(aArray,{"AUTCONTA"    , P43->P43_CONTAB, Nil })
+		aadd(aArray,{"AUTMOTBX"    , _Motbx,          Nil })
+
+		//BAIXA SITEF
+		If !Empty(_dBaixa)			
+			aadd(aArray,{"AUTDTBAIXA"  , _dBaixa      , Nil })
+			aadd(aArray,{"AUTDTCREDITO", _dBaixa      , Nil })
+			aadd(aArray,{"AUTVALREC"   , SE1->E1_SALDO,	Nil })
+		Else
+			//BAIXA NORMAL
+			aadd(aArray,{"AUTDTBAIXA"  , P14->P14_DTLANC, Nil })
+			aadd(aArray,{"AUTDTCREDITO", P14->P14_DTLANC, Nil })
+			aadd(aArray,{"AUTVALREC"   , P14->P14_LIQUID, Nil })
+		EndIf
+
+		aadd(aArray,{"AUTHIST"	   , "BAIXA CONCILIADOR - GRO06A03", Nil })
+		AADD(aArray,{"E1_LA" 	   , " ", 							 Nil })  //Identificador de LA. Quando igual "S", o sistema não processa a contabilização.
+
+		MSExecAuto({|x, y| FINA070(x, y)}, aArray, 3)
+
+		If lMsErroAuto
+			cError := "Houve erros na Baixa do título, NSU: "+Alltrim(SE1->E1_NSUTEF)+" segue inconsistencia a baixo para analise:" + CRLF
+			//Pegando log do ExecAuto
+			aLogErro := GetAutoGRLog()
+			For nAux := 1 To Len(aLogErro)
+				cError += aLogErro[nAux] + CRLF
+			Next nAux
+			cTextoErro += cError
+			RecLock("P14",.F.)
+			P14->P14_OBS    := cError
+			P14->P14_PROCES := "A" //A=Apto a processar
+			P14->P14_STATUS := "E" //E=Erro
+			P14->(MsUnlock())
+		Else
+			cTextoErro += "Prefixo: "+SE1->E1_PREFIXO+" Título: "+SE1->E1_NUM+"/"+SE1->E1_PARCELA+" NSU: "+Alltrim(SE1->E1_NSUTEF)+" baixado corretamente." + CRLF
+			RecLock("P14",.F.)
+			P14->P14_OBS    := ""
+			P14->P14_PROCES := "S" //S=Processado
+			P14->P14_STATUS := "B" //B=Baixado
+			P14->(MsUnlock())
+
+			//Atualiza dados na SE5, quando a baixa for por antecipação.
+			If !Empty(P14->P14_OPERPG)
+				QrySE5 := GetNextAlias()
+				BeginSql Alias QrySE5
+					SELECT R_E_C_N_O_ AS RECNO_SE5
+					FROM %Table:SE5% SE5
+					WHERE SE5.E5_FILIAL  = %xFilial:SE5%
+					  AND SE5.E5_BANCO   = %Exp:P43->P43_BANCOB%
+					  AND SE5.E5_AGENCIA = %Exp:P43->P43_AGENCB%
+					  AND SE5.E5_CONTA   = %Exp:P43->P43_CONTAB%
+					  AND SE5.E5_PREFIXO = %Exp:SE1->E1_PREFIXO%
+					  AND SE5.E5_NUMERO  = %Exp:SE1->E1_NUM%
+					  AND SE5.E5_PARCELA = %Exp:SE1->E1_PARCELA%
+					  AND SE5.E5_DATA    = %Exp:P14->P14_DTLANC%
+					  AND SE5.E5_TIPO    = %Exp:SE1->E1_TIPO%
+					  AND SE5.E5_CLIFOR  = %Exp:SE1->E1_CLIENTE%
+					  AND SE5.E5_LOJA    = %Exp:SE1->E1_LOJA%
+					  AND SE5.E5_ORIGEM  = 'GRO06A03'
+					  AND SE5.E5_XOPERPG = ' '
+					  AND SE5.%NotDel%
+				EndSql
+				While (QrySE5)->(!Eof())
+					SE5->(DbGoTo((QrySE5)->RECNO_SE5))
+					If !SE5->(Eof())
+						RecLock("SE5",.F.)
+						SE5->E5_XOPERPG := SE1->E1_XOPERPG
+						SE5->(MsUnlock())
+					EndIf
+					(QrySE5)->(DBSkip())
+				Enddo
+				(QrySE5)->(DBCloseArea())
+			Endif
+
+		EndIf
+	Endif
+
+	AEval(aArea, {|area| FwRestArea(area)})
+
+Return
+
+/*/{Protheus.doc} fAbriLogPro
+Função para abrir o arquivo de log de processamento.
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 19/02/2026
+/*/
+Static Function fAbriLogPro(cDir2Log,cFileLog)
+
+    Local cArqLog   := cDir2Log+cFileLog
+    Local aMemo     := {}
+    Local cMemo     := ""
+
+    oFile := FWFileReader():New(cArqLog)
+    IF !oFile:Open()
+        Aviso("Problema no Arquivo","Não foi possível abrir o arquivo de log. Por favor, Verificar se o caminho abaixo está correto: "+CRLF+CRLF+cArqLog,{ "Ok" },3, "Problema na abertura do arquivo LOG:")
+        Return
+	Endif
+
+    While (oFile:hasLine())
+        cLinha := oFile:GetLine()
+        AAdd(aMemo, cLinha)
+        cMemo += (cLinha + CRLF)
+    Enddo
+    oFile:Close()
+
+	DEFINE FONT oFont NAME "Courier New" SIZE 5,0
+
+    DEFINE MSDIALOG oDlg TITLE cFileLog FROM 003,000 TO 502,1040 PIXEL
+        @ 005,005 GET oMemo  VAR cMemo MEMO SIZE 513,230 OF oDlg PIXEL
+        oMemo:bRClicked := {|| AllwaysTrue() }
+        oMemo:oFont:=oFont
+		@ 237,350 BUTTON "&Imprimir"  SIZE 36,10 PIXEL ACTION u_TXTREPOR(aMemo)
+        @ 237,420 BUTTON "&Sair"      SIZE 36,10 PIXEL ACTION oDlg:End()
+	ACTIVATE MSDIALOG oDlg CENTER
+
+Return
+
+/*/{Protheus.doc} fAlterarTit
+Função para realizar alteração no titulo do contas a receber.
+@type function
+@version V.12
+@author Reinaldo Dias
+@since 03/03/2026
+/*/
+Static Function fAlterarTit(_nRecSE1)
+
+	Local aArea   := { SE1->(FwGetArea()), FwGetArea() }
+	Local aArray  := {}
+	Local aVAAut  := {}
+	Local nAux    := 0
+
+	Private lMsErroAuto := .F.
+
+	SE1->(DBGoto(_nRecSE1))
+
+	If !SE1->(Eof())
+
+		//Alteração do Título para inclusão do Valor Acessório
+		If P14->P14_TAXA1 > 0 .Or. P14->P14_TAXA2 > 0
+			If P14->P14_TAXA1 > 0
+				aAdd(aVAAut, {_cCodTXt1, P14->P14_TAXA1})
+			EndIf
+			If P14->P14_TAXA2 > 0
+				aAdd(aVAAut, {_cCodTXt2, P14->P14_TAXA2})
+			Endif
+		EndIf
+
+		AADD(aArray , {"E1_FILIAL" 	, SE1->E1_FILIAL  , NIL})
+		AADD(aArray , {"E1_PREFIXO"	, SE1->E1_PREFIXO , NIL})
+		AADD(aArray , {"E1_NUM"		, SE1->E1_NUM	  , NIL})
+		AADD(aArray , {"E1_PARCELA"	, SE1->E1_PARCELA , NIL})
+		AADD(aArray , {"E1_TIPO"  	, SE1->E1_TIPO	  , NIL})
+		AADD(aArray , {"E1_CLIENTE"	, SE1->E1_CLIENTE , NIL})
+		AADD(aArray , {"E1_LOJA"  	, SE1->E1_LOJA	  , NIL})
+		AADD(aArray , {"E1_XOPERPG" , P14->P14_OPERPG , NIL})
+
+		MsExecAuto( { |x,y,z,w,k,a,b,c| FINA040(x,y,,,,,,c)}, aArray, 4,,,,,,aVAAut) //3 - Inclusao, 4 - Alteração, 5 - Exclusão
+
+		If lMsErroAuto
+			cError := "Houve erros na alteração do título, segue inconsistencia a baixo para análise. ID: "+P14->P14_ID+CRLF
+			//Pegando log do ExecAuto
+			aLogErro := GetAutoGRLog()
+			For nAux := 1 To Len(aLogErro)
+				cError += aLogErro[nAux] + CRLF
+			Next
+			cTextoErro += cError
+			RecLock("P14",.F.)
+			P14->P14_OBS    := cError
+			P14->P14_PROCES := "A" //A=Apto a processar
+			P14->P14_STATUS := "E" //E=Erro
+			P14->(MsUnlock())
+		Else
+			cTextoErro += "GR06A03 - Prefixo: "+SE1->E1_PREFIXO+" Título: "+SE1->E1_NUM+"/"+SE1->E1_PARCELA+" alterado com sucesso. ID: "+Alltrim(P14->P14_ID)+" Meio: "+P14->P14_MEIO+CRLF
+			RecLock("P14",.F.)
+			P14->P14_OBS    := ""
+			P14->P14_PROCES := "S" //S=Processado
+			P14->P14_STATUS := "B" //B=Baixado
+			P14->(MsUnlock())
+		EndIf
+
+	EndIf
+
+	AEval(aArea, {|area| FwRestArea(area)})
+
+Return Nil
+
+/*/{Protheus.doc} fRateioP15
+Realiza o rateio da taxa de antecipação (P15) para os registros (P14),
+buscando o valor original do título diretamente na SE1 e atualizando o status P15_PROCES.
+/*/
+Static Function fRateioP15()
+	Local cQueryP15 := ""
+	Local cAliasP15 := GetNextAlias()
+	Local nValLiq   := 0
+	Local nProp     := 0
+	Local nTaxaRat  := 0
+	Local cQueryP14 := ""
+	Local cAliasP14 := ""
+	Local lRateouP14 := .F. // Flag para saber se rateou algo com sucesso
+
+
+	// 1. Busca as operações Não Processadas ('N') na P15 e traz o RECNO
+	cQueryP15 := " SELECT P15.P15_NUMOPE, P15.P15_VLTOT, P15.P15_VLAJUS, MAX(P15.R_E_C_N_O_) AS RECP15 "
+	cQueryP15 += " FROM " + RetSqlName("P15") + " P15 "
+	cQueryP15 += " INNER JOIN " + RetSqlName("P14") + " P14 "
+	cQueryP15 += "	 ON  P14.P14_FILIAL = P15.P15_FILIAL "
+	cQueryP15 += "	 AND P14.P14_OPERPG = P15.P15_NUMOPE "
+	cQueryP15 += "   AND P14.P14_PROCES = 'A' "
+	cQueryP15 += "   AND P14.D_E_L_E_T_ = ' ' "
+	cQueryP15 += " WHERE P15.P15_FILIAL = '" + xFilial("P15") + "' "
+	cQueryP15 += "   AND P15.P15_PROCES = 'N' " 
+	cQueryP15 += "   AND P15.D_E_L_E_T_ = ' ' "
+	cQueryP15 += " GROUP BY P15.P15_NUMOPE, P15.P15_VLTOT, P15.P15_VLAJUS "
+	cQueryP15 := ChangeQuery(cQueryP15)
+
+	dbUseArea(.T., "TOPCONN", TcGenQry(,,cQueryP15), cAliasP15, .F., .T.)
+
+	While !(cAliasP15)->(Eof())
+		
+		cQueryP14 := ""
+		cAliasP14 := GetNextAlias()
+		lRateouP14 := .F. // Flag para saber se rateou algo com sucesso
+
+		// 2. Busca os NSUs na P14 e cruza com a SE1 para pegar os valores REAIS do título já existente
+		cQueryP14 := " SELECT P14.R_E_C_N_O_ AS RECP14, P14.P14_TAXA1, SE1.E1_VALOR, P14_ID, P14_MEIO, E1_NUM, E1_PARCELA, E1_PREFIXO "
+		cQueryP14 += " FROM " + RetSqlName("P14") + " P14 "
+		cQueryP14 += " INNER JOIN " + RetSqlName("SE1") + " SE1 "
+		cQueryP14 += " 		ON SE1.E1_NSUTEF = P14.P14_ID  "
+		cQueryP14 += " 		AND SE1.D_E_L_E_T_ = ' ' "
+		cQueryP14 += " WHERE P14.P14_FILIAL = '" + xFilial("P14") + "' "
+		cQueryP14 += "   AND P14.P14_OPERPG = '" + (cAliasP15)->P15_NUMOPE + "' "
+		cQueryP14 += "   AND P14.P14_PROCES = 'A' AND P14.D_E_L_E_T_ = ' ' "
+		cQueryP14 := ChangeQuery(cQueryP14)
+
+		dbUseArea(.T., "TOPCONN", TcGenQry(,,cQueryP14), cAliasP14, .F., .T.)
+
+		While !(cAliasP14)->(Eof())
+			P14->(DbGoTo((cAliasP14)->RECP14))
+
+			// 3. Cálculo com base no Título antigo: Valor Bruto (SE1) - Taxa Admin (P14)
+			nValLiq := (cAliasP14)->E1_VALOR - (cAliasP14)->P14_TAXA1
+
+			// 4. Calcula a proporção matemática
+			If (cAliasP15)->P15_VLTOT > 0
+				nProp := nValLiq / (cAliasP15)->P15_VLTOT
+			Else
+				nProp := 0
+			EndIf
+
+			// 5. Aplica a proporção
+			nTaxaRat := Round((cAliasP15)->P15_VLAJUS * nProp, 2)
+
+			// 6. Atualiza a P14_TAXA2 que servirá de insumo para a alteração do SE1
+			RecLock("P14", .F.)
+			P14->P14_TAXA2 := nTaxaRat
+			P14->(MsUnlock())
+
+			lRateouP14 := .T. // Marca que houve rateio para esta operação
+			cTextoErro += "fRateioP15 - Taxa Antecipacao ajustada com sucesso. Prefixo: "+(cAliasP14)->E1_PREFIXO+" Título: "+(cAliasP14)->E1_NUM+"/"+(cAliasP14)->E1_PARCELA+". ID: "+Alltrim(P14->P14_ID)+" Meio: "+P14->P14_MEIO+CRLF
+			(cAliasP14)->(DbSkip())
+		EndDo
+		(cAliasP14)->(DbCloseArea())
+
+		// 7. Atualiza o Status da P15 para Processado ('S')
+		If lRateouP14
+			P15->(DbGoTo((cAliasP15)->RECP15))
+			If !P15->(Eof())
+				RecLock("P15", .F.)
+				P15->P15_PROCES := "S" // Rateio efetuado e enviado para a P14
+				P15->(MsUnlock())
+			EndIf
+		EndIf
+
+		(cAliasP15)->(DbSkip())
+	EndDo
+	(cAliasP15)->(DbCloseArea())
+
+Return
+
+
+/*/{Protheus.doc} sfExcelLog
+Gera planilha Excel com o resumo da conciliação (GAP de Saída)
+/*/
+Static Function sfExcelLog(cDir, cNomeArq)
+    Local oExcel    := FWMSEXCEL():New()
+    Local cWorkSheet := "Conciliacao"
+    Local cTable    := "Resultados"
+    Local cAliasP14 := GetNextAlias()
+    Local nVlrLiq   := 0
+    Local cStatus   := ""
+
+    // Define a Planilha e Tabela
+    oExcel:AddworkSheet(cWorkSheet)
+    oExcel:AddTable(cWorkSheet, cTable)
+
+    // Colunas solicitadas
+    oExcel:AddColumn(cWorkSheet, cTable, "Prefixo", 1, 1)
+    oExcel:AddColumn(cWorkSheet, cTable, "Numero", 1, 1)
+    oExcel:AddColumn(cWorkSheet, cTable, "Parcela", 1, 1)
+    oExcel:AddColumn(cWorkSheet, cTable, "NSU / DOC", 1, 1)
+    oExcel:AddColumn(cWorkSheet, cTable, "Vlr Bruto", 3, 2)
+    oExcel:AddColumn(cWorkSheet, cTable, "Taxa Adm (P14_TAXA1)", 3, 2)	
+    oExcel:AddColumn(cWorkSheet, cTable, "Taxa Antecip (P14_TAXA2)", 3, 2)
+    oExcel:AddColumn(cWorkSheet, cTable, "Vlr Liquido", 3, 2)
+    oExcel:AddColumn(cWorkSheet, cTable, "Status do Processo", 1, 1)
+
+    // Query para pegar o que foi tentado processar hoje/nesta rodada
+    // Ajuste o filtro conforme sua necessidade de histórico
+    BeginSql Alias cAliasP14
+        SELECT 
+            P14_ID, P14_BRUTO, P14_TAXA1, P14_TAXA2, P14_STATUS, P14_OBS, P14_MEIO
+        FROM %Table:P14% P14
+        WHERE P14.P14_FILIAL = %xFilial:P14%
+          AND P14.D_E_L_E_T_ = ' '
+    EndSql
+
+    While !(cAliasP14)->(Eof())
+        
+        // Cálculo do Valor Líquido
+        nVlrLiq := (cAliasP14)->P14_BRUTO - ((cAliasP14)->P14_TAXA1 + (cAliasP14)->P14_TAXA2)
+        
+        // Tradução do Status
+        Do Case
+            Case (cAliasP14)->P14_STATUS == "B"
+                cStatus := "Baixado com Sucesso"
+            Case (cAliasP14)->P14_STATUS == "E"
+                cStatus := "Erro: " + Alltrim((cAliasP14)->P14_OBS)
+            Otherwise
+                cStatus := "Aguardando Processamento"
+        EndCase
+
+        oExcel:AddRow(cWorkSheet, cTable, {;
+            "SIT",; // Prefixo fixo ou vindo do P16
+            (cAliasP14)->P14_ID,; // Usando ID como número se não houver SE1 vinculado
+            "01",;
+            (cAliasP14)->P14_ID,;
+            (cAliasP14)->P14_BRUTO,;
+            (cAliasP14)->P14_TAXA1,;
+            (cAliasP14)->P14_TAXA2,;
+            nVlrLiq,;
+            cStatus;
+        })
+
+        (cAliasP14)->(DbSkip())
+    EndDo
+    (cAliasP14)->(DbCloseArea())
+
+    // Ativa e Gera o arquivo
+    oExcel:Activate()
+    oExcel:GetXMLFile(cDir + cNomeArq)
+
+    // Abre o Excel automaticamente para o usuário
+    If File(cDir + cNomeArq)
+        ShellExecute("Open", cNomeArq, "", cDir, 1)
+    EndIf
+
+Return Nil
+
+/*/{Protheus.doc} fBxChargeBk
+Função Responsável por realizar a baixa de títulos contestados (Chargeback)
+@type function
+@version V.12
+@author Wanderley M Silva
+@since 09/04/2026
+@history    07/05/2026; Wanderley M Silva; LTRIM/RTRIM no NSU resolve padding P14_ID(12) vs E1_NSUTEF(11). P43 condicional: valida apenas quando P16_CODIGO preenchido (SITEF). Para Safra/Bradesco P16 nao posicionado nao bloqueia mais.
+/*/
+Static Function fBxChargeBk(_nRecP14, oSelf)
+
+	Local aArea    := { SE1->(FwGetArea()), P43->(FwGetArea()), FwGetArea() }
+	Local aArray   := {}
+	Local nAux     := 0
+	Local cError   := ""
+	Local _nRecSE1  := 0
+	Local _nFlgAber := 0
+	Local _cAliasCBK := ""
+	Local _nRecNCC  := 0
+	Local _cQuery   := ""
+	Local _cQryNCC  := ""
+	Local _cMotCBK  := Alltrim(GetNewPar("MV_MOTCBK", "CHK")) // Parametro do Motivo de Baixa da CAOA
+	Local _cFilorig := cFilAnt
+	
+	// Snapshot dos valores antes do OpenFile() - workareas sao resetadas
+	Local nSaldoSE1 := 0
+	Local nBrutP14  := 0
+	Local nLiqP14   := 0
+	Local cFilSE1   := ""
+	Local cNumSE1   := ""
+	Local cNSUSE1   := ""
+	Local dDtLanc   := ctod('')
+
+	Default _nRecP14 := 0
+	Default oSelf    := Nil
+
+	lMsErroAuto := .F.
+
+	DbSelectArea("P14")
+	P14->(DbGoto(_nRecP14))
+
+
+	// Busca o titulo cruzando NSU + Parcela (Conforme MIT) - query unica
+	// Retorna o titulo independente do saldo, e um flag indicando se esta em aberto (saldo > 0)
+	_cQuery := "SELECT * FROM ( "
+	If Upper(_cBD) == "MSSQL"
+		_cQuery += " SELECT ISNULL(R_E_C_N_O_,0) RECSE1, "
+		_cQuery += "        CASE WHEN E1_SALDO > 0 THEN 1 ELSE 0 END FLGABER "
+	Else
+		_cQuery += " SELECT NVL(R_E_C_N_O_,0) RECSE1, "
+		_cQuery += "        CASE WHEN E1_SALDO > 0 THEN 1 ELSE 0 END FLGABER "
+	EndIf
+	_cQuery += " FROM " + RetSqlName("SE1") + " "
+	// LTRIM/RTRIM resolve diferenca de padding: P14_ID(12 chars) vs E1_NSUTEF(11 chars)
+	_cQuery += " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' "
+	_cQuery += " AND E1_NSUTEF = '" + PadR(Alltrim(P14->P14_ID), 50) + "' " // PadR aproveita indice N
+	_cQuery += " AND E1_PARCELA = '" + P14->P14_PARCPA + "' "
+	_cQuery += " AND E1_TIPO <> 'NCC' "  // Exclui titulos NCC gerados pelo caixa
+	_cQuery += " AND E1_ORIGEM <> 'SITEF' " // Mira no titulo definitivo; ignora o SIT guarda-chuva (E1_PARCELA = qtd parcelas)
+	_cQuery += " AND D_E_L_E_T_ = ' ' "
+	_cQuery += " ORDER BY FLGABER DESC " // Prioriza titulo em aberto, se existir
+	_cQuery += " ) WHERE ROWNUM = 1 "
+
+	// Executa uma unica vez via alias temporario - MPSysExecScalar so retorna 1 coluna
+	_cAliasCBK := GetNextAlias()
+	_cQuery := ChangeQuery(_cQuery)
+	dbUseArea(.T., "TOPCONN", TcGenQry(,,_cQuery), _cAliasCBK, .F., .T.)
+
+	If (_cAliasCBK)->(!Eof())
+		_nRecSE1  := (_cAliasCBK)->RECSE1
+		_nFlgAber := (_cAliasCBK)->FLGABER
+	EndIf
+
+	(_cAliasCBK)->(DbCloseArea())
+
+	If _nRecSE1 > 0 .And. _nFlgAber == 1
+		// Titulo em aberto, baixa normal conforme MIT
+		SE1->(DbSelectArea("SE1"))
+		SE1->(DbGoto(_nRecSE1))
+
+		// Captura tudo agora: o OpenFile() abaixo reseta o ponteiro de todos os aliases
+		cFilSE1   := SE1->E1_FILIAL
+		cPrfSE1   := SE1->E1_PREFIXO
+		cNumSE1   := SE1->E1_NUM
+		cParSE1   := SE1->E1_PARCELA
+		cTipSE1   := SE1->E1_TIPO
+		CCliSE1   := SE1->E1_CLIENTE
+		cLojSE1   := SE1->E1_LOJA
+		cNsuSE1   := Alltrim(SE1->E1_NSUTEF)
+		nSaldoSE1 := SE1->E1_SALDO
+		nBrutP14  := P14->P14_BRUTO
+		nLiqP14   := P14->P14_LIQUID
+		dDtLanc   := SE1->E1_VENCREA
+		
+		aadd(aArray,{"E1_FILIAL"   , cFilSE1, Nil })
+		aadd(aArray,{"E1_PREFIXO"  , cPrfSE1, Nil })
+		aadd(aArray,{"E1_NUM"      , cNumSE1, Nil })
+		aadd(aArray,{"E1_PARCELA"  , cParSE1, Nil })
+		aadd(aArray,{"E1_TIPO"     , cTipSE1, Nil })
+		aadd(aArray,{"E1_CLIENT"   , CCliSE1, Nil })
+		aadd(aArray,{"E1_LOJA"	   , cLojSE1, Nil })
+		aadd(aArray,{"E1_NSUTEF"   , cNsuSE1, Nil })
+		
+		aadd(aArray,{"AUTBANCO"    , "",              Nil })
+		aadd(aArray,{"AUTAGENCIA"  , "",              Nil })
+		aadd(aArray,{"AUTCONTA"    , "",              Nil })
+
+		aadd(aArray,{"AUTMOTBX"    , _cMotCBK,        Nil })
+		aadd(aArray,{"AUTDTBAIXA"  , dDtLanc,         Nil })
+		aadd(aArray,{"AUTDTCREDITO", dDtLanc,         Nil })
+		aadd(aArray,{"AUTHIST"     , "CHARGEBACK CONCILIADOR - LP 520", Nil })
+		//aadd(aArray,{"AUTJUROS"    , 0,               Nil, .T. })
+		aadd(aArray,{"AUTVALREC"   , nLiqP14,         Nil }) // Valor da parcela do chargeback (Alan)
+		//aadd(aArray,{"E1_LA" 	   , " ",             Nil })
+
+		If cFilAnt != SE1->E1_FILORIG
+			cFilAnt := SE1->E1_FILORIG
+			cNumEmp := cEmpAnt + cFilAnt
+			OpenFile(cNumEmp)
+		EndIf
+		
+		lMsErroAuto    := .F.
+		lMSHelpAuto    := .T.
+		lAutoErrNoFile := .T.
+
+		cTextoErro += "Baixando Chargeback Fil: "+cFilSE1+" Pref: "+cPrfSE1+;
+              " Num: "+cNumSE1+" Parc: "+cParSE1+" Tipo: "+cTipSE1+;
+              " SALDO: "+AllTrim(Str(nSaldoSE1))+;
+              " BRUTO: "+AllTrim(Str(nBrutP14))+;
+              " LIQUID: "+AllTrim(Str(nLiqP14))+;
+              " DIF: "+AllTrim(Str(nSaldoSE1 - nLiqP14))+;
+              " MOTBX: "+_cMotCBK+CRLF
+		
+		// A contabilizacao e controlada pelas perguntas do grupo FIN070.
+		// O FINA070 nao recebe perguntas por parametro (doc TDN: xAutoCab,
+		// nOpc, lNoMbrowse, nOpbaixa). Carrega o grupo e desliga qualquer
+		// pergunta de contabilizacao antes do ExecAuto -> evita NOLOTCONT.
+		Pergunte("FIN070", .F.)
+
+		MV_PAR04 :=  2 // 2 = nao contabiliza on-line
+		
+		MSExecAuto({|x, y| FINA070(x, y)}, aArray, 3)
+
+		If lMsErroAuto
+			cError := "Erro na Baixa de Chargeback, NSU: "+Alltrim(SE1->E1_NSUTEF)+" Inconsistências:" + CRLF
+			aLogErro := GetAutoGRLog()
+			For nAux := 1 To Len(aLogErro)
+				cError += aLogErro[nAux] + CRLF
+			Next nAux
+			cTextoErro += cError
+			RecLock("P14",.F.)
+			P14->P14_OBS    := cError
+			P14->P14_PROCES := "A" 
+			P14->P14_STATUS := "E" 
+			P14->(MsUnlock())
+		Else
+			cTextoErro += "Chargeback Processado - Título: "+SE1->E1_NUM+"/"+SE1->E1_PARCELA+" NSU: "+Alltrim(SE1->E1_NSUTEF)+" baixado (Motivo: "+_cMotCBK+")." + CRLF
+
+			// Busca titulo NCC gerado pelo caixa para gerar fatura a pagar
+			If Upper(_cBD) == "MSSQL"
+				_cQryNCC := "SELECT ISNULL(R_E_C_N_O_,0) RECNCC "
+			Else
+				_cQryNCC := "SELECT NVL(R_E_C_N_O_,0) RECNCC "
+			EndIf
+			_cQryNCC += " FROM " + RetSqlName("SE1")
+			_cQryNCC += " WHERE E1_FILIAL >= ' ' AND E1_FILIAL <= 'zzzzzzzzzz' "
+			_cQryNCC += " AND E1_NSUTEF = '"+PadR(Alltrim(P14->P14_ID), 50)+"' " // PadR aproveita indice N
+			_cQryNCC += " AND LTRIM(RTRIM(E1_PREFIXO)) = 'NCC' "
+			_cQryNCC += " AND LTRIM(RTRIM(E1_TIPO)) = 'NCC' "
+			_cQryNCC += " AND D_E_L_E_T_ = ' ' "
+
+			_nRecNCC := MPSysExecScalar(_cQryNCC, "RECNCC")
+
+			If _nRecNCC > 0
+				cError := fGerFaturaCBK(_nRecNCC, _nRecP14)
+				If !Empty(cError)
+					cTextoErro += cError
+					RecLock("P14",.F.)
+					P14->P14_OBS    := cError
+					P14->P14_PROCES := "A"
+					P14->P14_STATUS := "E"
+					P14->(MsUnlock())
+				Else
+					RecLock("P14",.F.)
+					P14->P14_OBS    := ""
+					P14->P14_PROCES := "S" // S=Processado
+					P14->P14_STATUS := "B" // B=Baixado
+					P14->(MsUnlock())
+				EndIf
+			Else
+				// NCC nao encontrada - loga erro visivel no Cockpit
+				cError := "Chargeback: Título NCC nao encontrado na SE1 para NSU: "+Alltrim(P14->P14_ID)+". Fatura a pagar nao gerada." + CRLF
+				cTextoErro += cError
+				RecLock("P14",.F.)
+				P14->P14_OBS    := cError
+				P14->P14_PROCES := "A"
+				P14->P14_STATUS := "E"
+				P14->(MsUnlock())
+			EndIf
+		EndIf
+
+		If cFilAnt != _cFilorig
+			cFilAnt := _cFilorig
+			cNumEmp := cEmpAnt + cFilAnt
+			OpenFile(cNumEmp)
+		EndIf
+
+	Else
+		// Titulo encontrado mas ja liquidado (saldo=0) - Fluxo 2
+		// Reaproveita o RECNO ja localizado na query unica - evita nova busca
+		fBxChgBkLiq(_nRecP14, oSelf, _nRecSE1)
+	EndIf
+
+	AEval(aArea, {|area| FwRestArea(area)})
+
+Return
+
+
+//-----------------------------------------------------------------------------
+/*/{Protheus.doc} fDeslCtbFIN070
+Desliga as perguntas de contabilizacao do grupo FIN070 (setando 2=Nao) apos
+um Pergunte("FIN070",.F.). Independe do indice/versao: varre o SX1 do grupo
+e desliga qualquer pergunta cujo texto contenha "CONTABILIZ". As variaveis
+MV_PARxx sao Private criadas pelo Pergunte no chamador (escopo dinamico).
+@type Static Function
+@author Wanderley M Silva
+/*/
+//-----------------------------------------------------------------------------
+Static Function fDeslCtbFIN070()
+	Local aAreaSX1 := SX1->(FwGetArea())
+	Local cOrdem   := ""
+	SX1->(DbSetOrder(1))
+	If SX1->(DbSeek(PadR("FIN070", Len(SX1->X1_GRUPO))))
+		While SX1->(!Eof()) .And. RTrim(SX1->X1_GRUPO) == "FIN070"
+			If "CONTABILIZ" $ Upper(SX1->X1_PERGUNT)
+				cOrdem := PadL(AllTrim(SX1->X1_ORDEM), 2, "0")
+				&("MV_PAR" + cOrdem) := 2  // 2 = Nao
+			EndIf
+			SX1->(DbSkip())
+		End
+	EndIf
+	SX1->(FwRestArea(aAreaSX1))
+Return
+
+//-----------------------------------------------------------------------------
+/*/{Protheus.doc} fCompCECCBK
+Baixa um titulo por compensacao entre carteiras (motivo CEC, sem movimento
+bancario), no valor informado. Usada na compensacao do Chargeback com
+liquidacao (Cenario A): chamada 1x para a NCC e 1x para o titulo compensador.
+@param _nRecSE1   RECNO do titulo na SE1
+@param _nVal      valor a compensar
+@param _cNSU      NSU do chargeback original (historico)
+@param _lNCC      .T. se e a NCC, .F. se e o titulo compensador (so p/ log)
+@param cError     (ref) mensagem de erro, se houver
+@param _cNSUComp  NSU do titulo compensador (historico) - permite rastrear no
+                   AUTHIST qual titulo compensou qual, sem criar campo novo
+                   (pedido do Alan em 04/08/2026)
+@return lOk       .T. baixou / .F. erro
+/*/
+//-----------------------------------------------------------------------------
+Static Function fCompCECCBK(_nRecSE1, _nVal, _cNSU, _lNCC, cError, _cNSUComp)
+	Local aArray   := {}
+	Local aLogErro := {}
+	Local nAux     := 0
+	Local lOk      := .T.
+	Local cHist    := ""
+	Local nTamHist := 0
+	Local dDtLancCEC := CtoD("")
+
+	Default _cNSUComp := ""
+
+	SE1->(DbGoto(_nRecSE1))
+
+	//Data do lancamento: usar a data do titulo (P14_DTLANC), nao a data do
+	//sistema (dDataBase) - ajuste pedido por Wanderley em 03/08/2026, aplicado
+	//aqui em 04/08/2026 (ainda nao estava presente nesta funcao).
+	dDtLancCEC := IIf(Empty(P14->P14_DTLANC), dDataBase, P14->P14_DTLANC)
+
+	aadd(aArray, {"E1_PREFIXO"  , SE1->E1_PREFIXO, Nil})
+	aadd(aArray, {"E1_NUM"      , SE1->E1_NUM,     Nil})
+	aadd(aArray, {"E1_CLIENT"   , SE1->E1_CLIENTE, Nil})
+	aadd(aArray, {"E1_LOJA"     , SE1->E1_LOJA,    Nil})
+	aadd(aArray, {"E1_PARCELA"  , SE1->E1_PARCELA, Nil})
+	aadd(aArray, {"E1_TIPO"     , SE1->E1_TIPO,    Nil})
+	aadd(aArray, {"AUTBANCO"    , "",              Nil})
+	aadd(aArray, {"AUTAGENCIA"  , "",              Nil})
+	aadd(aArray, {"AUTCONTA"    , "",              Nil})
+	aadd(aArray, {"AUTMOTBX"    , "CEC",           Nil})
+	aadd(aArray, {"AUTDTBAIXA"  , dDtLancCEC,      Nil})
+	aadd(aArray, {"AUTDTCREDITO", dDtLancCEC,      Nil})
+	aadd(aArray, {"AUTVALREC"   , _nVal,           Nil})
+
+	//Historico rastreavel: NSU original (que sofreu o chargeback) + NSU do titulo
+	//que compensou, sem precisar criar campo novo (pedido Alan 04/08/2026).
+	//Formato: "CHARGEBACK NSU.ORI <nsu_original> COMP. <nsu_compensador>"
+	cHist := "CHARGEBACK NSU.ORI " + AllTrim(_cNSU) + " COMP. " + AllTrim(_cNSUComp)
+	nTamHist := GetSX3Cache("E1_HIST", "X3_TAMANHO")
+	If nTamHist > 0 .And. Len(cHist) > nTamHist
+		//Protege contra estouro do tamanho do campo (ex: NSUs muito longos) -
+		//trunca preservando o NSU original inteiro e o inicio do compensador.
+		cHist := SubStr(cHist, 1, nTamHist)
+	EndIf
+
+	aadd(aArray, {"AUTHIST"     , cHist,           Nil})
+	aadd(aArray, {"E1_LA"       , " ",             Nil})
+
+	lMsErroAuto := .F.
+	MSExecAuto({|x, y| FINA070(x, y)}, aArray, 3)
+
+	If lMsErroAuto
+		cError := "Erro na Compensacao (" + IIf(_lNCC, "NCC", "titulo compensador") + "), NSU: " + _cNSU + " Inconsistencias:" + CRLF
+		aLogErro := GetAutoGRLog()
+		For nAux := 1 To Len(aLogErro)
+			cError += aLogErro[nAux] + CRLF
+		Next nAux
+		lOk := .F.
+	EndIf
+
+Return lOk
+
+//-----------------------------------------------------------------------------
+/*/{Protheus.doc} fBxResiduoCBK
+Baixa NORMAL (motivo NOR) do saldo remanescente ("troco") de um titulo
+compensador que era maior que o necessario na compensacao do Chargeback.
+Usa os dados bancarios da P43 (mesmo padrao do fBxTitulo).
+@param _nRecSE1  RECNO do titulo compensador na SE1
+@param cError    (ref) mensagem de erro, se houver
+@return lOk      .T. baixou / .F. erro
+/*/
+//-----------------------------------------------------------------------------
+Static Function fBxResiduoCBK(_nRecSE1, cError)
+	Local aArray      := {}
+	Local aLogErro    := {}
+	Local nAux        := 0
+	Local lOk         := .T.
+	Local dDtLancRes  := CtoD("")
+
+	SE1->(DbGoto(_nRecSE1))
+
+	//Data do lancamento: usar a data do titulo (P14_DTLANC), nao a data do
+	//sistema (dDataBase) - ajuste pedido por Wanderley em 03/08/2026, aplicado
+	//aqui em 04/08/2026 (ainda nao estava presente nesta funcao).
+	dDtLancRes := IIf(Empty(P14->P14_DTLANC), dDataBase, P14->P14_DTLANC)
+
+	P43->(DBSetOrder(2)) // P43_FILIAL+P43_FILSIT+P43_CODP16
+	If !P43->(DBSeek(xFilial("P43") + SE1->E1_FILORIG + P16->P16_CODIGO))
+		cError := "Compensacao (troco): filial " + SE1->E1_FILORIG + " nao encontrada na P43 p/ layout " + P16->P16_CODIGO + ". Titulo " + SE1->E1_PREFIXO + "/" + SE1->E1_NUM + CRLF
+		Return .F.
+	EndIf
+
+	aadd(aArray, {"E1_PREFIXO"  , SE1->E1_PREFIXO, Nil})
+	aadd(aArray, {"E1_NUM"      , SE1->E1_NUM,     Nil})
+	aadd(aArray, {"E1_CLIENT"   , SE1->E1_CLIENTE, Nil})
+	aadd(aArray, {"E1_LOJA"     , SE1->E1_LOJA,    Nil})
+	aadd(aArray, {"E1_PARCELA"  , SE1->E1_PARCELA, Nil})
+	aadd(aArray, {"E1_TIPO"     , SE1->E1_TIPO,    Nil})
+	aadd(aArray, {"AUTBANCO"    , P43->P43_BANCOB, Nil})
+	aadd(aArray, {"AUTAGENCIA"  , P43->P43_AGENCB, Nil})
+	aadd(aArray, {"AUTCONTA"    , P43->P43_CONTAB, Nil})
+	aadd(aArray, {"AUTMOTBX"    , "NOR",           Nil})
+	aadd(aArray, {"AUTDTBAIXA"  , dDtLancRes,      Nil})
+	aadd(aArray, {"AUTDTCREDITO", dDtLancRes,      Nil})
+	aadd(aArray, {"AUTVALREC"   , SE1->E1_SALDO,   Nil})
+	aadd(aArray, {"AUTHIST"     , "BAIXA CONCILIADOR (TROCO CHARGEBACK) - GRO06A03", Nil})
+	aadd(aArray, {"E1_LA"       , " ",             Nil})
+
+	lMsErroAuto := .F.
+	MSExecAuto({|x, y| FINA070(x, y)}, aArray, 3)
+
+	If lMsErroAuto
+		cError := "Erro na baixa do troco do compensador, titulo " + SE1->E1_PREFIXO + "/" + SE1->E1_NUM + ":" + CRLF
+		aLogErro := GetAutoGRLog()
+		For nAux := 1 To Len(aLogErro)
+			cError += aLogErro[nAux] + CRLF
+		Next nAux
+		lOk := .F.
+	EndIf
+
+Return lOk
+
+/*/{Protheus.doc} fMovBco
+
+Função Responsável por realizar movimentação bancária de pagamento na conta 
+transitória de cartões com os dados do título de SITEF e POS
+
+@type function
+@version V.12
+@author Gilvan Reis
+@since 14/08/2026
+/*/
+Static Function fMovBco(cMsgRet,_nRecSE1,nTpLanc,dDtBx)
+
+	Local aArea            := FwGetArea()
+    Local lRet             := .T.
+    Local aBancos          := {}
+    Local n_Lin            := 0
+    Local aErro            := {}
+    Local cErro            := ""
+	Local cConta           := ""
+	Local cChaveP18        := ""
+	Local cProcess         := ""
+    Local cTproces         := ""
+    Local cFS_Naturz       := PadR( SuperGetMV( "FS_DLRNETG" ,.f.    ,"99999") ,GetSX3Cache( "E5_NATUREZ"   ,"X3_TAMANHO" ) )
+	Local cRetCodUsr       := SuperGetMV( "FS_DLRNETU"   ,.F.    ,"000000"    )
+	Local nX               := 0
+    
+    Private lMsErroAuto    := .F.      
+	Private lMsHelpAuto	   := .T.      
+	Private lAutoErrNoFile := .T.      
+
+    Default cMsgRet         := ""
+	Default cTipo          := ""
+
+	//05=CONCILIACAO DE CARTOES
+    cProcess  := "04"
+    cTproces  := "1"
+                                   
+    cChaveP18 := FWxFilial("P18") + cRetCodUsr + cProcess + cTproces
+	
+	dbSelectArea("P18")
+    P18->( dbSetOrder(2))   //P18_FILIAL+P18_USUARIO+P18_TIPO
+    if P18->( msSeek( cChaveP18 ) ) 
+
+        cLoteCTB    := P18->P18_LOTE
+		aBancos     := Separa(SuperGetMv("ES_BCOCC",.F.,""),';')
+
+		dbSelectArea("SA6")
+		SA6->(dbSetOrder(1))
+		If !SA6->( msSeek( FWxFilial("SA6") + PADR(aBancos[1],TamSX3("E5_BANCO")[1]) + PADR(aBancos[2],TamSX3("E5_AGENCIA")[1]) + PADR(aBancos[3],TamSX3("E5_CONTA")[1]) ) )
+
+			cMsgRet+=  "Cadastro de banco não encontrado"      + CRLF +;
+						"Movimentação não realizada"           + CRLF +;
+						"Banco - "   + Alltrim(aBancos[1])     + CRLF +;
+						"Agencia - " + Alltrim(aBancos[2])     + CRLF +;
+						"Conta - "   + Alltrim(aBancos[3])     + CRLF +;
+						"Verifique o cadastro de banco - SA6 " + CRLF    
+			lRet    := .F.
+		Endif
+
+		if lRet
+
+			cContaCTBD  := Alltrim(Posicione("SA1",1,xFilial("SA1")+SE1->(E1_CLIENTE+E1_LOJA),"A1_CONTA"))
+			
+			if Empty(cContaCTBD)
+
+				cMsgRet += "Conta debito não encontrada no cadastro do cliente, verifique o campo A1_CONTA" + CRLF +;
+						   "Cliente: "+SE1->E1_CLIENTE                                                      + CRLF +;
+						   "Loja:    "+SE1->E1_LOJA
+				lRet   := .F.
+			EndiF
+
+		EndiF
+
+		if lRet
+
+			aFINA100 := {  {"E5_DATA"         ,dDtBx                                        ,Nil}   ,; //01 
+							{"E5_MOEDA"       ,"M1"                                         ,Nil}   ,; //02 
+							{"E5_VALOR"       ,SE1->E1_VALOR                                ,Nil}   ,; //03
+							{"E5_NATUREZ"     ,cFS_Naturz                                   ,Nil}   ,; //04 
+							{"E5_BANCO"       ,PADR(aBancos[1],TamSX3("E5_BANCO")[1])       ,Nil}   ,; //05 
+							{"E5_AGENCIA"     ,PADR(aBancos[2],TamSX3("E5_AGENCIA")[1])     ,Nil}   ,; //06 
+							{"E5_CONTA"       ,PADR(aBancos[3],TamSX3("E5_CONTA")[1])       ,Nil}   ,; //07 
+							{"E5_VENCTO"      ,SE1->E1_VENCREA                              ,Nil}   ,; //08 
+							{"E5_BENEF"       ,SE1->E1_CLIENTE                              ,Nil}   ,; //09 
+							{"E5_HISTOR"      ,"SITEF - " + Alltrim(SE1->E1_NSUTEF)         ,Nil}   ,; //10 
+							{"E5_ORIGEM"      ,"GRO06A03"                                   ,Nil}   ,; //11                         
+							{"E5_DEBITO"      ,cContaCTBD                                   ,Nil}   ,; //12 
+							{"E5_CREDITO"     ,Alltrim(aBancos[3])                          ,Nil}   ,; //13                          
+							{"E5_DTDIGIT"     ,Date()                                       ,Nil}   ,; //14 
+							{"E5_DTDISPO"     ,dDtBx                                        ,Nil}   ,; //15 
+							{"E5_LA"          ,"N"                                          ,Nil}    ; //16
+						}
+			
+			aFINA100   := FWVetByDic(aFINA100, "SE5")
+
+			//Movimentação a PAGAR
+			MSExecAuto( {|x,y,z| Fina100(x,y,z)},0,aFINA100,3 )
+
+			If lMsErroAuto
+
+				lRet    := .f.
+				aErro   := GetAutoGRLog()
+				cErro   := ""
+
+				For n_Lin := 1 To Len(aErro)
+					cErro += aErro[n_Lin] + CRLF
+				Next n_Lin
+			
+				fErase( NomeAutoLog() )
+
+				cMsgRet  += cErro
+
+			Else
+				
+				aItensCTB := {}            													
+				For nX := 1 To 2
+
+					IF nX == 1 
+						cConta := cContaCTBD //Conta Debito
+					Else 
+						cConta := Alltrim(aBancos[3]) //Conta Credito
+					Endif
+
+					aRetCTB	  := U_F0162920( 3 ,aItensCTB , cConta , nTpLanc , nX, .F.  )
+				Next 
+										
+				if	aRetCTB[1]
+					aRetCTB	:= U_F0162921( 3 ,aItensCTB	, cLoteCTB, dDtBx )		
+				Endif
+
+				IF !aRetCTB[1]
+					cMsgRet  +=  "Falha ao gerar lançamento contabil"+ CRLF + aRetCTB[2]                                                                                                                         
+				Endif            
+			
+			EndIf      
+
+		Endif
+
+		FwRestArea(aArea)
+	Else
+        cMsgRet := "Nao foi possivel definir o lote contabil, verifique o cadastro Lote Contabil x Usuario"
+    Endif
+
+Return cMsgRet

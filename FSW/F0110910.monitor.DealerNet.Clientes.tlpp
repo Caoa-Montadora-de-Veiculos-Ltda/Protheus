@@ -1,0 +1,365 @@
+#include "totvs.ch"
+#include "protheus.ch"
+
+Namespace F0110910.monitor.DealerNet.Clientes
+Using Namespace F0110910.monitor.Utils
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} codigo
+Codigo da integracao DealerNet Clientes.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Codigo DN_CL
+/*/
+//-------------------------------------------------------------------
+User Function codigo() as character
+Return "DN_CL"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aliasTabela
+Alias SX2 da integracao.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Alias ZZV
+/*/
+//-------------------------------------------------------------------
+User Function aliasTabela() as character
+Return "ZZV"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} titulo
+Titulo da integracao para ParamBox e painel.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Titulo
+/*/
+//-------------------------------------------------------------------
+User Function titulo() as character
+Return "DealerNet x Clientes"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} perfil
+Nome do perfil ParamBox.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Perfil F11DNCL
+/*/
+//-------------------------------------------------------------------
+User Function perfil() as character
+Return "F11DNCL"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} parametros
+ParamBox exclusivo DealerNet x Clientes (ZZV).
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 2.0.0
+@return array, {aPergs, aParam, bOk}
+/*/
+//-------------------------------------------------------------------
+User Function parametros() as array
+    Local aPergs := {} as array
+    Local aParam := {} as array
+    Local aPeriodo := {} as array
+
+    aPeriodo := u_periodoPadrao()
+    aParam := {aPeriodo[1], aPeriodo[2], "", ""}
+
+    aAdd(aPergs, {1, "Data Recebimento de", aParam[01], u_picSx3Campo("ZZV_DATREC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Recebimento ate", aParam[02], u_picSx3Campo("ZZV_DATREC", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {11, "CPF/CNPJ", aParam[03], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Nome / Razao Social", aParam[04], ".T.", ".T.", .F.})
+
+Return {aPergs, aParam, {|| u_validarDeAte(aParam, 1, 2, "Data de Recebimento") .and. u_validarPeriodoMax(aParam, {{1, 2, "Data de Recebimento"}})}}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} consultar
+Filtro DealerNet Clientes (ZZV) com SELECT dos campos browse.
+
+@type function
+@author Pedro Oliveira
+@since 16/06/2026
+@version 3.0.0
+@param aFiltros, array, ParamBox da tela
+@param oSay, object, Mensagem do FWMsgRun
+@param aCampos, array, Campos browse da workarea
+@return character, SELECT da consulta ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function consultar(aFiltros as array, oSay as object, aCampos as array) as character
+    Local cQuery := "" as character
+    Local dRecDe := CToD("") as date
+    Local dRecAte := CToD("") as date
+
+    Default oSay := Nil
+    Default aCampos := {}
+
+    dRecDe := aFiltros[1]
+    dRecAte := aFiltros[2]
+
+    cQuery := "SELECT " + u_montarSelectBrowse("ZZV", aCampos) + ", " + CRLF
+    cQuery += "       ZZV.ZZV_STAREC AS TMP_STAT1, " + CRLF
+    cQuery += "       ' ' AS TMP_STAT2, " + CRLF
+    cQuery += "       'D' AS TMP_FLUXO " + CRLF
+    cQuery += "FROM " + RetSqlName("ZZV") + " ZZV " + CRLF
+    cQuery += "WHERE ZZV.ZZV_FILIAL = '" + FWxFilial("ZZV") + "' " + CRLF
+    cQuery += u_filtroLikeOr({"ZZV.ZZV_CPF", "ZZV.ZZV_CNPJ", "ZZV.ZZV_ESTRAN"}, aFiltros[3])
+    cQuery += u_filtroLikeOr({"ZZV.ZZV_NOM1", "ZZV.ZZV_NOM2", "ZZV.ZZV_ESTRAN"}, aFiltros[4])
+    if !Empty(dRecDe)
+        cQuery += " AND ZZV.ZZV_DATREC >= '" + DToS(dRecDe) + "' " + CRLF
+    endif
+    if !Empty(dRecAte)
+        cQuery += " AND ZZV.ZZV_DATREC <= '" + DToS(dRecAte) + "' " + CRLF
+    endif
+    cQuery += "AND ZZV.D_E_L_E_T_ = ' ' " + CRLF
+    MemoWrite("\query\F0110910.monitor.DealerNet.Clientes.TXT",cQuery)
+Return cQuery
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} acao
+Despacha reprocessar/reenviar DealerNet Clientes.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 2.0.0
+@param cAcao, character, REPROC ou REENVI
+@param aMarcados, array, RecNos ZZV marcados
+@return logical, .T. se executou
+/*/
+//-------------------------------------------------------------------
+User Function acao(cAcao as character, aMarcados as array) as logical
+    Local lOk := .F. as logical
+
+    Default cAcao := ""
+    Default aMarcados := {}
+
+    If cAcao == "REPROC"
+        lOk := reprocessarDNCL(aMarcados)
+    ElseIf cAcao == "REENVI"
+        lOk := reenviarDNCL()
+    Else
+        lOk := u_acaoNaoImplementada()
+    EndIf
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aplicarLegendas
+Legendas de entrada da ZZV. Cadastro sincrono, sem retorno.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 3.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+User Function aplicarLegendas(oBrowse as object) as logical
+Return u_aplicarLegendaDealernet(oBrowse, "CADASTRO")
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reprocessarDNCL
+Reprocessa In-Bound Dealernet CL (ZZV -> SA1) nos registros marcados.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param aMarcados, array, RecNos ZZV marcados
+@return logical, .T. se processou
+/*/
+//-------------------------------------------------------------------
+Static Function reprocessarDNCL(aMarcados as array) as logical
+    Local aResumo := {} as array
+
+    Default aMarcados := {}
+
+    If !MsgYesNo("Confirma o reprocessamento dos " + cValToChar(Len(aMarcados)) + " registro(s) marcado(s)?", "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    ConOut("[F0110910 REPROC] - Inicio: " + DToC(dDataBase) + " " + Time())
+
+    FWMsgRun(Nil, {|oSay| aResumo := execReprocCL(oSay, aMarcados)}, "Aguarde", "Reprocessando Clientes")
+
+    If Len(aResumo) < 4
+        aResumo := {0, 0, 0, ""}
+    EndIf
+
+    ConOut("[F0110910 REPROC] - Final: " + DToC(dDataBase) + " " + Time() + " Ok=" + cValToChar(aResumo[1]) + " Erro=" + cValToChar(aResumo[2]) + " Skip=" + cValToChar(aResumo[3]))
+
+    Aviso("Reprocessamento", ;
+        "Processados com sucesso: " + cValToChar(aResumo[1]) + CRLF + ;
+        "Ignorados: " + cValToChar(aResumo[3]) + CRLF + ;
+        "Com erro: " + cValToChar(aResumo[2]) + CRLF + CRLF + aResumo[4], {"Ok"})
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} execReprocCL
+Executa o loop de reprocessamento In-Bound dos ZZV marcados.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param oSay, object, Mensagem do FWMsgRun
+@param aMarcados, array, RecNos ZZV
+@return array, {nOk, nErro, nSkip, cMsg}
+/*/
+//-------------------------------------------------------------------
+Static Function execReprocCL(oSay as object, aMarcados as array) as array
+    Local aArea := {} as array
+    Local cCod := "" as character
+    Local cId := "" as character
+    Local cMsg := "" as character
+    Local cMsRet := "" as character
+    Local cStaRec := "" as character
+    Local cStatus := "" as character
+    Local nI := 0 as numeric
+    Local nOk := 0 as numeric
+    Local nErro := 0 as numeric
+    Local nSkip := 0 as numeric
+    Local oError as object
+
+    Private lJob := .T.
+
+    Default oSay := Nil
+    Default aMarcados := {}
+
+    aArea := FWGetArea()
+
+    For nI := 1 To Len(aMarcados)
+        If oSay <> Nil
+            oSay:cCaption := "Reprocessando " + cValToChar(nI) + "/" + cValToChar(Len(aMarcados))
+            ProcessMessages()
+        EndIf
+
+        DbSelectArea("ZZV")
+        ZZV->(DbGoTo(aMarcados[nI][1]))
+
+        If ZZV->(Eof()) .or. ZZV->(RecNo()) <> aMarcados[nI][1]
+            nSkip := nSkip + 1
+            cMsg += "RecNo " + cValToChar(aMarcados[nI][1]) + " nao localizado." + CRLF
+            Loop
+        EndIf
+
+        cStaRec := AllTrim(ZZV->ZZV_STAREC)
+        cStatus := AllTrim(ZZV->ZZV_STATUS)
+        cId := identRegCL()
+
+        If cStaRec <> "1" .or. cStatus $ "I|1"
+            nSkip := nSkip + 1
+            cMsg += cId + " - " + msgSkipReprocCL(cStaRec, cStatus) + CRLF
+            Loop
+        EndIf
+
+        cMsRet := ""
+        TRY
+            cCod := U_FSJbPrc1(@cMsRet)
+        CATCH oError
+            cCod := ""
+            cMsRet := oError:Description
+            ConOut("[F0110910 REPROC] - Erro: " + oError:Description)
+        ENDTRY
+
+        If !Empty(cCod)
+            nOk := nOk + 1
+        Else
+            nErro := nErro + 1
+            If !Empty(cMsRet)
+                cMsg += cId + " - " + cMsRet + CRLF
+            Else
+                cMsg += cId + " - falha no reprocessamento." + CRLF
+            EndIf
+        EndIf
+    Next
+
+    FWRestArea(aArea)
+
+Return {nOk, nErro, nSkip, cMsg}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} identRegCL
+Identificador do registro ZZV posicionado para mensagens.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@return character, Nome ou documento
+/*/
+//-------------------------------------------------------------------
+Static Function identRegCL() as character
+    Local cId := "" as character
+
+    cId := AllTrim(ZZV->ZZV_NOM1)
+    If Empty(cId)
+        cId := AllTrim(ZZV->ZZV_CNPJ)
+    EndIf
+    If Empty(cId)
+        cId := AllTrim(ZZV->ZZV_CPF)
+    EndIf
+    If Empty(cId)
+        cId := AllTrim(ZZV->ZZV_ESTRAN)
+    EndIf
+    If Empty(cId)
+        cId := "RecNo " + cValToChar(ZZV->(RecNo()))
+    EndIf
+
+Return cId
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} msgSkipReprocCL
+Mensagem de registro ignorado no reprocessamento de clientes.
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@param cStaRec, character, ZZV_STAREC
+@param cStatus, character, ZZV_STATUS
+@return character, Motivo
+/*/
+//-------------------------------------------------------------------
+Static Function msgSkipReprocCL(cStaRec as character, cStatus as character) as character
+    Local cMsg := "status nao permitido para reprocessar." as character
+
+    If cStaRec == "9"
+        cMsg := "falha no recebimento, nao pode ser reprocessado."
+    ElseIf cStatus $ "I|1"
+        cMsg := "ja processado com sucesso."
+    EndIf
+
+Return cMsg
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reenviarDNCL
+Reenvio nao se aplica: integracao sincrona (retorno no SOAP original).
+
+@type function
+@author Pedro Oliveira
+@since 25/08/2026
+@version 1.0.0
+@return logical, .F.
+/*/
+//-------------------------------------------------------------------
+Static Function reenviarDNCL() as logical
+    MsgAlert("A integracao DealerNet x Clientes e sincrona. O retorno ao DealerNet ja ocorre na chamada SOAP original.", "Monitor de Integracoes")
+Return .F.

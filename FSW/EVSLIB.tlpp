@@ -1,0 +1,280 @@
+#INCLUDE "PROTHEUS.CH"
+#INCLUDE "FWMVCDEF.CH"
+#INCLUDE "FWEditPanel.CH"
+#INCLUDE "TBICONN.CH"
+#Include "Totvs.ch"
+
+
+#Define CR chr(13)+ chr(10)
+
+/*/{Protheus.doc} EVSLIB
+Classe generica statica, para chamada de qualquer parte
+do sistema
+@type class
+@version  12.1.22
+@author Victor Ramon - EVS+
+@since 06/09/2024
+/*/
+Class EVSLIB
+
+	Method New() CONSTRUCTOR
+
+	Static Method getfor() //01
+	Static Method getDanfe() //02
+	Static Method getAprovTitulo() //02.1
+	Static Method getPedidoCompra()//03
+	Static Method getContabil()//04
+	////Static Method getDanfe() //05
+	Static Method getCentroCusto()//06
+	Static Method getDadosBancarios()//08
+	Static Method getSolicitacaoCompra()//13
+	Static Method getDadosNotaFiscal()
+
+EndClass
+
+/*/{Protheus.doc} evslib::New
+Metodo Construtor
+@type method
+@version  12.1.22
+@author Victor Ramon - EVS
+@since 14/09/2023
+@return variant, Objeto
+/*/
+Method New() class EVSLIB
+Return self
+
+Method getfor() Class EVSLIB
+
+	Local cChave	:= ""
+	Local nOperation	:= MODEL_OPERATION_VIEW
+	// Local oModel := FWModelActive()
+	//Local nOperation := oModel:GetOperation()
+
+	cChave := "Consulta Cadastro de Fornecedores"
+	DbSelectArea("SA2")
+	DbSetOrder(1)
+	If DbSeek(xFilial("SA2")+SE2->E2_FORNECE+SE2->E2_LOJA)
+		FWExecView(cChave,"VIEWDEF.EVSGFOR",nOperation,,{|| .T.},,20)
+	Else
+		MsgAlert("Não há dados disponíveis para exibição.","Atenção!")
+	EndIf
+
+Return
+
+Method getCentroCusto() Class EVSLIB
+
+	Local cChave	:= ""
+	Local nOperation	:= MODEL_OPERATION_VIEW
+
+	cChave := "Consulta Centro de Custos"
+
+	DbSelectArea("CTT")
+	DbSetOrder(1)
+	If dbSeek(xFilial("CTT")+SE2->E2_CCUSTO)
+		FWExecView(cChave,"VIEWDEF.EVSGCC",nOperation,,{|| .T.},,20)
+	Else
+		MsgAlert("Não há dados disponíveis para exibição.","Atenção!")
+	EndIf
+
+Return
+
+Method getDadosBancarios() Class EVSLIB
+
+	Local cChave	:= ""
+	Local nOperation	:= MODEL_OPERATION_VIEW
+
+	cChave := "Consulta de Dados Bancários"
+
+	DbSelectArea("SE5")
+	DbSetOrder(7)//E5_FILIAL+E5_PREFIXO+E5_NUMERO+E5_PARCELA+E5_TIPO+E5_CLIFOR+E5_LOJA
+	DbSeek(xFilial("SE5")+SE2->E2_PREFIXO+SE2->E2_NUM+SE2->E2_PARCELA+SE2->E2_TIPO+SE2->E2_FORNECE+SE2->E2_LOJA)
+
+	DbSelectArea("SA6")
+	DbSetOrder(1)//A6_FILIAL+A6_COD+A6_AGENCIA+A6_NUMCON
+	If DbSeek(xFilial("SA6")+SE5->E5_BANCO+SE5->E5_AGENCIA+SE5->E5_CONTA)
+		FWExecView(cChave,"VIEWDEF.EVSGBCO",nOperation,,{|| .T.},,20)
+	Else
+		MsgAlert("Não há dados disponíveis para exibição, tudo não baixado.","Atenção!")
+	EndIf
+
+Return
+
+Method getDadosNotaFiscal() Class EVSLIB
+
+	Local cChave	:= ""
+	Local nOperation	:= MODEL_OPERATION_VIEW
+	Local lAcho := .F.
+
+	cChave := "Consulta de Dados da Nota Fiscal de Entrada"
+
+	DbSelectArea("SF1")
+	DbSetOrder(1)//F1_FILIAL+F1_DOC+F1_SERIE+F1_FORNECE+F1_LOJA+F1_TIPO
+	lAcho :=  DbSeek(SE2->E2_FILORIG+SE2->E2_NUM+SE2->E2_PREFIXO+SE2->E2_FORNECE+SE2->E2_LOJA+SE2->E2_TIPO)
+
+	If lAcho
+		FWExecView(cChave,"VIEWDEF.EVSGNFEN",nOperation,,{|| .T.},,20)
+	Else
+		MsgAlert("Não há dados disponíveis para exibição.","Atenção!")
+	EndIf
+
+Return
+
+Method getPedidoCompra() Class EVSLIB
+
+	Local cChave	:= ""
+	Local nOperation	:= MODEL_OPERATION_VIEW
+	Local lAcho := .F.
+
+	cChave := "Consulta Pedido de Compra"
+
+	DbSelectArea("SD1")
+	DbSetOrder(1)//D1_FILIAL+D1_DOC+D1_SERIE+D1_FORNECE+D1_LOJA+D1_COD+D1_ITEM
+	lAcho := DbSeek(SE2->E2_FILORIG+SE2->E2_NUM+SE2->E2_PREFIXO+SE2->E2_FORNECE+SE2->E2_LOJA)
+
+	If lAcho
+		DbSelectArea("SC7")
+		DbSetOrder(1)//C7_FILIAL+C7_NUM+C7_ITEM+C7_SEQUEN
+		If DbSeek(SE2->E2_FILORIG+SD1->D1_PEDIDO)
+			FWExecView(cChave,"VIEWDEF.EVSGPC",nOperation,,{|| .T.},,20)
+		Else
+			MsgAlert("Não há dados disponíveis para exibição.","Atenção!")
+		EndIf
+
+	ELSEIF SE2->E2_TIPO == "PA "
+
+		DbSelectArea("SC7")
+		DbSetOrder(3)//C7_FILIAL+C7_FORNECE+C7_LOJA+C7_NUM
+		If DbSeek(SE2->E2_FILORIG + SE2->E2_FORNECE + SE2->E2_LOJA + SE2->E2_XPEDCOM)
+			FWExecView(cChave,"VIEWDEF.EVSGPC",nOperation,,{|| .T.},,20)
+		Else
+			MsgAlert("Não há dados disponíveis para exibição.","Atenção!")
+		EndIf
+
+	EndIf
+
+Return
+
+Method getSolicitacaoCompra() Class EVSLIB
+
+	Local cChave	:= ""
+	Local nOperation	:= MODEL_OPERATION_VIEW
+	Local lAcho := .F.
+	Private LCOPIA := .F.
+	Private cCadastro	:= "Solicitacao de Compras"
+
+	cChave := "Consulta Solicitação de Compras"
+
+	IF SE2->E2_TIPO == "PA "
+
+		DbSelectArea("SC7")
+		DbSetOrder(3)//C7_FILIAL+C7_FORNECE+C7_LOJA+C7_NUM
+		If DbSeek(SE2->E2_FILORIG + SE2->E2_FORNECE + SE2->E2_LOJA + SE2->E2_XPEDCOM)
+
+			DbSelectArea("SC1")
+			DbSetOrder(1)//C1_FILIAL+C1_PEDIDO+C1_ITEMPED+C1_PRODUTO
+			lAcho := DbSeek(SC7->C7_FILIAL+SC7->C7_NUMSC)
+
+			If lAcho
+				FWExecView(cChave,"VIEWDEF.EVSGSC",nOperation,,{|| .T.},,20)
+				//A110Visual("SC1",SC1->(RECNO()),2)
+			Else
+				MsgAlert("Não há dados disponíveis para exibição.","Atenção!")
+			EndIf
+
+		Endif
+
+	ELSE
+
+		DbSelectArea("SD1")
+		DbSetOrder(1)//D1_FILIAL+D1_DOC+D1_SERIE+D1_FORNECE+D1_LOJA+D1_COD+D1_ITEM
+		DbSeek(SE2->E2_FILORIG+SE2->E2_NUM+SE2->E2_PREFIXO+SE2->E2_FORNECE+SE2->E2_LOJA)
+
+		DbSelectArea("SC7")
+		DbSetOrder(1)//C7_FILIAL+C7_NUM+C7_ITEM+C7_SEQUEN
+		DbSeek(SD1->D1_FILIAL+SD1->D1_PEDIDO)
+
+		DbSelectArea("SC1")
+		DbSetOrder(1)//C1_FILIAL+C1_PEDIDO+C1_ITEMPED+C1_PRODUTO
+		lAcho := DbSeek(SC7->C7_FILIAL+SC7->C7_NUMSC)
+
+		If lAcho
+			FWExecView(cChave,"VIEWDEF.EVSGSC",nOperation,,{|| .T.},,20)
+			//A110Visual("SC1",SC1->(RECNO()),2)
+		Else
+			MsgAlert("Não há dados disponíveis para exibição.","Atenção!")
+		EndIf
+
+	ENDIF
+
+Return
+
+Method getDanfe(nTipo) Class EVSLIB
+
+	Local lAcho 	:= .F.
+	Local cQryTmp   :=  "" as character
+	Local _nRecnCKO as numeric
+	Local cMensa := ""
+
+	DbSelectArea("SF1")
+	DbSetOrder(1)//F1_FILIAL+F1_DOC+F1_SERIE+F1_FORNECE+F1_LOJA+F1_TIPO
+	If nTipo = 1
+		IF SF1->(DbSeek(SE2->E2_FILORIG+SE2->E2_NUM+SE2->E2_PREFIXO+SE2->E2_FORNECE+SE2->E2_LOJA))
+			If ! alltrim(SF1->F1_ESPECIE) == "SPED"
+				cMensa := "Apenas especie Sped é permitida"
+			Else
+				cQryTmp += "SELECT DISTINCT CKO.R_E_C_N_O_ RECCKO FROM " + RetSqlname("CKOCOL")+" CKO " +CRLF
+				cQryTmp += "WHERE CKO_CHVDOC = ? AND CKO_STATUS = ? AND CKO_FLAG = ? AND CKO.D_E_L_E_T_ = ? " +CRLF
+				cQryTmp := ChangeQuery(cQryTmp)
+				If (_nRecnCKO := MPSysExecScalar(cQryTmp, 'RECCKO', {SF1->F1_CHVNFE, '2','1',' '})) > 0
+					CKO->(DBGOTO( _nRecnCKO))
+					If ! Empty( CKO->CKO_XMLRET)
+						lAcho := .T.
+					Endif
+				Else
+					cMensa := "Sem registro no Totvs Colaboração (CKOCOL)"
+				Endif
+			EndIF
+		Else
+			cMensa := "Não há dados disponíveis para exibição da DANFE."
+		Endif
+		IF lAcho
+			// Gera Danfe em PDF da NFE
+			U_F0137801( CKO->CKO_XMLRET)
+		Else
+			MsgAlert(cMensa,"Atenção!")
+		EndIf
+
+	Else
+		If lAcho //DbSeek(SE2->E2_FILORIG+SE2->E2_NUM+SE2->E2_PREFIXO+SE2->E2_FORNECE+SE2->E2_LOJA)
+			//cExt := ".XML"
+			//cFilSDS,cDoc,cSerie,cFornece,cLoja
+			U_EVSCOLXML(SE2->E2_FILORIG,SE2->E2_NUM,SE2->E2_PREFIXO,SE2->E2_FORNECE,SE2->E2_LOJA)
+		Else
+			MsgAlert("Não há dados disponíveis para exibição do XML.","Atenção!")
+		EndIf
+
+	EndIf
+
+Return
+
+Method getContabil() Class EVSLIB
+
+	Local nSavReg := 0
+
+	nSavReg := Recno()
+
+	CTBC662("SE2",nSavReg)
+
+
+Return
+
+Method getAprovTitulo() Class EVSLIB
+
+	Local cChave	:= ""
+	Local nOperation	:= MODEL_OPERATION_VIEW
+
+	cChave := "Consulta Aprovação do Titulo"
+
+	FWExecView(cChave,"VIEWDEF.EVSGAPTI",nOperation,,{|| .T.},,20)
+
+Return

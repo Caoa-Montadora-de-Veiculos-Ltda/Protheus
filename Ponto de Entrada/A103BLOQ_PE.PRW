@@ -1,3 +1,5 @@
+#Include "TOTVS.ch"
+
 /*/{Protheus.doc}  
 @param  	 
 @author 	   Sandro Ferreira
@@ -79,9 +81,10 @@ For nLinha := 1 to Len(aCols)
        cFornec := aCols[nLinha, _nPosForne ] 
 
        //Caso a nota fiscal esteja bloqueada, será veficado se houve ajuste no pedido de compras
-       DbSelectArea("SC7")
-       SC7->(DbSetOrder(19))
-       IF SC7->(DbSeek(xFilial("SC7") + cCod + cPed + cItem))
+      DbSelectArea("SC7")
+      SC7->(DbSetOrder(19))
+
+      IF SC7->(DbSeek(xFilial("SC7") + cCod + cPed + cItem))
          If SC7->C7_ORIGEM = 'EICPO400'
              cImport := .T.
              nLinha := Len(aCols) + 1
@@ -111,9 +114,6 @@ Next nLinha
 
 If cMsg
    MSGINFO( 'Divergência no Valor de Entrada NF com PC, N.F. Bloqueada.', 'Atenção' )
-   RecLock("SF1",.F.)
-   SF1->F1_STATUS := 'B'
-   SF1->(MsUnlock())
    lRet := .T.  //As notas fiscais Serão Bloqueadas
 Endif
 

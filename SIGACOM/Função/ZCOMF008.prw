@@ -26,28 +26,34 @@ Obs......:
 User Function ZCOMF008()
 
 //Declarar variáveis locais
+// Trecho descontinuado BSO MigCli
+//Local aCampos       := {}
 Local aCampos       := {}
+Local oTemp
 Local cArqTrb
 Local cIndice1      := ""
-Local lMarcar  	    := .F.
+Local lMarcar          := .F.
 Local aSeek         := {}
 Local aFieFilter    := {}
 Local cLocDes       := SuperGetMv("CMV_COM013",.F.,"181") //000002    -  Código local RGLog  
-Local cQuery		:= ""
-Local cAliasSQL		:= GetNextAlias()
+Local cQuery        := ""
+Local cAliasSQL        := GetNextAlias()
+
+Local oTmpTab1
+
 //Declarar variáveis privadas
-Private oBrowse 	:= Nil
-Private cCadastro 	:= "PVs para Notas Fiscais para Retorno RGLog"
+Private oBrowse     := Nil
+Private cCadastro     := "PVs para Notas Fiscais para Retorno RGLog"
 Private aParamBox   := {}
 Private aRetPer     := ""
 Private cAliasINV   := 'TRB'
 
-//aAdd(aParamBox,{ 1, "Filial"     , Space(2), "@!", "", "","", 25	,.T.})
-//aAdd(aParamBox,{ 1, "Serie"      , Space(3), "@!", "", "","", 25	,.T.})
-aAdd(aParamBox,{ 1, "Emissao ", CtoD(''), "@D", "", "","", 50	,.T.})
+//aAdd(aParamBox,{ 1, "Filial"     , Space(2), "@!", "", "","", 25    ,.T.})
+//aAdd(aParamBox,{ 1, "Serie"      , Space(3), "@!", "", "","", 25    ,.T.})
+aAdd(aParamBox,{ 1, "Emissao ", CtoD(''), "@D", "", "","", 50    ,.T.})
 
 If !ParamBox(aParamBox, "Parâmetros", @aRetPer )
-	Return Nil
+    Return Nil
 EndIf
 
     If Select( (cAliasSQL) ) > 0
@@ -76,10 +82,10 @@ EndIf
     DbSelectArea((cAliasSQL))
     (cAliasSQL)->(dbGoTop())
     If !(cAliasSQL)->(Eof())
-        
+
         //Criar a tabela temporária
-        AAdd(aCampos,{"TR_OK"  	    ,"C",002,0}) //Este campo será usado para marcar/desmarcar
-        AAdd(aCampos,{"TR_COD" 	    ,"C",TamSx3("B1_COD")[1],0})
+        AAdd(aCampos,{"TR_OK"          ,"C",002,0}) //Este campo será usado para marcar/desmarcar
+        AAdd(aCampos,{"TR_COD"         ,"C",TamSx3("B1_COD")[1],0})
         AAdd(aCampos,{"TR_LOCAL"    ,"C",003,0})
         AAdd(aCampos,{"TR_QTDE"     ,"N",020,4})
         AAdd(aCampos,{"TR_DOC"      ,"C",009,0})
@@ -92,37 +98,43 @@ EndIf
         Endif
 
         //A função CriaTrab() retorna o nome de um arquivo de trabalho que ainda não existe e dependendo dos parâmetros passados, pode criar um novo arquivo de trabalho.
+        // Trecho descontinuado BSO MigCli
+        /*
         cArqTrb  := CriaTrab(aCampos,.T.)
 
         //Criar indices
         cIndice1 := Alltrim(CriaTrab(,.F.))
-        
+
         cIndice1 := Left(cIndice1,5) + Right(cIndice1,2) + "A"
-        
+
         //Se indice existir excluir
         If File(cIndice1+OrdBagExt())
             FErase(cIndice1+OrdBagExt())
         EndIf
-                    
+
         //A função dbUseArea abre uma tabela de dados na área de trabalho atual ou na primeira área de trabalho disponível
         dbUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
 
         //A função IndRegua cria um índice temporário para o alias especificado, podendo ou não ter um filtro
-        IndRegua("TRB", cIndice1, "TR_COD"	    ,,, "Indice Produto...")
-        
+        IndRegua("TRB", cIndice1, "TR_COD"        ,,, "Indice Produto...")
+
         //Fecha todos os índices da área de trabalho corrente.
         dbClearIndex()
 
         //Acrescenta uma ou mais ordens de determinado índice de ordens ativas da área de trabalho.
         dbSetIndex(cIndice1+OrdBagExt())
-        
+        */
+        oTemp := FwTemporaryTable():New("TRB", aCampos)
+        oTemp:AddIndex("1", {"TR_COD"})
+        oTemp:Create()
+
         //Popular tabela temporária, irei colocar apenas um unico registro
         (cAliasSQL)->(dbGoTop())
         While (cAliasSQL)->(!Eof())
             If RecLock("TRB",.t.)
                 TRB->TR_OK          := "  "
                 TRB->TR_COD         := (cAliasSQL)->COD
-                TRB->TR_LOCAL 	    := (cAliasSQL)->ZLOCAL
+                TRB->TR_LOCAL         := (cAliasSQL)->ZLOCAL
                 TRB->TR_QTDE        := (cAliasSQL)->QTDE 
                 TRB->TR_DOC         := (cAliasSQL)->DOC 
                 //TRB->TR_CUSTO       := (cAliasSQL)->CUSTO
@@ -132,16 +144,16 @@ EndIf
         (cAliasSQL)->(DbSkip())
         EndDo
         (cAliasSQL)->(DbCloseArea())
-            
+
         TRB->(DbGoTop())
         If TRB->(!Eof())
-            
+
             //Irei criar a pesquisa que será apresentada na tela
-            aAdd(aSeek,{"Doc"	        ,{{ ""    ,"C"    ,TamSx3("B1_COD")[1]   ,000    ,"Produto"    ,"@!"   }} } )
-                    
+            aAdd(aSeek,{"Doc"            ,{{ ""    ,"C"    ,TamSx3("B1_COD")[1]   ,000    ,"Produto"    ,"@!"   }} } )
+
             //Campos que irão compor a tela de filtro
-            Aadd(aFieFilter,{"TR_COD"	,"Produto","C"    ,TamSx3("B1_COD")[1]    ,000    ,"@!"   })
-            
+            Aadd(aFieFilter,{"TR_COD"    ,"Produto","C"    ,TamSx3("B1_COD")[1]    ,000    ,"@!"   })
+
             //Agora iremos usar a classe FWMarkBrowse
             oBrowse:= FWMarkBrowse():New()
             oBrowse:SetDescription(cCadastro) //Titulo da Janela
@@ -159,42 +171,45 @@ EndIf
             oBrowse:DisableDetails()
 
             //Permite adicionar legendas no Browse
-            //oBrowse:AddLegend("TR_ST=='N'","GREEN" 	,"Usuários Liberados")
-            //oBrowse:AddLegend("TR_ST=='S'","RED"   	,"Usuários Bloqueados")
+            //oBrowse:AddLegend("TR_ST=='N'","GREEN"     ,"Usuários Liberados")
+            //oBrowse:AddLegend("TR_ST=='S'","RED"       ,"Usuários Bloqueados")
 
             //Adiciona uma coluna no Browse em tempo de execução
-            oBrowse:SetColumns(ZCOMF008T("TR_COD"	    ,"Produto"              ,02 ,"@!"   ,0,TamSx3("B1_COD")[1],0))
-            oBrowse:SetColumns(ZCOMF008T("TR_LOCAL"	    ,"Local"		        ,03 ,"@!"   ,1,003,0))
+            oBrowse:SetColumns(ZCOMF008T("TR_COD"        ,"Produto"              ,02 ,"@!"   ,0,TamSx3("B1_COD")[1],0))
+            oBrowse:SetColumns(ZCOMF008T("TR_LOCAL"        ,"Local"                ,03 ,"@!"   ,1,003,0))
             oBrowse:SetColumns(ZCOMF008T("TR_QTDE"      ,"Quantidade Acumulada" ,04 ,       ,1,020,0))
             //oBrowse:SetColumns(ZCOMF008T("TR_NFSAIDA"   ,"Nota Fiscal de Saida" ,08 ,"@!"   ,1,013,0))
-        
+
             //Adiciona botoes na janela
-            oBrowse:AddButton("Gerar PV..."	, { || ZCOMF008G()},,,, .F., 2 )
-                    
+            oBrowse:AddButton("Gerar PV..."    , { || ZCOMF008G()},,,, .F., 2 )
+
             //Indica o Code-Block executado no clique do header da coluna de marca/desmarca
             oBrowse:bAllMark := { || ZCOMF008I(oBrowse:Mark(),lMarcar := !lMarcar ), oBrowse:Refresh(.T.)  }
 
             //Método de ativação da classe
             oBrowse:Activate()
-            
+
             oBrowse:oBrowse:Setfocus() //Seta o foco na grade
         Else
             Return
         EndIf
 
         //Limpar o arquivo temporário
+        // Trecho descontinuado BSO MigCli
+        /*
         If !Empty(cArqTrb)
             Ferase(cArqTrb+GetDBExtension())
             Ferase(cArqTrb+OrdBagExt())
             cArqTrb := ""
             TRB->(DbCloseArea())
         Endif
+        */
+        oTemp:Delete()
     Else
         Alert("Não existem movimentos de estoque para processamento com os parâmetros informados, revise os parâmetros!.")
     EndIf
 
 Return(.T.)    
-
 
 /*
 =====================================================================================
@@ -223,7 +238,6 @@ RestArea( aAreaINV )
 
 Return(.T.)
 
-
 /*
 =====================================================================================
 Programa.:              ZCOMF008T
@@ -243,11 +257,11 @@ Default nAlign   := 1
 Default nSize    := 20
 Default nDecimal := 0
 Default nArrData := 0  
-        
+
 If nArrData > 0
     bData := &("{||" + cCampo +"}")   //&("{||oBrowse:DataArray[oBrowse:At(),"+STR(nArrData)+"]}")
 EndIf
-    
+
 /* Array da coluna
 [n][01] Título da coluna
 [n][02] Code-Block de carga dos dados
@@ -270,7 +284,6 @@ aColumn := {cTitulo,bData,,cPicture,nAlign,nSize,nDecimal,.F.,{||.T.},.F.,{||.T.
 
 Return {aColumn}
 
-
 /*
 =====================================================================================
 Programa.:              ZCOMF008G
@@ -285,7 +298,10 @@ Obs......:
 */
 
 Static Function ZCOMF008G()
+// Trecho descontinuado BSO MigCli
+//Local nOpr          := 3  // NÚMERO DA OPERAÇÃO (INCLUSÃO)
 Local nOpr          := 3  // NÚMERO DA OPERAÇÃO (INCLUSÃO)
+Local cError        := ""
 Local aHeader       := {} // INFORMAÇÕES DO CABEÇALHO
 Local aLine         := {} // INFORMAÇÕES DA LINHA
 Local aItems        := {} // CONJUNTO DE LINHAS
@@ -345,7 +361,7 @@ TRB->( DbGoTop() )
 While !TRB->(Eof())
 
     If !Empty(TRB->TR_OK) //Se diferente de vazio, é porque foi marcado
-        
+
         IF TRB->TR_COD <> cCod 
            cCod   := TRB->TR_COD
         ENDIF
@@ -370,9 +386,8 @@ While !TRB->(Eof())
 
 EndDo
 
-
         //If Empty(TRB->TR_NFSAIDA)
-            
+
             SF4->(DbSetOrder(1))
 
             If SF4->(dbSeek( xFilial("SF4") + cTesNfs ))
@@ -389,10 +404,10 @@ EndDo
                             If Empty(aHeader)
                                 cPed := GetSxeNum("SC5","C5_NUM")
 
-	                            RollBackSx8()
+                                RollBackSx8()
 
                                 // DADOS DO CABEÇALHO
-                                AAdd(aHeader, {"C5_NUM"   	    , cPed               ,Nil}) // Nº do Pedido
+                                AAdd(aHeader, {"C5_NUM"           , cPed               ,Nil}) // Nº do Pedido
                                 AAdd(aHeader, {"C5_TIPO"        , "N"               , NIL})
                                 AAdd(aHeader, {"C5_CLIENTE"     , cCliNfs           , NIL})
                                 AAdd(aHeader, {"C5_LOJACLI"     , cLjaNfs           , NIL})
@@ -407,7 +422,7 @@ EndDo
 
 FOR nT := 1 to Len(aTrbLid) 
 aLine:={}                      
-                          	cItem := PadL( AllTrim( STR(nT) ) , TamSX3( "C6_ITEM")[1],"0")
+                              cItem := PadL( AllTrim( STR(nT) ) , TamSX3( "C6_ITEM")[1],"0")
 
                             // DADOS DOS ITENS
                             AAdd(aLine, {"C6_ITEM"          , cItem         , NIL})
@@ -436,7 +451,6 @@ Next
         //EndIf    
     //Endif
 
-
 //    TRB->( dbSkip() )
 
 //EndDo
@@ -448,10 +462,18 @@ If !Empty(aHeader) .And. !Empty(aItems)
 
     // VALIDAÇÃO DE ERRO
     If (lMsErroAuto)
-        MostraErro()
+        // Trecho descontinuado BSO MigCli
+        //  MostraErro()
+        If (!IsBlind()) 
+            MostraErro() 
+        Else   
+            cError:= MostraErro("/dirdoc", "error.log")    
+            ConOut(PadC("Automatic routine ended with error", 80))
+            ConOut("Error: "+ cError)
+        EndIf
     Else
         //cPedido := SC5->C5_NUM
-        //Processa({|| ZNfSaida(cPedido)}	,"Gerando Nota Fiscal..." )
+        //Processa({|| ZNfSaida(cPedido)}    ,"Gerando Nota Fiscal..." )
         FOR nY := 1 TO LEN(aTrbLid)
             SD3->(dbSetOrder(2)) // D3_FILIAL+D3_DOC+D3_COD
             SD3->(DbSeek( xFilial("SD3") + aTrbLid[nY][7] + aTrbLid[nY][1]))
@@ -461,7 +483,7 @@ If !Empty(aHeader) .And. !Empty(aItems)
         NEXT
         MsgInfo( "Pedido criado com sucesso. ", "[ ZCOMF008 ] - Aviso" )
     EndIf
-    
+
 Else
     MsgInfo( "Não foi possivel gerar os pedidos de venda, realizar novo processamento.", "[ ZCOMF008 ] - Aviso" )
 EndIf
@@ -471,7 +493,6 @@ End Transaction
 oBrowse:Refresh(.T.) 
 
 Return()
-
 
 /*
 =====================================================================================
@@ -489,37 +510,37 @@ Obs......:
 Static Function ZNfSaida(cPedido)
 
 //Declaração de Variaveis
-Local aPvlNfs	:= {}
+Local aPvlNfs    := {}
 Local lRet      := .T.
 
 //Montagem do Array para execução
 SC9->(DbSetOrder(1))
 If SC9->(DbSeek( xFilial("SC9") + AvKey(cPedido,"C9_PEDIDO") ) )
 
-	While SC9->(!Eof()) .And. SC9->C9_PEDIDO == AvKey(cPedido,"C9_PEDIDO")
-			
-		//Posicionamento das tabelas
+    While SC9->(!Eof()) .And. SC9->C9_PEDIDO == AvKey(cPedido,"C9_PEDIDO")
 
-		//SC5
+        //Posicionamento das tabelas
+
+        //SC5
         SC5->(DbSetOrder(1))
-		If SC5->(DbSeek( xFilial("SC5") + AvKey(cPedido,"C5_NUM") ) )
-            
+        If SC5->(DbSeek( xFilial("SC5") + AvKey(cPedido,"C5_NUM") ) )
+
             //SC6
             SC6->(DbSetOrder(1))
             If SC6->(DbSeek( xFilial("SC6") + AvKey(cPedido,"C6_NUM") + AvKey(SC9->C9_ITEM,"C6_ITEM") ) )
-        
+
                 //SF4
                 SF4->(DbSetOrder(1))
                 If SF4->(DbSeek( xFilial("SF4") + AvKey(SC6->C6_TES,"F4_CODIGO") ) )
 
                     //SE4
                     SE4->(DbSetOrder(1))
-			        If SE4->(DbSeek(xFilial("SE4")+SC5->C5_CONDPAG))
+                    If SE4->(DbSeek(xFilial("SE4")+SC5->C5_CONDPAG))
 
                         //SB2
                         SB2->(DbSetOrder(1))
-			            If SB2->(DbSeek(xFilial("SB2")+SC6->(C6_PRODUTO+C6_LOCAL)))  //FILIAL+PRODUTO+LOCAL
-                    
+                        If SB2->(DbSeek(xFilial("SB2")+SC6->(C6_PRODUTO+C6_LOCAL)))  //FILIAL+PRODUTO+LOCAL
+
                             //SB1
                             SB1->(DbSetOrder(1))
                             If SB1->(DbSeek( xFilial("SB1") + AvKey(SC9->C9_PRODUTO,"B1_COD") ) )
@@ -531,7 +552,7 @@ If SC9->(DbSeek( xFilial("SC9") + AvKey(cPedido,"C9_PEDIDO") ) )
                                     If Empty(SC9->C9_BLCRED)
                                         
                                         //Montagem do array com os itens a serem faturados
-                                        Aadd(aPvlNfs,{ 	    SC9->C9_PEDIDO      ,;
+                                        Aadd(aPvlNfs,{         SC9->C9_PEDIDO      ,;
                                                             SC9->C9_ITEM        ,;
                                                             SC9->C9_SEQUEN      ,;
                                                             SC9->C9_QTDLIB      ,;
@@ -565,9 +586,9 @@ If SC9->(DbSeek( xFilial("SC9") + AvKey(cPedido,"C9_PEDIDO") ) )
             EndIf
         Else
             lRet := .F.
-            MsgInfo( "Cabeçalho do Pedido de Vendas não encontrado! Processar novamente a Nota Fiscal", "[ ZCOMF008 ] - Aviso" )    			
+            MsgInfo( "Cabeçalho do Pedido de Vendas não encontrado! Processar novamente a Nota Fiscal", "[ ZCOMF008 ] - Aviso" )                
         EndIf
-		SC9->(DbSkip())
+        SC9->(DbSkip())
     EndDo
 Else
     lRet := .F.
@@ -587,7 +608,7 @@ SB1->(DbCloseArea())
 
     //Parametro CMV_COM007 para definir qual a serie para faturamento automatico saídas
     cSerie  := SuperGetMv("CMV_COM007",.F.,"1  ") 
-    cNota 	:= MaPvlNfs(aPvlNfs,cSerie, .F., .F., .F., .F., .F., 0, 0, .T., .F.)
+    cNota     := MaPvlNfs(aPvlNfs,cSerie, .F., .F., .F., .F., .F., 0, 0, .T., .F.)
 
     If !Empty(cNota)
         DbSelectArea("SF2")

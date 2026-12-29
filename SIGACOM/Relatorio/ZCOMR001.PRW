@@ -2,11 +2,11 @@
 #INCLUDE "REPORT.CH"
 #INCLUDE "RPTDEF.CH"
 #INCLUDE "FWPrintSetup.ch"
- 
+
 #DEFINE IMP_SPOOL 2
 
 #DEFINE VBOX      080
-#DEFINE HMARGEM   030 
+#DEFINE HMARGEM   030
 #DEFINE MAXBOXH   860 //800 // Tamanho maximo do box Horizontal
 #DEFINE MAXBOXV   600
 #DEFINE INIBOXH   010
@@ -47,7 +47,7 @@
 #DEFINE FRETE     003  // Valor total do Frete
 #DEFINE VALDESP   004  // Valor total da despesa
 #DEFINE TOTF1     005  // Total de Despesas Folder 1
-#DEFINE TOTPED    006  // Total do Pedido 
+#DEFINE TOTPED    006  // Total do Pedido
 #DEFINE SEGURO    007  // Valor total do seguro
 #DEFINE TOTF3     008  // Total utilizado no Folder 3
 #DEFINE IMPOSTOS  009  // Array contendo Os Valores de Impostos Exibidos no ListBox
@@ -72,21 +72,25 @@ Uso......:              Pedido de Compra > Browse > Outras Acoes > Impr.PC.CAOA
 Obs......:              Modelo especifico. Padrao CAOA. Modelo atual SAP
 =====================================================================================
 */
-USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, aEmails ,nRecJob,_aMatriz,cFun,lJob,lBotao)
+USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, aEmails ,nRecJob,_aMatriz,cFun,lJob,lBotao, aCopias, lEmitente, _cPathInLocal)
 	LOCAL aArea     := GetArea()
 	LOCAL lEnd		:= .T.
 	LOCAL cFilePrt  := SubStr(ProcName(),3)
 
-	LOCAL nRet
 	LOCAL lSendMail
 	LOCAL lCpyErr
-	LOCAL lAdjustToLegacy := .F.
-	LOCAL lDisableSetup   := .T.
-	// LOCAL lTReport        := .F.
-	// LOCAL lPDFAsPNG       := .T. // PROTEGER CONTEUDO
-	// LOCAL cPathPDF        := "C:\Projetos"
-	LOCAL aDest        := {}
-	Local i            := 0
+	LOCAL lAdjustToLegacy	:= .F.
+	LOCAL lDisableSetup		:= .T.
+	Local aColsBkp			:= Nil
+	Local aValsBkp			:= Nil
+	Local lPedido			:= .F.
+	Local lEnvEmit      	:= If(lEmitente==NIL, .T., lEmitente)
+	//Local aSC7              := {}
+	Local cMailFor          := "" // GAP 215 - e-mail do fornecedor para reenvio do PC de contrato
+	Local y
+	Local z
+	Local lVisualiza        := .F. // Chamado 000866/000872
+	Local cStVisual			:= ""
 
 	PRIVATE PixelX
 	PRIVATE PixelY
@@ -95,20 +99,22 @@ USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, 
 	PRIVATE aElements
 	PRIVATE lAuto      := (nReg!=NIL)
 	PRIVATE aColsMail  := {} //-- aCols RETORNA COM DADOS DO GRID DO PEDIDO
+	PRIVATE aCCopMail  := {}
+	PRIVATE cAuxMail   := ""
+	Private lEmailOk   := .F. //se .F. carrega os emails ao decorrer da função
 
 	PRIVATE cPictCabec := ""
-	
-	PRIVATE cAliasSC1  := GetNextAlias()
+	PRIVATE lIsBlind   := IsBlind() .OR. Type("__LocalDriver") == "U"
 	PRIVATE cAliasSC7  := GetNextAlias()
-	PRIVATE cAliasSZV  := GetNextAlias()
-
-	//Private cPathInServer   := IIF( ValType(aEmails) <> "U", GetTempPath(), "" )
-	PRIVATE cPathInServer   := "" //SuperGetMV( "CMV_COM002" ,,"\spool\")  //Local de armazenamento do arquivo pdf - \Cons_Compras\ 
+	PRIVATE cRootPath  := GetSrvProfString("RootPath", "\undefined")
+	PRIVATE cPathInLocal  := ""//IIF(lIsBlind,_cPathInLocal,GetTempPath()) //GetNewPar( "CMV_COM002" ,"\cons_pedidos\")  //
+	PRIVATE cPathInServer := ""//GetNewPar( "CMV_COM002" ,"\cons_pedidos\") //"C:\temp\pedidos_compras\spool_protheus\"
 	PRIVATE lRascunho	:= .F.
-	PRIVATE lIsBlind 	:= IsBlind() .OR. Type("__LocalDriver") == "U"
+	PRIVATE lShowScr    := .T.
 
 	DEFAULT cAlias     	:= "SC7"
 	DEFAULT aEmails		:= {}
+	DEFAULT aCopias     := {}
 	DEFAULT nRecJob     := 0
 	DEFAULT lServer    	:= .F.
 	DEFAULT cFun 		:= alltrim(Funname())
@@ -126,39 +132,76 @@ USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, 
 	DEFAULT cPictMarca := "/templates/compras/marca-dagua-rascunho.bmp"
 	DEFAULT lMarcaImpr := File(cPictMarca) // ARQUIVO MARCA D'AGUA EXISTE PARA IMPRESSAO
 	DEFAULT _aMatriz	:= {"01","2010022001"}
-	lRascunho  := (lMarcaImpr .AND. "RASCUNHO" $ Upper(cPictMarca))
-	aDest  := aClone(aEmails)
+
 	If lIsBlind
-		
-		RpcSetType(3)
-		RpcSetEnv(_aMatriz[1],_aMatriz[2])
+	    //RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
+		RpcSetEnv(_aMatriz[1],_aMatriz[2],,,"COM")
 		dbSelectArea('SC7')
 		SC7->(dbSetOrder(1))
 		SC7->(DBGoTo(nRecJob))
 		//RpcClearEnv()
-	
 	EndIf
 
-	cPathInServer := SuperGetMV( "CMV_COM002" ,,"\spool\")
-	cPictCabec := "LGRL" + FWGrpCompany() + ".BMP"
+	//Melhoria Id 866 + Id 872 - Permitir impressão do PC para os status abaixo
+	If (SC7->C7_TIPO == 2 .And. !(Empty(SC7->C7_RESIDUO)))											//AE Eliminida por Resíduo
+		cStVisual := "AE Eliminida por Resíduo"
+	ElseIf (SC7->C7_TIPO == 1 .And. !(Empty(SC7->C7_RESIDUO)))										//PC Eliminado por Residuo
+		cStVisual := "PC Eliminado por Residuo"
+	ElseIf (SC7->C7_ACCPROC <> "1" .And. SC7->C7_CONAPRO == "B" .And. SC7->C7_QUJE < SC7->C7_QUANT)	//Bloqueado (Em Aprovação)
+		cStVisual := "Bloqueado (Em Aprovação)"
+	ElseIf (SC7->C7_ACCPROC <> "1" .And. SC7->C7_CONAPRO == "R" .And. SC7->C7_QUJE < SC7->C7_QUANT)	//Rejeitado pelo Aprovador
+		cStVisual := "Rejeitado pelo Aprovador"
+	ElseIf (SC7->C7_QUJE <> 0 .And. SC7->C7_QUJE < SC7->C7_QUANT)									//Recebido Parcialmente
+		cStVisual := "Recebido Parcialmente"
+	ElseIf (SC7->C7_QTDACLA > 0)																	//Em recebimento (Pré-nota)
+		cStVisual := "Em recebimento (Pré-nota)"
+	ElseIf (SC7->C7_XSTATUS == "1")																	//Pedido Cancelado
+		cStVisual := "Cancelado"
+ 	ElseIf (SC7->C7_XSTATU2 == "1")																	//Pedido em Elaboração
+		cStVisual := "Em Elaboração"
+	EndIf
+
+	lVisualiza := !(Empty(cStVisual))
+
+	cPathInLocal  := IIF(lIsBlind,_cPathInLocal,GetTempPath())
+	cPathInServer := GetNewPar( "CMV_COM002" ,"\cons_pedidos\")
+
 	If !ExistDir(cPathInServer)
 		MakeDir(cPathInServer)
 	EndIf
 
+	If !ExistDir("C:\temp\")
+		MakeDir("C:\temp\")
+	EndIf
+
+	If !ExistDir("C:\temp\pedidos_compras\")
+		MakeDir("C:\temp\pedidos_compras\")
+	EndIf
+
+	If !ExistDir("C:\temp\pedidos_compras\spool_protheus\")
+		MakeDir("C:\temp\pedidos_compras\spool_protheus\")
+	EndIf
+
+	aColsBkp := IIf(Type("aCols") == "U",, AClone(aCols))
+	aValsBkp := IIf(Type("aValores") == "U",, AClone(aValores))
+
+	//Guarda as variáveis da rotina MATA120
+	If (lPedido := FwIsInCallStack("A120PEDIDO"))
+		MaFisSave()
+	EndIf
+
+	lRascunho  := (lMarcaImpr .AND. "RASCUNHO" $ Upper(cPictMarca))
+	aColsMail  := aClone(aEmails)
+	aCCopMail  := aClone(aCopias)
+	cPictCabec := "LGRL" + FWGrpCompany() + ".BMP"
+
 	/** =================================================================================================================================== **/
 	/** = Confere existencia da rotina para envio de emails, caso contrario nao apresenta opcao de envio                                    **/
 	/** =================================================================================================================================== **/
-	If !Empty(cPathInServer)
-		lSendMail  := .T.	
-	ElseIf FindFunction("U_ZGENMAIL")
-		nRet := MESSAGEBOX( "Enviar Pedido de Compra gerado por e-mail?", "", MB_ICONQUESTION+MB_YESNO )
-		If nRet == IDYES
-			lSendMail := .T.
-		ElseIf nRet == IDNO
-			lSendMail := .F.
-		EndIf
+	If FindFunction("U_ZGENMAIL")
+		lSendMail := .T.
 	Else
-		lSendMail  := .F.
+		lSendMail := .F.
 	EndIf
 
 	If cFun == "MATA121"
@@ -166,40 +209,61 @@ USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, 
 		cAlias := "SC7"
 		nReg   := SC7->(RECNO())
 		nOpcx  := 1
+	ElseIf cFun == "CNTA121"
+		lAuto  := .T.
+		cAlias := "SC7"
+		//aSC7   := SC7->( FWGetArea() )
+		//DbSelectArea( "SC7" )
+		//SC7->( DbSetOrder( 1 ) )
+		//DbSeek( FWxFilial( "SC7" ) + CNE->CNE_PEDIDO )
+		//nReg := SC7->( RecNo() )
+		//FWRestArea( aSC7 )
+		nOpcx  := 1
 	Endif
 
 	If Select(cAlias) == 0
 		DBSelectArea(cAlias)
 	EndIf
-	cNumPc := (cAlias)->C7_NUM
 
-	cNumPc := PadL("0",TamSX3("C7_NUM")[1],"0")
+	cNumPc := (cAlias)->C7_NUM
+	//cNumPc := PadL("0",TamSX3("C7_NUM")[1],"0")
+
 	If !Empty(cNumPc)
 		cNumPc   := (cAlias)->C7_NUM
-		cFilePrt := "PC_" + AllTrim(cNumPc) + "_" + strtran(time(),":","")
+		cFilePrt := "PC_" + AllTrim(cNumPc) + "_" +strtran(time(),":","")
 		cFilePrt := cFilePrt + IIF(lRascunho,"_RASCUNHO","")
-		// cFilePrt := cFilePrt + "_" + DtoS(Date())
-		// cFilePrt := cFilePrt + "_" + SubStr( Time(), 1, 2 ) + SubStr( Time(), 4, 2 )
+	EndIf
+
+	//Só carrega se não tiver como origem contrato (GCT)
+	If Empty(aColsMail) .And. FindFunction("U_F0150303") .And. Empty((cAlias)->C7_CONTRA)
+		U_F0150303(@aColsMail, @aCCopMail)
+		lEmailOk := .T.
 	EndIf
 
 	/** =================================================================================================================================== **/
 	/** = Inicializacao do objeto grafico                                                                                                   **/
 	/** =================================================================================================================================== **/
 	If Type("oReport") == "U" //NIL
+
 		If !Empty(cPathInServer)
 			lViewPDF := .F.
 		Else
-			lViewPDF := .T.
+			lViewPDF := .F.
 		EndIf
 
-		oReport  := FWMSPrinter():New(cFilePrt, IMP_PDF, lAdjustToLegacy, cPathInServer, lDisableSetup, ,,, .T. ,,, lViewPDF)
+			//Cria o objeto FWMSPrinter
+			oReport  := FWMSPrinter():New(cFilePrt, IMP_PDF, lAdjustToLegacy, IIF(lIsBlind,cPathInServer,cPathInLocal), lDisableSetup,,,,.T.,,,lViewPDF)
 
-		oReport:SetResolution(78) //-- FwMsPrinter : SetResolution - Atualmente a versão da Totvsprinter somente trabalha com o valor fixo de 72. #TODO VERIFICAR
-		oReport:SetLandscape()
-		oReport:SetPaperSize(DMPAPER_A4)
-		oReport:SetMargin(60,60,60,60)
-		// nEsquerda, nSuperior, nDireita, nInferior
-		oReport:cPathPDF := IIF( !Empty(cPathInServer), cPathInServer, "C:\\spool\\" ) // "c:\projetos\"
+			oReport:SetResolution(78) //-- FwMsPrinter : SetResolution - Atualmente a versão da Totvsprinter somente trabalha com o valor fixo de 72. #TODO VERIFICAR
+			oReport:SetLandscape()
+			oReport:SetPaperSize(DMPAPER_A4)
+			oReport:SetMargin(60,60,60,60)
+
+		If lIsBlind
+			oReport:cPathPDF := cPathInServer
+		Else
+	  		oReport:cPathPDF := IIF( !Empty(cPathInLocal), cPathInLocal, "C:\temp\pedidos_compras\spool_protheus\" ) // "c:\projetos\"
+		Endif
 
 		// ----------------------------------------------
 		// Salva impressora selecionada
@@ -211,10 +275,10 @@ USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, 
 	PixelY := oReport:nLogPixelY()
 
 	// GERAR DADOS PARA IMPRESSAO
-	If !Empty(cPathInServer)
+	If lIsBlind
 		REPORTProc(@oReport, @aElements, .F., cNumPc, lIsLoja, lBotao)
 	Else
-		RptStatus( {|lEnd| REPORTProc(@oReport, @aElements, @lEnd, cNumPc, lIsLoja, lBotao)}, "Gerando Pedido de Compras..." )
+		RptStatus( {|lEnd| REPORTProc(@oReport, @aElements, @lEnd, cNumPc, lIsLoja, lBotao)}, "Analisando Dados..." )
 	EndIf
 
 	MS_Flush()
@@ -228,78 +292,160 @@ USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, 
 	EndIf
 
 	If lSendMail .And. File(oReport:cPathPDF + cFilePrt + ".pdf")
-		
+
+		//-- ENDERECO EMAIL DO FORNECEDOR - IMPRESSO NO RELATORIO
+		nItRef  := AScan(aElements, {|aElem| aElem[ATT_NAME][02] == "DetailCellSupplierMail"})
+		If nItRef > 0
+			cAux := AllTrim(ATail(StrTokArr(aElements[nItRef][ATT_TEXT][02],":")))
+			If !lEmailOk .And. Len(aColsMail)==0 .And. !Empty(cAux)
+				aAdd(aColsMail,cAux)
+			EndIf
+		EndIf
+
+		If Empty(SC7->C7_CONTRA)
+			//-- ENDERECO EMAIL DO COMPRADOR - IMPRESSO NO RELATORIO
+			nItRef  := AScan(aElements, {|aElem| aElem[ATT_NAME][02] == "DetailCellBillingPurchaserMail"})
+			If nItRef > 0
+				cAux := AllTrim(ATail(StrTokArr(aElements[nItRef][ATT_TEXT][02],":")))
+				If !lEmailOk .And. !Empty(cAux)
+					aAdd(aCCopMail,cAux)
+				EndIf
+			EndIf
+
+			//-- ENDERECO EMAIL DO REQUIsITANTE - IMPRESSO NO RELATORIO
+			nItRef  := AScan(aElements, {|aElem| aElem[ATT_NAME][02] == "DetailCellDeliveryMail"})
+			If nItRef > 0
+				cAux := AllTrim(ATail(StrTokArr(aElements[nItRef][ATT_TEXT][02],":")))
+				If !lEmailOk .And. !Empty(cAux)
+					aAdd(aCCopMail,cAux)
+				EndIf
+			EndIf
+		EndIf
+
+		//-- ENDERECO EMAIL DO USUARIO
+		IF lEnvEmit
+			cAux := AllTrim(UsrRetMail(RetCodUsr()))
+			If !lEmailOk .And. !Empty(cAux)
+				aAdd(aCCopMail,cAux)
+			EndIf
+		EndIf
+
+		//SIGAGCT - Retiro o email do aprovador que não deve receber - Chamado ID 000630
+		For y := 1 to Len(aCCopMail)
+
+			If Alltrim(aCCopMail[y]) == Alltrim(cAux) .And. !Empty((cAlias)->C7_CONTRA)
+
+				aDel(aCCopMail, y)
+
+				ASize(aCCopMail, Len(aCCopMail) - 1)
+				Exit
+			Endif
+
+		Next
+
+		//SIGAGCT - Retiro se o email do comprador foi incluido em copia - nao deve receber - Chamado ID 000655
+		If !Empty(SC7->C7_CONTRA)
+
+			CNB->(DbSetOrder(1))
+			IF CNB->(MsSeek(CNB->CNB_FILIAL+CNB->CNB_CONTRA+CNB->CNB_REVISA+CNB->CNB_NUMERO+CNB->CNB_ITEM))
+
+				SC1->(DbSetOrder(1))
+				If SC1->(MsSeek(FwXFilial("SC1") + CNB->CNB_NUMSC + CNB->CNB_ITEMSC))
+
+					IF !(Empty(SC1->C1_XCODCOM)) .And. SY1->(MsSeek(FwXFilial("SY1") + SC1->C1_XCODCOM)) .And. !(Empty(SY1->Y1_EMAIL))
+
+						For z := 1 to Len(aCCopMail)
+
+							If Alltrim(aCCopMail[z]) == Alltrim(SY1->Y1_EMAIL)
+
+								aDel(aCCopMail, z)
+
+								ASize(aCCopMail, Len(aCCopMail) - 1)
+								Exit
+							Endif
+						Next
+					Endif
+				Endif
+			EndIf
+
+		Endif
+
+		// GAP 215 - Reenvio de Pedido de Compra gerado por medição de contrato - Ajuste Eduardo Granado 29/06/2026
+		// Garante que o e-mail do fornecedor seja carregado como destinatário principal
+		If !Empty((cAlias)->C7_CONTRA)
+
+			cMailFor := AllTrim(Posicione("SA2", 01, xFilial("SA2") + (cAlias)->C7_FORNECE + (cAlias)->C7_LOJA, "A2_EMAIL"))
+			cNomFor  := AllTrim(Posicione("SA2", 01, xFilial("SA2") + (cAlias)->C7_FORNECE + (cAlias)->C7_LOJA, "A2_NOME"))
+
+			If Empty(cMailFor)
+
+				FWAlertWarning( "Fornecedor: " + cNomFor + CRLF + "Código: " + (cAlias)->C7_FORNECE + "/" + (cAlias)->C7_LOJA + CRLF + CRLF +;
+					"O fornecedor não possui e-mail cadastrado (A2_EMAIL)." + CRLF + "O reenvio do Pedido de Compras foi cancelado.", "GAP 215 - E-mail do Fornecedor")
+
+				RestArea(aArea)
+				Return Nil
+
+			EndIf
+
+			If AScan(aColsMail, {|x| Upper(AllTrim(x)) == Upper(AllTrim(cMailFor)) }) == 0
+				AAdd(aColsMail, cMailFor)
+			EndIf
+
+		EndIf
+
 		If !Empty(cPathInServer)
 
-       	    If cFun <> "MATA094" .AND. !FWIsInCallStack("POST")
+       	    If lIsBlind
+				lShowScr := .F.
+			ElseIf cFun <> "MATA094" .And. cFun <> "CNTA121" .AND. !FWIsInCallStack("POST")
+				lShowScr := .T.
+			Else
+				lShowScr := .F.
+			EndIf
 
-			   lRet := DlgSendMail(aElements, @aColsMail)
-
-				If lRet .And. Len(aColsMail) > 0 
-
-					For i := 1 To Len(aColsMail)
-						If !aColsMail[i][4] .And. !Empty(aColsMail[i][3]) ;
-							.AND. AScan(aDest,{|cMail| cMail == AllTrim(aColsMail[i][3]) }) < 1
-							Aadd(aDest, AllTrim(aColsMail[i][3]))
-						EndIf
-					Next i
-
-					//RptSendMail(aElements, aEmails, ( cPathInServer + cFilePrt + ".pdf") )
-					RptSendMail(aElements, aDest, ( cPathInServer + cFilePrt + ".pdf") )
-
+			IF lVisualiza
+				If FwAlertYesNo("O pedido se encontra com status '" + cStVisual + "' e será possivel apenas visualizar o PDF. " +;
+					"Deseja prosseguir?", cStVisual)
+					PC_Click(@oReport,cFilePrt)
+				EndIf
+			Else
+				If Len(aColsMail) > 0
+					RptSendMail(aElements, aColsMail,aCCopMail, ( cPathInServer + cFilePrt + ".pdf"),lShowScr,cFilePrt,@oReport)
 				Endif
-
-            Else
-
-                lRet := DlgSendMa(aElements, @aColsMail)
-				
-				If  Len(aColsMail) > 0 
-
-					For i := 1 To Len(aColsMail)
-						If !aColsMail[i][4] .And. !Empty(aColsMail[i][3]) ;
-							.AND. AScan(aDest,{|cMail| cMail == AllTrim(aColsMail[i][3]) }) < 1
-							Aadd(aDest, AllTrim(aColsMail[i][3]))
-						EndIf
-					Next i
-
-					RptSendMail(aElements, aDest, ( cPathInServer + cFilePrt + ".pdf") )
-
-				Endif
-				
-
-            Endif
-
-
+			EndIf
 		Else
-			
-			lRet := DlgSendMail(aElements, @aColsMail)
 
-			If lRet .And. Len(aColsMail) > 0 .And. Len(aColsMail[1]) == 4
-				For i := 1 To Len(aColsMail)
-					If !aColsMail[i][4] .And. !Empty(aColsMail[i][3]) ;
-						.AND. AScan(aDest,{|cMail| cMail == AllTrim(aColsMail[i][3]) }) < 1
-						Aadd(aDest, AllTrim(aColsMail[i][3]))
-					EndIf
-				Next i
-		
+			If lIsBlind
+				lShowScr := .F.
+			Else
+				lShowScr := .T.
+			EndIf
+
+			If Len(aColsMail) > 0
+
 				If !ExistDir("\spool\")
 					MakeDir("\spool\")
 				EndIf
 
-				lCpyErr := CpyT2S( oReport:cPathPDF+cFilePrt + ".pdf", "\spool\" )
+				lCpyErr := CpyS2T( oReport:cPathPDF+cFilePrt + ".pdf", "\spool\" )
 				If !lCpyErr
-					MESSAGEBOX( "Erro ao copiar arquivo (Client -> Server).", "Falha na cópia do arquivo", MB_OK )
+					MESSAGEBOX( "Erro ao copiar arquivo (Server -> Client).", "Falha na cópia do arquivo", MB_OK )
 				Else
-					RptSendMail(aElements, aDest, ("\spool\" + cFilePrt + ".pdf") )
-
+					// 866
+					IF lVisualiza
+						If FwAlertYesNo("O pedido se encontra com status '" + cStVisual + "' e será possivel apenas visualizar o PDF. " +;
+							"Deseja prosseguir?", cStVisual)
+							PC_Click(@oReport,cFilePrt)
+						EndIf
+					Else
+						RptSendMail(aElements, aColsMail,aCCopMail, ("\spool\" + cFilePrt + ".pdf"), lShowScr,cFilePrt,@oReport )
+					EndIf
 					// REMOVER ARQUIVO DO SERVIDOR APOS TENTATIVA / ENVIO REALIZADO
 					FErase("\spool\" + cFilePrt + ".pdf") // RETORNO = 0 EXCLUSAO REALIZADA COM SUCESSO
 					FErase("\spool\" + cFilePrt + ".rel") // RETORNO = -1 EXCLUSAO NAO REALIZADA, ARQUIVO NAO ENCONTRADO
 				EndIf
 			EndIf
-
 		EndIf
-
 	EndIf
 
 	FreeObj(aElements)
@@ -307,12 +453,20 @@ USER FUNCTION ZCOMR001(	cAlias, nReg, nOpcx, oReport, oSetup, lIsLoja, lServer, 
 
 	FreeObj(oReport)
 	oReport := NIL
-	
+
 	If Select((cAliasSC7)) > 0
 		(cAliasSC7)->(DBCloseArea())
 	EndIf
-	If Select((cAliasSZV)) > 0
-		(cAliasSZV)->(DBCloseArea())
+
+	If !(Empty(aColsBkp))
+		aCols := AClone(aColsBKP)
+		FwFreeArray(aColsBKP)
+		aValores := AClone(aValsBkp)
+		FwFreeArray(aValsBkp)
+	EndIf
+
+	If lPedido
+		MaFisRestore()
 	EndIf
 
 	RestArea(aArea)
@@ -328,7 +482,7 @@ Parametros:             Arg01 - Objeto grafico de impressao (FwTReport)
 						ArgA2 - Elementos para impressao, imagem, campos e valores
 						ArgL3 - Controle de impressao, cancelamento
 						ArgC4 - Numero do Pedido de Compra
-                        ArgL5 - 
+                        ArgL5 -
 -------------------------------------------------------------------------------------
 Autor....:              Denis Amaral Galvani
 Data.....:              20/05/19
@@ -342,9 +496,9 @@ STATIC FUNCTION REPORTProc(	oReport	, aElements, lEnd , cNumPc , lIsLoja, lBotao
 	LOCAL cCampos 	 := "" //C7_XDESCL1,C7_XDESCL2" /* CAMPOS ESPECIFICOS */
 	LOCAL aCampos	 := StrToArray(cCampos,",")
 
-	LOCAL cOrigem    := "PC"
+//	LOCAL cOrigem    := "PC"
 	// LOCAL cNumero    := cNumPC
-		
+
 	DEFAULT lIsLoja	   := .F.
 
 	If lEnd
@@ -382,19 +536,28 @@ STATIC FUNCTION REPORTProc(	oReport	, aElements, lEnd , cNumPc , lIsLoja, lBotao
 
 		SELECT C7_FILIAL, C7_NUM, C7_EMISSAO, C7_FORNECE, C7_LOJA,
 			C7_ITEM, C7_PRODUTO, C7_DESCRI, C7_QUANT, C7_UM,
-			C7_TEC, B1_POSIPI, C7_PRECO,
+			C7_TEC, B1_POSIPI, B1_CODISS, C7_PRECO, C7_XDESCL1,
 			C7_BASEICM, C7_PICM, C7_VALICM,
-			C7_IPI, C7_VALIPI,
+			C7_IPI, C7_VALIPI,C7_NUMSC, C7_ITEMSC,
 			C7_BASESOL, C7_VALSOL,
 			C7_MSG, C7_VLDESC, C7_VALFRE, C7_TOTAL,
-			C7_DATPRF, C7_OBS,
+			C7_DATPRF, C7_OBS, C7_SEGURO, C7_DESPESA,
 			C7_APROV, C7_USER, C7_MOEDA, C7_TXMOEDA,
 			C7_LOCAL, C7_COND, C7_CONTRA, C7_CONTREV,
 			C7_ENCER, C7_FILENT, C7_FISCORI,
-			C7_TPFRETE, C7_FRETE, C7_FRETCON,C7_XFORMAI,C7_XFCA,
+			C7_TPFRETE, C7_FRETE, C7_FRETCON,C7_XFCA,
+			C7_XREQUIS, C7_XMAILRE, C7_XREQFON, C7_COMPRA,
+			C7_ENDENT, C7_COMPENT, C7_BAIRENT, C7_ESTENT, C7_CEPENT, C7_CIDENT,
 			%Exp:cCampos%
 			SC7.R_E_C_N_O_ AS SC7RECNO,
-			C7_XOBSCOM //GAP073 - NICOLAS LIMA
+			C7_INCOTER,
+			C7_XOBSINC,
+			C7_XREQMAI, //memo dos emails do pedido de compras
+			C7_XFORMAI, //memo dos emails do pedido de compras
+			C7_XOBSFIT, //Item Fornecedor (corpo do email)
+			C7_XOBSFOR, //Cabec Fornecedor (corpo do email)
+			C7_XOBSCTO, //Item Obs Geral PEdido (impresso no pedido)
+			C7_XOBSCOM  //Cabec Obs Geral PEdido (impresso no pedido)
 		FROM %Table:SC7% SC7
 		INNER JOIN %Table:SB1% SB1 ON
 				SB1.B1_FILIAL = %xFilial:SB1%
@@ -409,9 +572,11 @@ STATIC FUNCTION REPORTProc(	oReport	, aElements, lEnd , cNumPc , lIsLoja, lBotao
 	EndSQL
 
 	(cAliasSC7)->(DBGoTop())
+
 	/** =================================================================================================================================== **/
 	/** ======================= TABELA AUXILIAR DE COMPRAS (SZV) - BUSCAR ULTIMA REVISAO, OBSERVACOES GERAIS DO PC ======================== **/
 	/** =================================================================================================================================== **/
+	/*
 	If Select((cAliasSC1)) > 0
 		(cAliasSC1)->(DbCloseArea())
 	EndIf
@@ -419,46 +584,47 @@ STATIC FUNCTION REPORTProc(	oReport	, aElements, lEnd , cNumPc , lIsLoja, lBotao
 	BeginSQL Alias cAliasSC1
 
 		SELECT C1_XREQMAI
-			FROM %Table:SC1% SC1 
-		WHERE 
-				SC1.C1_FILIAL = %xFilial:SC1% 
-			AND SC1.C1_PEDIDO = %Exp:cNumPC% 
+			FROM %Table:SC1% SC1
+		WHERE
+				SC1.C1_FILIAL = %xFilial:SC1%
+			AND SC1.C1_PEDIDO = %Exp:cNumPC%
 			AND SC1.%NOTDEL%
 		ORDER BY SC1.C1_NUM, SC1.C1_PEDIDO
 
 	EndSQL
-	
-	(cAliasSC1)->(DBGoTop())
 
-	
+	(cAliasSC1)->(DBGoTop())
+*/
+
 	/** =================================================================================================================================== **/
 	/** ======================= TABELA AUXILIAR DE COMPRAS (SZV) - BUSCAR ULTIMA REVISAO, OBSERVACOES GERAIS DO PC ======================== **/
 	/** =================================================================================================================================== **/
+/*
 	If Select((cAliasSZV)) > 0
 		(cAliasSZV)->(DbCloseArea())
 	EndIf
 
 	BeginSQL Alias cAliasSZV
 
-		SELECT ZV_FILIAL, ZV_ORIGEM, ZV_TPREG, ZV_NUMERO, ZV_REVISAO, 
-			ZV_REQUISI, ZV_REQFONE, ZV_REQMAIL, 
+		SELECT ZV_FILIAL, ZV_ORIGEM, ZV_TPREG, ZV_NUMERO, ZV_REVISAO,
+			ZV_REQUISI, ZV_REQFONE, ZV_REQMAIL,
 			UTL_RAW.CAST_TO_VARCHAR2(dbms_lob.substr(ZV_OBSGRPC, 2000, 1)) AS OBSGRPC
-		FROM %Table:SZV% SZV 
-		WHERE 
-				SZV.ZV_FILIAL = %xFilial:SZV% 
+		FROM %Table:SZV% SZV
+		WHERE
+				SZV.ZV_FILIAL = %xFilial:SZV%
 			AND SZV.ZV_ORIGEM = %Exp:cOrigem%
-			AND SZV.ZV_NUMERO = %Exp:cNumPC% 
+			AND SZV.ZV_NUMERO = %Exp:cNumPC%
 			AND SZV.%NOTDEL%
 		ORDER BY SZV.ZV_NUMERO, SZV.ZV_REVISAO DESC
 
 	EndSQL
-	
-	(cAliasSZV)->(DBGoTop())
 
+	(cAliasSZV)->(DBGoTop())
+*/
 	ImpDet(@oReport,@aElements,lEnd, lBotao)
 
 	If !Empty(cPathInServer)
-		Imprimir( @oReport, aElements, @lEnd ) 
+		Imprimir( @oReport, aElements, @lEnd )
 	Else
 		RptStatus( {|lEnd| Imprimir( @oReport, aElements, @lEnd ) }, "Imprimindo Pedido..." )
 	EndIf
@@ -531,7 +697,7 @@ STATIC FUNCTION Imprimir(oReport,aElements,lEnd)
 		nWidthWM   := nMarcaTamH
 		nHeightWM  := nMarcaTamV
 	EndIf
-	
+
 	/** =================================================================================================================================== **/
 	/** = CONTAGEM DE QUEBRA DE PAGINA ==================================================================================================== **/
 	/** =================================================================================================================================== **/
@@ -697,7 +863,7 @@ STATIC FUNCTION PrtReport(oReport,aElements,lEnd,nLine,lBotao)
 	nBaseCol := 70
 
 	ReportCab(@oReport,@aElements,@lEnd,nPosV,nFolha,nFolhas,@nLine,@nBaseCol,@nBaseTxt,lBotao)
-	
+
 RETURN()
 
 
@@ -707,7 +873,7 @@ Programa.:              ReportCab
 -------------------------------------------------------------------------------------
 Parametros:             ExpO1: Objeto grafico de impressao
                         ExpA2:
-                        ExpL3: 
+                        ExpL3:
                         ExpN4:
                         ExpN5:
                         ExpN6:
@@ -768,9 +934,12 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	LOCAL cXFCA
 	Local nX := 1
 	Local aMAux := {}
+	Local aAreas	:= {}
+	Local aCompInfo	:= {}
 
 	PRIVATE oColumns   := {}
 	PRIVATE nTamVCabIt := 123 //-- ALTURA DOS CABECALHO / TITULOS DE COLUNAS DOS ITENS
+	PRIVATE nTotFrete  := 0
 
 	DEFAULT aElements  := {}
 
@@ -858,7 +1027,7 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	/** ======================================================= CODIGO DO FORNECEDOR ====================================================== **/
 	cPicture := "@R " + Replicate("9", TamSX3("A2_COD")[1]) + "-" + Replicate("9", TamSX3("A2_LOJA")[1])
 	cText    := "Código do Fornecedor:" + Space(1)
-	cText    := cText + Transform( (cAliasSC7)->(C7_FORNECE + C7_LOJA), cPicture) // MAX CODIGO 17 CARACTERES
+	cText    := cText + Transform((cAliasSC7)->(C7_FORNECE + C7_LOJA), cPicture) // MAX CODIGO 17 CARACTERES
 	nRow     := aUltComp[ATT_POSV][02]                                                                 // REFERENCE DetailCellSupplierIE
 	nCol     := aUltComp[ATT_POSH][02] + aUltComp[ATT_TAMH][02] + nMargin                              // REFERENCE DetailCellSupplierIE
 	oFont    := aUltComp[ATT_FONT][02]                                                                 // REFERENCE DetailCellSupplierIE
@@ -868,14 +1037,11 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	/** = LINHA 002 ======================================================================================================================= **/
 	/** = BOX - SUPPLIER ================================================================================================================== **/
 	/** ======================================================= TELEFONE DO FORNECEDOR ==================================================== **/
-	cPicture := PesqPict("SA2", "A2_DDD")
-	cAux     := Posicione("SA2", 01, xFilial("SA2")+(cAliasSC7)->(C7_FORNECE+C7_LOJA), "A2_DDD")
-	cAux     := AllTrim( Transform(cAux, cPicture) )
-	cAux     := IIF(!Empty(cAux), "(" + cAux + ")" + Space(1), "")
-	cPicture := PesqPict("SA2","A2_TEL")
-	cAux     := cAux + Transform( Posicione("SA2", 01, xFilial("SA2")+(cAliasSC7)->(C7_FORNECE+C7_LOJA), "A2_TEL"), cPicture )
-	cText    := "Telefone:" + Space(1)
-	cText    := cText + AllTrim( cAux )                                                                // Telefone: (00) 9999-9999
+	cAux     := AllTrim(Posicione("SA2", 01, xFilial("SA2")+(cAliasSC7)->(C7_FORNECE+C7_LOJA), "A2_DDD"))
+	cAux     += AllTrim(Posicione("SA2", 01, xFilial("SA2")+(cAliasSC7)->(C7_FORNECE+C7_LOJA), "A2_TEL"))
+	cAux     := StrDelChr(cAux, {"-", "(", ")", " "}) //Retira "-", "(" e ")" antes de aplicar a mascara
+	cPicture := IIf(Len(cAux) < 11, "@R (99) 9999-9999", "@R (99) 99999-9999")
+	cText    := "Telefone: " + Transform(AllTrim(cAux), cPicture)                                      // Telefone: (00) 9999-9999
 	nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellSupplierName"})
 	nRow     := aElements[nItRef][ATT_POSV][02] + aElements[nItRef][ATT_FONT][02]:nHeight + nSpace     // REFERENCE DetailCellSupplierName
 	nCol     := aElements[nItRef][ATT_POSH][02] /* + nMargin */                                        // REFERENCE DetailCellSupplierName
@@ -886,30 +1052,34 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	/** = LINHA 002 ======================================================================================================================= **/
 	/** = BOX - SUPPLIER ================================================================================================================== **/
 	/** ========================================= ENDERECO EMAIL DO FORNECEDOR -- Pedido de Compra ======================================== **/
-	cPicture := PesqPict("SA2","A2_EMAIL")
-	cText    := "E-mail:" + Space(1)
-	if !Empty((cAliasSC7)->C7_XFORMAI)
-		cAux     := Transform(strtran((cAliasSC7)->C7_XFORMAI,' ',''), cPicture )
-	Else
-		cAux     := Transform( Posicione("SA2", 01, xFilial("SA2")+(cAliasSC7)->(C7_FORNECE+C7_LOJA), "A2_EMAIL"), cPicture )
-	endif
-	cAux   :=  AllTrim(cAux)
-	if !(cAliasSC1)->(EOF())
-		aMAux   := strtokarr((cAliasSC1)->C1_XREQMAI,';')
+
+	If !lEmailOk
+		aMAux   := strtokarr((cAliasSC7)->C7_XFORMAI,';')
 		nX := 1
 		For nX := 1 to Len(aMAux)
-							
-			if !(alltrim(aMaux[nX]) $ cAux)
-				If SubStr(cAux, len(cAux), 1) <>';'
-					cAux += ';' 
-				Endif
-				
-				cAux += alltrim(aMaux[nX])
-			EndIf
+			cAuxMail := alltrim(aMaux[nX])
+			If SubStr(alltrim(aMaux[nX]), Len(alltrim(aMaux[nX])), 1) == ';'
+				cAuxMail := SubStr(alltrim(aMaux[nX]),1, Len(alltrim(aMaux[nX]))-1)
+			Endif
+			aAdd(aColsMail,cAuxMail)
+			//cAux    := Alltrim(cAux) + Alltrim(Transform((cAliasSC1)->C1_XREQMAI, cPicture ))
+		Next nX
+
+		aMAux   := strtokarr((cAliasSC7)->C7_XREQMAI,';')
+		nX := 1
+		For nX := 1 to Len(aMAux)
+			cAuxMail := alltrim(aMaux[nX])
+			If SubStr(alltrim(aMaux[nX]), Len(alltrim(aMaux[nX])), 1) == ';'
+				cAuxMail := SubStr(alltrim(aMaux[nX]),1, Len(alltrim(aMaux[nX]))-1)
+			Endif
+			aAdd(aCCopMail,cAuxMail)
 			//cAux    := Alltrim(cAux) + Alltrim(Transform((cAliasSC1)->C1_XREQMAI, cPicture ))
 		Next nX
 	EndIf
 
+	cPicture := PesqPict("SA2","A2_EMAIL")
+	cText    := "E-mail:" + Space(1)
+	cAux     := Transform( Posicione("SA2", 01, xFilial("SA2")+(cAliasSC7)->(C7_FORNECE+C7_LOJA), "A2_EMAIL"), cPicture )
 	cText    := cText + AllTrim(cAux)
 	nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellSupplierCGC"})
 	nRow     := aElements[nItRef][ATT_POSV][02] + aElements[nItRef][ATT_FONT][02]:nHeight + nSpace     // REFERENCE DetailCellSupplierCGC
@@ -917,7 +1087,7 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	oFont    := aElements[nItRef][ATT_FONT][02]                                                        // REFERENCE DetailCellSupplierCGC
 	nWidth   := nTamCell * 070                                                                         // REFERENCE DetailCellSupplierCGC
 	aUltComp := AAddComponent(oReport,@aElements,"DetailCellSupplierMail",TYPE_TXT,cText,nRow,nCol,oFont,nWidth)
-	
+
 	/** = LINHA 002 ======================================================================================================================= **/
 	/** = BOX - SUPPLIER ================================================================================================================== **/
 	/** ======================================================= CONTRATO DO FORNECEDOR ==================================================== **/
@@ -1063,12 +1233,12 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	DbSeek(cEmpAnt + (cAliasSC7)->(C7_FILIAL))
 	cM0Cgc     := SM0->M0_CGC
 	cM0Insc    := SM0->M0_INSC
-	cM0EndCob  := SM0->M0_ENDCOB
-	cM0CplCob  := SM0->M0_COMPCOB
-	cM0BaiCob  := SM0->M0_BAIRCOB
-	cM0CidCob  := SM0->M0_CIDCOB
-	cM0EstCob  := SM0->M0_ESTCOB
-	cM0CepCob  := SM0->M0_CEPCOB
+	cM0EndCob  := Iif(UPPER(AllTrim(SM0->M0_ENDCOB))  =="NULL"," ",SM0->M0_ENDCOB  )
+	cM0CplCob  := Iif(UPPER(AllTrim(SM0->M0_COMPCOB)) =="NULL"," ",SM0->M0_COMPCOB )
+	cM0BaiCob  := Iif(UPPER(AllTrim(SM0->M0_BAIRCOB)) =="NULL"," ",SM0->M0_BAIRCOB )
+	cM0CidCob  := Iif(UPPER(AllTrim(SM0->M0_CIDCOB))  =="NULL"," ",SM0->M0_CIDCOB  )
+	cM0EstCob  := Iif(UPPER(AllTrim(SM0->M0_ESTCOB))  =="NULL"," ",SM0->M0_ESTCOB  )
+	cM0CepCob  := Iif(UPPER(AllTrim(SM0->M0_CEPCOB))  =="NULL"," ",SM0->M0_CEPCOB  )
 
 	/** = LINHA 001 ======================================================================================================================= **/
 	/** = BOX - BILLING =================================================================================================================== **/
@@ -1136,7 +1306,7 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	/** ====================================================== ENDERECO DE FATURAMENTO ==================================================== **/
 	cPicture := PesqPict("SA1", "A1_CEP")
 	cAux     := AllTrim(cM0EndCob)
-	cAux     := cAux + IIF(!Empty(cM0CplCob)," / "  + AllTrim(cM0CplCob),"")
+	cAux     := cAux + IIF(!Empty(cM0CplCob)," / "+AllTrim(cM0CplCob)," ")
 	cAux     := cAux + Space(2) + AllTrim(cM0BaiCob)
 	cAux     := cAux +   ", "   + AllTrim(cM0CidCob)
 	cAux     := cAux +   " - "  + AllTrim(cM0EstCob)
@@ -1155,38 +1325,40 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	/** = LINHA 002 ======================================================================================================================= **/
 	/** = BOX - BILLING =================================================================================================================== **/
 	/** ============================================================ FRETE (TIPO) ========================================================= **/
-	aCBoxFrete := {                    ;
-		{"C", "CIF"}                    , ;
-		{"F", "FOB"}                    , ;
-		{"T", "Por Conta Terceiros"}    , ;
-		{"R", "Por Conta Remetente"}    , ;
-		{"D", "Por Conta Destinatário"} , ;
-		{"S", "Sem Frete"}                ;
-		}
+	aCBoxFrete := {	{"C", "CIF"}                 , ;
+					{"F", "FOB"}                 , ;
+					{"T", "Por Conta Terceiros"} , ;
+					{"R", "Por Conta Remetente"} , ;
+					{"D", "Por Conta Destinatário"} , ;
+					{"S", "Sem Frete"} 				}
+
 	cXFCA := (cAliasSC7)->C7_XFCA
-    cText := "Frete: " + Space(1)
+	nOptFrete := AScan(aCBoxFrete, {|x| x[1] == (cAliasSC7)->(C7_TPFRETE)})
+
+    cText := "Incoterm: "
 	IF cXFCA = 'S'
 		cText += "FCA"
 	ELSE
 		cText += IIF(nOptFrete > 0, aCBoxFrete[nOptFrete][02] ,"")
 	ENDIF
-		nOptFrete := AScan(aCBoxFrete, {|x| x[1] == (cAliasSC7)->(C7_TPFRETE)})
-		//cText    := "Frete:" + Space(1)
-		//cText    := cText + IIF(nOptFrete > 0, aCBoxFrete[nOptFrete][02] ,"")
-		nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellBillingName"})
-		nRow     := aElements[nItRef][ATT_POSV][02] + aElements[nItRef][ATT_FONT][02]:nHeight + nSpace    // REFERENCE DetailCellBillingName
-		oFont    := aElements[nItRef][ATT_FONT][02]                                                       // REFERENCE DetailCellBillingName
-		nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellBillingPaymentTerm"})
-		nCol     := aElements[nItRef][ATT_POSH][02] /* + nMargin */                                       // REFERENCE DetailCellBillingPaymentTerm
-		nWidth   := aElements[nItRef][ATT_TAMH][02]                                                       // REFERENCE DetailCellBillingPaymentTerm
-		aUltComp := AAddComponent(oReport,@aElements,"DetailCellBillingFreightType",TYPE_TXT,cText,nRow,nCol,oFont,nWidth)
-	
+	//cText    := "Incoterm:" + Space(1)
+	//cText    := cText + IIF(nOptFrete > 0, aCBoxFrete[nOptFrete][02] ,"")
+	nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellBillingName"})
+	nRow     := aElements[nItRef][ATT_POSV][02] + aElements[nItRef][ATT_FONT][02]:nHeight + nSpace    // REFERENCE DetailCellBillingName
+	oFont    := aElements[nItRef][ATT_FONT][02]                                                       // REFERENCE DetailCellBillingName
+	nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellBillingPaymentTerm"})
+	nCol     := aElements[nItRef][ATT_POSH][02] /* + nMargin */                                       // REFERENCE DetailCellBillingPaymentTerm
+	nWidth   := aElements[nItRef][ATT_TAMH][02]                                                       // REFERENCE DetailCellBillingPaymentTerm
+	aUltComp := AAddComponent(oReport,@aElements,"DetailCellBillingFreightType",TYPE_TXT,cText,nRow,nCol,oFont,nWidth)
 
 	/** = LINHA 003 ======================================================================================================================= **/
 	/** = BOX - BILLING =================================================================================================================== **/
 	/** ============================================================== COMPRADOR ========================================================== **/
+
+	aCompInfo := RetInfoCom((cAliasSC7)->C7_FILIAL, (cAliasSC7)->C7_NUM)
+
 	cPicture := PesqPict("SY1","Y1_NOME")
-	cAux     := Transform( Posicione("SY1", 03, xFilial("SY1")+(cAliasSC7)->(C7_USER), "Y1_NOME"), cPicture ) // 03 - Y1_FILIAL+Y1_USER
+	cAux     := Transform(aCompInfo[1], cPicture )
 	cText    := "Comprador:" + Space(1)
 	cText    := cText + AllTrim( cAux )
 	nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellBillingAddress"})
@@ -1200,7 +1372,7 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	/** = BOX - BILLING =================================================================================================================== **/
 	/** =================================================== ENDERECO EMAIL DO COMPRADOR =================================================== **/
 	cPicture := PesqPict("SY1","Y1_EMAIL")
-	cAux     := Transform( Posicione("SY1", 03, xFilial("SY1")+(cAliasSC7)->(C7_USER), "Y1_EMAIL"), cPicture )
+	cAux     := Transform(aCompInfo[2], cPicture )
 	cText    := "E-mail:" + Space(1)
 	cText    := cText + AllTrim( cAux )
 	nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellSupplierMail"})
@@ -1210,14 +1382,29 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	nWidth   := nTamCell * 070
 	aUltComp := AAddComponent(oReport,@aElements,"DetailCellBillingPurchaserMail",TYPE_TXT,cText,nRow,nCol,oFont,nWidth)
 
+	If !lEmailOk
+
+		IF Empty((cAliasSC7)->C7_CONTRA) //Não inclui o e-mail do comprador caso seja proveniente de contrato - Chamado 000655
+
+			aAreas := {SC1->(GetArea()), SY1->(GetArea()), GetArea()}
+			SC1->(DbSetOrder(1))
+			If SC1->(DbSeek(FwXFilial("SC1", (cAliasSC7)->C7_FISCORI) + (cAliasSC7)->C7_NUMSC + (cAliasSC7)->C7_ITEMSC)) .And.;
+				!(Empty(SC1->C1_XCODCOM)) .And. SY1->(DbSeek(FwXFilial("SY1", (cAliasSC7)->C7_FISCORI) + SC1->C1_XCODCOM)) .And. !(Empty(SY1->Y1_EMAIL))
+				AAdd(aCCopMail, SY1->Y1_EMAIL)
+			EndIf
+			AEval(aAreas, {|area| RestArea(area)})
+			FwFreeArray(aAreas)
+
+		Endif
+	EndIf
+
 	/** = LINHA 003 ======================================================================================================================= **/
 	/** = BOX - BILLING =================================================================================================================== **/
 	/** ===================================================== TELEFONE CONTATO COMPRADOR ================================================== **/
-	cPicture := PesqPict("SY1","Y1_TEL")
-	cAux     := Posicione("SY1", 03, xFilial("SY1")+(cAliasSC7)->(C7_USER), "Y1_TEL")
-	cAux     := Iif(!Empty(cAux), Transform( cAux, cPicture ) , Space(0))
-	cText    := "Telefone:" + Space(1)
-	cText    := cText + AllTrim(cAux)
+	cAux     := AllTrim(aCompInfo[3])
+	cAux     := StrDelChr(cAux, {"-", "(", ")", " "}) //Retira "-", "(" e ")" antes de aplicar a mascara
+	cPicture := IIf(Len(cAux) < 11, "@R (99) 9999-9999", "@R (99) 99999-9999")
+	cText    := "Telefone: " + Transform(cAux, cPicture)
 	nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellBillingFreightType"})
 	nRow     := aElements[nItRef][ATT_POSV][02] + aElements[nItRef][ATT_FONT][02]:nHeight + nSpace    // REFERENCE DetailCellBillingFreightType
 	oFont    := aElements[nItRef][ATT_FONT][02]                                                       // REFERENCE DetailCellBillingFreightType
@@ -1273,7 +1460,11 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	OpenSM0()
 	DbSelectArea("SM0")
 	DbSetOrder(1) // M0_CODIGO+M0_CODFIL
-	DbSeek(cEmpAnt + (cAliasSC7)->(C7_FILIAL))
+	IF !Empty((cAliasSC7)->(C7_FILENT))
+		DbSeek(cEmpAnt + (cAliasSC7)->(C7_FILENT))
+	Else
+		DbSeek(cEmpAnt + (cAliasSC7)->(C7_FILIAL))
+	EndIf
 	cM0EndEnt := SM0->M0_ENDENT
 	cM0CplEnt := SM0->M0_COMPENT
 	cM0BaiEnt := SM0->M0_BAIRENT
@@ -1285,34 +1476,48 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	/** = BOX - DELIVERY ================================================================================================================== **/
 	/** ======================================================== ENDERECO DE ENTREGA ====================================================== **/
 	//-- FORMULAS (SM4) - BUSCA INFORMACOES DADOS DE ENTREGA
-	xM4EmpEnt := Posicione("SM4", 01, xFilial("SM4")+"D"+cEmpAnt, "M4_FORMULA") // 01 - M4_FILIAL+M4_CODIGO
-	xM4EmpEnt := &(xM4EmpEnt)
-	cAux      := ""
-	cM4EndEnt := ""
-	nItRef    := AScan(xM4EmpEnt,{|x|x[1]=="M0_ENDENT"})
-	If nItRef > 0
-		cM4EndEnt := xM4EmpEnt[nItRef][02]
-	EndIf
-	//-- REOTORNA DADOS DE ENTREGA - PREFERENCIA CADASTRO DE FORMULAS (SM4)
-	If nItRef == 0 .Or. Empty(cM4EndEnt)
-		cPicture := PesqPict("SA1", "A1_CEP")
 
-		cAux := AllTrim(cM0EndEnt)
-		If !Empty(cM0CplEnt)
-			cAux := cAux +   " / "  + AllTrim(cM0CplEnt)
+	cPicture := PesqPict("SA1", "A1_CEP")
+
+	If !Empty((cAliasSC7)->(C7_ENDENT))
+		cAux := AllTrim((cAliasSC7)->(C7_ENDENT))
+		If !Empty((cAliasSC7)->(C7_COMPENT))
+			cAux += " / "  +AllTrim((cAliasSC7)->(C7_COMPENT))
 		EndIf
-		cAux := cAux + Space(2) + AllTrim(cM0BaiEnt)
-		cAux := cAux +   ",  "  + AllTrim(cM0CidEnt)
-		cAux := cAux +   " - "  + AllTrim(cM0EstEnt)
-		If !Empty(cM0CepEnt)
-			cAux := cAux + Space(2) + "CEP:"
-			cAux := cAux + Space(1) + Transform(cM0CepEnt,cPicture)
+		cAux += Space(2) +AllTrim((cAliasSC7)->(C7_BAIRENT))
+		cAux += ",  "  +AllTrim((cAliasSC7)->(C7_CIDENT))
+		cAux += " - "  +AllTrim((cAliasSC7)->(C7_ESTENT))
+		If !Empty((cAliasSC7)->(C7_CEPENT))
+			cAux += + Space(2) + "CEP: "+Transform(AllTrim((cAliasSC7)->(C7_CEPENT)),cPicture)
+		EndIF
+	Else
+		xM4EmpEnt := Posicione("SM4", 01, xFilial("SM4")+"D"+cEmpAnt+Iif(!Empty((cAliasSC7)->(C7_FILENT)),(cAliasSC7)->(C7_FILENT),(cAliasSC7)->(C7_FILIAL)), "M4_FORMULA") // 01 - M4_FILIAL+M4_CODIGO
+		xM4EmpEnt := &(xM4EmpEnt)
+		cAux      := ""
+		cM4EndEnt := ""
+		nItRef    := AScan(xM4EmpEnt,{|x|x[1]=="M0_ENDENT"})
+		If nItRef > 0
+			cM4EndEnt := xM4EmpEnt[nItRef][02]
 		EndIf
-	ELSE
-		cAux  := cM4EndEnt
+		//-- REOTORNA DADOS DE ENTREGA - PREFERENCIA CADASTRO DE FORMULAS (SM4)
+		If nItRef == 0 .Or. Empty(cM4EndEnt)
+
+			cAux := AllTrim(cM0EndEnt)
+			If !Empty(cM0CplEnt)
+				cAux := cAux +   " / "  + AllTrim(cM0CplEnt)
+			EndIf
+			cAux := cAux + Space(2) + AllTrim(cM0BaiEnt)
+			cAux := cAux +   ",  "  + AllTrim(cM0CidEnt)
+			cAux := cAux +   " - "  + AllTrim(cM0EstEnt)
+			If !Empty(cM0CepEnt)
+				cAux := cAux + Space(2) + "CEP: "+ Transform(cM0CepEnt,cPicture)
+			EndIf
+		ELSE
+			cAux  := cM4EndEnt
+		EndIf
 	EndIf
 
-	cText    := "Endereço:" + Space(1)
+	cText    := "Endereço: "
 	cText    := cText + AllTrim( cAux )
 	nRow     := aUltComp[ATT_POSV][02] + nSpace                                                        // REFERENCE DetailBoxDelivery
 	nCol     := aUltComp[ATT_POSH][02] + nMargin                                                       // REFERENCE DetailBoxDelivery
@@ -1329,8 +1534,8 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	// If nItRef > 0
 	// 	cAux := xM4EmpEnt[nItRef][02]
 	// EndIf
-	cAux     := (cAliasSZV)->ZV_REQMAIL
-		
+	cAux     := (cAliasSC7)->(C7_XMAILRE)
+
 	cText    := "E-mail:" + Space(1)
 	cText    := cText + AllTrim( cAux )
 	nRow     := aUltComp[ATT_POSV][02] + aUltComp[ATT_FONT][02]:nHeight + nSpace                       // REFERENCE DetailCellDeliveryAddress
@@ -1349,13 +1554,12 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	// If nItRef > 0
 	// 	cAux := xM4EmpEnt[nItRef][02]
 	// EndIf
-	cAux     := (cAliasSZV)->ZV_REQFONE
-	cAux     := Iif(!Empty(cAux), Transform( cAux, PesqPict("SZV","ZV_REQFONE") ), Space(0))
-
-	cText    := "Telefone:" + Space(1)
-	cText    := cText + AllTrim(cAux)
+	cAux     := StrDelChr(AllTrim((cAliasSC7)->(C7_XREQFON)), {"-", "(", ")", " "}) //Retira "-", "(" e ")" antes de aplicar a mascara
+	cPicture := IIf(Len(cAux) < 11, "@R (99) 9999-9999", "@R (99) 99999-9999")
+	cText    := "Telefone: " + Transform(cAux, cPicture)
 	nRow     := aUltComp[ATT_POSV][02]                                                                // REFERENCE DetailCellDeliveryMail
 	nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailCellBillingIE"})
+
 	nCol     := aElements[nItRef][ATT_POSH][02]                                                       // REFERENCE DetailCellBillingIE
 	oFont    := aUltComp[ATT_FONT][02]                                                                // REFERENCE DetailCellDeliveryMail
 	nItRef   := AScan(aElements, {|aItem| aItem[ATT_NAME][02] == "DetailBoxBilling"})
@@ -1371,7 +1575,7 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	// If nItRef > 0
 	// 	cAux := xM4EmpEnt[nItRef][02]
 	// EndIf
-	cAux     := (cAliasSZV)->ZV_REQUISI
+	cAux     := (cAliasSC7)->(C7_XREQUIS)
 
 	cText    := "Contato de Entrega:" + Space(1)
 	cText    := cText + AllTrim(cAux)
@@ -1390,18 +1594,18 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	If Empty(cPathInServer)
 		IncRegua()
 	EndIf
-	
+
 	//-- DADOS ADICIONAIS NAO RETORNADOS POR FWLoadSM0()
 	OpenSM0()
 	DbSelectArea("SM0")
 	DbSetOrder(1) // M0_CODIGO+M0_CODFIL
 	DbSeek(cEmpAnt + (cAliasSC7)->(C7_FILIAL))
-	cM0EndCOB := SM0->M0_ENDCOB
-	cM0CplCOB := SM0->M0_COMPCOB
-	cM0BaiCOB := SM0->M0_BAIRCOB
-	cM0CidCOB := SM0->M0_CIDCOB
-	cM0EstCOB := SM0->M0_ESTCOB
-	cM0CepCOB := SM0->M0_CEPCOB
+	cM0EndCOB := Iif(UPPER(AllTrim(SM0->M0_ENDCOB)) =="NULL"," ",SM0->M0_ENDCOB )
+	cM0CplCOB := Iif(UPPER(AllTrim(SM0->M0_COMPCOB))=="NULL"," ",SM0->M0_COMPCOB)
+	cM0BaiCOB := Iif(UPPER(AllTrim(SM0->M0_BAIRCOB))=="NULL"," ",SM0->M0_BAIRCOB)
+	cM0CidCOB := Iif(UPPER(AllTrim(SM0->M0_CIDCOB)) =="NULL"," ",SM0->M0_CIDCOB )
+	cM0EstCOB := Iif(UPPER(AllTrim(SM0->M0_ESTCOB)) =="NULL"," ",SM0->M0_ESTCOB )
+	cM0CepCOB := Iif(UPPER(AllTrim(SM0->M0_CEPCOB)) =="NULL"," ",SM0->M0_CEPCOB )
 
 	oJsonCob := JsonObject():New()
 	// oJsonCob:fromJson('{' ;
@@ -1459,11 +1663,11 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	/** = BOX - PAYMENT =================================================================================================================== **/
 	/** =================================================== DADOS DA EMPRESA - COBRANCA =================================================== **/
 	//-- FORMULAS (SM4) - BUSCA INFORMACOES DADOS DE ENTREGA - CADASTRO DE FORMULAS
-	cAux     := AllTrim(cM0EndCob) + IIF(!Empty(cM0CplCob)," / " + AllTrim(cM0CplCob),"")
+	cAux     := AllTrim(cM0EndCob) + IIF(!Empty(cM0CplCOB)," / " + AllTrim(cM0CplCOB)," ")
 	If !Empty(oJsonCob:GetJsonText("address"))
 		cAux := oJsonCob:GetJsonText("address")
 		cAux += IIF(!Empty(oJsonCob:GetJsonText("number")),","+Space(1),"") + oJsonCob:GetJsonText("number")
-		cAux += IIF(!Empty(oJsonCob:GetJsonText("complement")),Space(1)+"/"+Space(1),"") + oJsonCob:GetJsonText("complement")
+		cAux += Iif(UPPER(AllTrim(oJsonCob:GetJsonText("complement")))=="NULL"," ",IIF(!Empty(oJsonCob:GetJsonText("complement"))," / ","")+oJsonCob:GetJsonText("complement"))
 	EndIf
 	// nItRef   := AScan(xM4EmpCob,{|x|x[1]=="M0_ENDCOB"})
 	// If nItRef > 0
@@ -1549,7 +1753,7 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	If !Empty(oJsonCob:GetJsonText("zipCode"))
 		cAux := oJsonCob:GetJsonText("zipCode")
 	EndIf
-	cPicture := PesqPict("SA1", "A1_CEP") 
+	cPicture := PesqPict("SA1", "A1_CEP")
 	cAux     := Transform(cAux, cPicture)
 	// nItRef   := AScan(xM4EmpCob,{|x|x[1]=="M0_CEPCOB"})
 	// If nItRef > 0 .And. !Empty(xM4EmpCob[nItRef][02])
@@ -1628,9 +1832,9 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	If Empty(cPathInServer)
 		IncRegua()
 	EndIf
-	
+
 	//SecTotals(@oReport,@lEnd,@aElements,@oColumns,aTotals,@nLine) //,lNewPage,nPageCount)
-	SecTotals(@oReport,@lEnd,@aElements,@oColumns,aTotals,@nLine,Nil,Nil,Nil,Nil,lBotao)	
+	SecTotals(@oReport,@lEnd,@aElements,@oColumns,aTotals,@nLine,Nil,Nil,Nil,Nil,lBotao)
 
 
 	/** =================================================================================================================================== **/
@@ -1639,7 +1843,7 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	If Empty(cPathInServer)
 		IncRegua()
 	EndIf
-	
+
 	SecObsPC(@oReport,@lEnd,@aElements,@nLine) //,lNewPage,nPageCount)
 
 
@@ -1649,8 +1853,10 @@ STATIC FUNCTION ReportCab(oReport,aElements,lEnd,nPosV,nFolha,nFolhas,nLine,nBas
 	If Empty(cPathInServer)
 		IncRegua()
 	EndIf
-	
-	PrtTermsPC(@oReport,@lEnd,@aElements) //,nPageCount)
+
+	If GetNewPar("CAO_IMPTRMO",.F.)
+		PrtTermsPC(@oReport,@lEnd,@aElements) //,nPageCount)
+	EndIf
 
 RETURN()
 
@@ -1695,7 +1901,7 @@ STATIC FUNCTION SecItems(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,
 	LOCAL aIt_ICMSST := {}
 	LOCAL aIt_TOTAL  := {}
 	LOCAL aIt_DESC   := {}
-	LOCAL aIt_FRETE  := {}
+	//LOCAL aIt_FRETE  := {}
 	LOCAL aIt_PRUICM := {}
 
 	LOCAL cAux
@@ -1721,6 +1927,25 @@ STATIC FUNCTION SecItems(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,
 	LOCAL nTotLnObs  := 000
 	LOCAL cItemObsM  := ""
 	LOCAL cObsLinha  := ""
+	Local cFS_CZCR01A	:= ""
+
+	//Id 954 - Criação de variáveis para possibilitar alteração via debug
+	Local nItem		As Numeric
+	Local nProd		As Numeric
+	Local nNCMI		As Numeric
+	Local nDtEnt	As Numeric
+	Local nQuant	As Numeric
+	Local nUM		As Numeric
+	Local nPrcUn	As Numeric
+	Local nPRICMS	As Numeric
+	Local nBICMS	As Numeric
+	Local nPCICMS	As Numeric
+	Local nVICMS	As Numeric
+	Local nPCIPI	As Numeric
+	Local nVIPI		As Numeric
+	Local nBICMSS	As Numeric
+	Local nVICMSS	As Numeric
+	Local nPTICMS	As Numeric
 
 	DEFAULT aItemPC    := {}
 	DEFAULT oColumns   := {}
@@ -1762,22 +1987,41 @@ STATIC FUNCTION SecItems(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,
 	/** ============================================== COLUNAS - PARAMETROS TAMANHO E POSICAO ============================================= **/
 	/** =================================================================================================================================== **/
 	If Len(oColumns) < 1
+		//Id 954 - Variáveis com tamanhos das colunas
+		nItem	:= 005 //antes 006
+		nProd	:= 025
+		nNCMI	:= 009 //antes 010
+		nDtEnt	:= 010 //antes 012
+		nQuant	:= 012 //antes 010
+		nUM		:= 005
+		nPrcUn	:= 012
+		nPRICMS	:= 011
+		nBICMS	:= 012 //antes 010
+		nPCICMS	:= 007
+		nVICMS	:= 011
+		nPCIPI	:= 006
+		nVIPI	:= 011
+		nBICMSS	:= 011
+		nVICMSS := 010
+		nPTICMS	:= 013
+
 		//-- oColumns { nRow, nCol, nHeight, nWidth, nCell, nAlignHorz }
-		Aadd(oColumns, {000, (nCellLeft += 000), 006, (nCellCount += 006), 006, ALIGNCENT }) // Item
-		Aadd(oColumns, {000, (nCellLeft += 006), 006, (nCellCount += 040), 040, ALIGNLEFT }) // Material/Serviço
-		Aadd(oColumns, {000, (nCellLeft += 040), 006, (nCellCount += 007), 007, ALIGNCENT }) // NCM / ISS
-		Aadd(oColumns, {000, (nCellLeft += 007), 006, (nCellCount += 010), 010, ALIGRIGHT }) // Quant.
-		Aadd(oColumns, {000, (nCellLeft += 010), 006, (nCellCount += 005), 005, ALIGNCENT }) // UM
-		Aadd(oColumns, {000, (nCellLeft += 005), 006, (nCellCount += 012), 012, ALIGRIGHT }) // Preço Unit. PIS/COFINS
-		Aadd(oColumns, {000, (nCellLeft += 012), 006, (nCellCount += 011), 011, ALIGRIGHT }) // Preço Unit. c/ ICMS
-		Aadd(oColumns, {000, (nCellLeft += 011), 006, (nCellCount += 010), 010, ALIGRIGHT }) // Base ICMS
-		Aadd(oColumns, {000, (nCellLeft += 010), 006, (nCellCount += 007), 007, ALIGRIGHT }) // % ICMS
-		Aadd(oColumns, {000, (nCellLeft += 007), 006, (nCellCount += 011), 011, ALIGRIGHT }) // Valor ICMS
-		Aadd(oColumns, {000, (nCellLeft += 011), 006, (nCellCount += 006), 006, ALIGRIGHT }) // % IPI
-		Aadd(oColumns, {000, (nCellLeft += 006), 006, (nCellCount += 011), 011, ALIGRIGHT }) // Valor IPI
-		Aadd(oColumns, {000, (nCellLeft += 011), 006, (nCellCount += 011), 011, ALIGRIGHT }) // Base ICMSST
-		Aadd(oColumns, {000, (nCellLeft += 011), 006, (nCellCount += 010), 010, ALIGRIGHT }) // Valor ICMSST
-		Aadd(oColumns, {000, (nCellLeft += 010), 006, (              013), 013, ALIGRIGHT }) // Preço Total c/ ICMS
+		AAdd(oColumns, {000, (nCellLeft += 000),		006, (nCellCount += nItem),		nItem,		ALIGNCENT}) // Item
+		AAdd(oColumns, {000, (nCellLeft += nItem),		006, (nCellCount += nProd),		nProd,		ALIGNLEFT}) // Material/Serviço
+		AAdd(oColumns, {000, (nCellLeft += nProd),		006, (nCellCount += nNCMI),		nNCMI,		ALIGNCENT}) // NCM / ISS
+		AAdd(oColumns, {000, (nCellLeft += nNCMI),		006, (nCellCount += nDtEnt),	nDtEnt,		ALIGNCENT}) // Data Entrega
+		AAdd(oColumns, {000, (nCellLeft += nDtEnt),		006, (nCellCount += nQuant),	nQuant,		ALIGRIGHT}) // Quant.
+		AAdd(oColumns, {000, (nCellLeft += nQuant),		006, (nCellCount += nUM),		nUM,		ALIGNCENT}) // UM
+		AAdd(oColumns, {000, (nCellLeft += nUM),		006, (nCellCount += nPrcUn),	nPrcUn,		ALIGRIGHT}) // Preço Unit. PIS/COFINS
+		AAdd(oColumns, {000, (nCellLeft += nPrcUn),		006, (nCellCount += nPRICMS),	nPRICMS,	ALIGRIGHT}) // Preço Unit. c/ ICMS
+		AAdd(oColumns, {000, (nCellLeft += nPRICMS),	006, (nCellCount += nBICMS), 	nBICMS,		ALIGRIGHT}) // Base ICMS
+		AAdd(oColumns, {000, (nCellLeft += nBICMS),		006, (nCellCount += nPCICMS),	nPCICMS,	ALIGRIGHT}) // % ICMS
+		AAdd(oColumns, {000, (nCellLeft += nPCICMS),	006, (nCellCount += nVICMS),	nVICMS,		ALIGRIGHT}) // Valor ICMS
+		AAdd(oColumns, {000, (nCellLeft += nVICMS),		006, (nCellCount += nPCIPI),	nPCIPI,		ALIGRIGHT}) // % IPI
+		AAdd(oColumns, {000, (nCellLeft += nPCIPI),		006, (nCellCount += nVIPI),		nVIPI,		ALIGRIGHT}) // Valor IPI
+		AAdd(oColumns, {000, (nCellLeft += nVIPI),		006, (nCellCount += nBICMSS),	nBICMSS,	ALIGRIGHT}) // Base ICMSST
+		AAdd(oColumns, {000, (nCellLeft += nBICMSS),	006, (nCellCount += nVICMSS),	nVICMSS,	ALIGRIGHT}) // Valor ICMSST
+		AAdd(oColumns, {000, (nCellLeft += nVICMSS),	006, (              nPTICMS),	nPTICMS,	ALIGRIGHT}) // Preço Total c/ ICMS
 	EndIf
 
 	/** =================================================================================================================================== **/
@@ -1810,7 +2054,7 @@ STATIC FUNCTION SecItems(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,
 		aIt_ICMSST := {}
 		aIt_TOTAL  := {}
 		aIt_DESC   := {}
-		aIt_FRETE  := {}
+		//aIt_FRETE  := {}
 		aIt_PRUICM := {}
 	EndIf
 
@@ -1824,116 +2068,132 @@ STATIC FUNCTION SecItems(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,
 		/** =================================================================================================================================== **/
 		/** ========================================================= ITEM - VALORES ========================================================== **/
 		/** = FRETE =========================================================================================================================== **/
-		Aadd(aIt_FRETE , IIf((cAliasSC7)->(C7_FRETE ) > 0, (cAliasSC7)->(C7_FRETE ),(cAliasSC7)->(C7_VALFRE)) )
+		// 000690
+//		Aadd(aIt_FRETE , IIf((cAliasSC7)->(C7_FRETE ) > 0, (cAliasSC7)->(C7_FRETE ),(cAliasSC7)->(C7_VALFRE)) )
+//		nTotFrete += IIf((cAliasSC7)->(C7_FRETE ) > 0, (cAliasSC7)->(C7_FRETE ),(cAliasSC7)->(C7_VALFRE))+(cAliasSC7)->(C7_SEGURO)+(cAliasSC7)->(C7_DESPESA)
+		nTotFrete += IIf((cAliasSC7)->(C7_VALFRE ) > 0, (cAliasSC7)->(C7_VALFRE ),(cAliasSC7)->(C7_SEGURO+C7_DESPESA))
+
 		/** = DESCONTO ======================================================================================================================== **/
 		Aadd(aIt_DESC  , (cAliasSC7)->(C7_VLDESC) )
 		/** = VALOR IPI ======================================================================================================================= **/
-		Aadd(aIt_IPI   , (cAliasSC7)->(C7_VALIPI) )
+		Aadd(aIt_IPI, (cAliasSC7)->(C7_VALIPI) )
 		/** = VALOR ICMSST ==================================================================================================================== **/
 		Aadd(aIt_ICMSST, (cAliasSC7)->(C7_VALSOL) )
 		/** = PRECO TOTAL (C/IMPOSTOS) ======================================================================================================== **/
 		Aadd(aIt_TOTAL , (cAliasSC7)->(C7_TOTAL ) )
 
 		/** = ITEM ============================================================================================================================ **/
-		Aadd(aItemPC   , (cAliasSC7)->(C7_ITEM  ) )
+		Aadd(aItemPC, (cAliasSC7)->(C7_ITEM  ) )
 
 		/** ========================================================= ITEM - LINHA 01 ========================================================= **/
-		/** = MATERIAL/SERVICO ================================================================================================================ **/
+		/** = CODIGO PRODUTO ================================================================================================================ **/
 		cPicture := PesqPict("SC7", "C7_PRODUTO")
 		cText    := AllTrim( Transform((cAliasSC7)->(C7_PRODUTO),cPicture) )
-		cText    := cText + Space(1) + "-" + Space(1)
-		cText    := cText + AllTrim( (cAliasSC7)->(C7_DESCRI) )
-		Aadd(aItemPC   , cText                                                                  )
+//		cText    := cText + Space(1) + "-" + Space(1)
+//		cText    := cText + AllTrim((cAliasSC7)->(C7_DESCRI) )
+		Aadd(aItemPC, cText)
 
 		/** = NCM / ISS ======================================================================================================================= **/
 		cText     := ""
-		//-- C7_TEC - SEMPRE VAZIO - MESMA DESCRICAO DO B1_POSIPI. CAMPO DEVE SER UTILIZADO POR ALGUM MODULO/SEGMENTO ESPECIFICO
-		// If !Empty((cAliasSC7)->(C7_TEC))
-		// 	cText     := Transform( (cAliasSC7)->(C7_TEC    ) , PesqPict("SC7", "C7_TEC    ") )
-		// ElseIf !Empty((cAliasSC7)->(B1_POSIPI))
-			cText     := Transform( (cAliasSC7)->(B1_POSIPI ) , PesqPict("SB1", "B1_POSIPI ") )
-		// EndIf
-		Aadd(aItemPC   , cText                                                                  )
 
-		/** = QUANT. ========================================================================================================================== **/
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_QUANT  ) , PesqPict("SC7", "C7_QUANT"  ) ) )
-		Aadd(aItemPC   , cText                                                                  )
+		cFS_CZCR01A	:= SuperGetMV( "FS_CZCR01A"	,.f.	,"00000000|99999999|")
 
-		/** = UM ============================================================================================================================== **/
-		Aadd(aItemPC   , (cAliasSC7)->(C7_UM     )                                              )
+		If Alltrim((cAliasSC7)->(B1_POSIPI ) ) $ cFS_CZCR01A
+			cText     := Transform((cAliasSC7)->(B1_CODISS), PesqPict("SB1", "B1_CODISS") )
+		Else
+			cText     := Transform((cAliasSC7)->(B1_POSIPI), PesqPict("SB1", "B1_POSIPI") )
+		Endif
 
-		/** = PRECO UNIT. PIS/COFINS ========================================================================================================== **/
-		nCalcVal  := ( (cAliasSC7)->(C7_PRECO  ) * (1 - (cAliasSC7)->(C7_PICM   )/100) )
-		cText     := LTrim( Transform( Round( nCalcVal, 02 )     , "@E 99,999,999.99"       ) )
-		Aadd(aItemPC   , cText                                                                  )
+		Aadd(aItemPC, cText )
 
-		/** = PRECO UNIT. C/ ICMS ============================================================================================================= **/
-		// nCalcVal  := ( (cAliasSC7)->(C7_VALICM) / (cAliasSC7)->(C7_QUANT) )
-		// nCalcVal  := nCalcVal + (cAliasSC7)->(C7_PRECO)
-		// cText     := LTrim( Transform( nCalcVal                  , "@E 99,999,999.99"       ) )
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_PRECO  ) , "@E 99,999,999.99"       ) )
-		Aadd(aIt_PRUICM, nCalcVal )
-		Aadd(aItemPC   , cText                                                                  )
-
-		/** = BASE ICMS ======================================================================================================================= **/
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_BASEICM) , "@E 99,999,999.99"       ) )
-		Aadd(aItemPC   , cText                                                                  )
-
-		/** = % ICMS ========================================================================================================================== **/
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_PICM   ) , "@E 99,999,999.99"       ) )
-		Aadd(aItemPC   , cText                                                                  )
-
-		/** = VALOR ICMS ====================================================================================================================== **/
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_VALICM ) , "@E 99,999,999.99"       ) )
-		Aadd(aItemPC   , cText                                                                  )
-
-		/** = % IPI =========================================================================================================================== **/
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_IPI    ) , "@E 99,999,999.99"       ) )
-		Aadd(aItemPC   , cText                                                                  )
-
-		/** = VALOR IPI ======================================================================================================================= **/
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_VALIPI ) , "@E 99,999,999.99"       ) )
-		Aadd(aItemPC   , cText                                                                  )
-
-		/** = BASE ICMSST ===================================================================================================================== **/
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_BASESOL) , "@E 99,999,999.99"       ) )
-		Aadd(aItemPC   , cText                                                                  )
-
-		/** = VALOR ICMSST ==================================================================================================================== **/
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_VALSOL ) , "@E 99,999,999.99"       ) )
-		Aadd(aItemPC   , cText                                                                  )
-
-		/** = PRECO TOTAL (C/IMPOSTOS) ======================================================================================================== **/
-		cText     := LTrim( Transform( (cAliasSC7)->(C7_TOTAL  ) , "@E 99,999,999.99"       ) )
-		Aadd(aItemPC   , cText                                                                  )
-
-		/** ========================================================= ITEM - LINHA 02 ========================================================= **/
-		/** = DATA DE ENTREGA ================================================================================================================= **/
+		/** ========================================================= ITEM - LINHA 01 ========================================================= **/
+		/** = MATERIAL/SERVICO ================================================================================================================ **/
 		cText      := DtoC((cAliasSC7)->(C7_DATPRF ))
 		cText      := Replace( cText , "/", ".")
-		Aadd(aItemPC   , "Data de entrega:" + Space(1) + cText                                  )
+		Aadd(aItemPC, cText              )
+
+		/** = QUANT. ========================================================================================================================== **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_QUANT), PesqPict("SC7", "C7_QUANT"  ) ) )
+		Aadd(aItemPC, cText)
+
+		/** = UM ============================================================================================================================== **/
+		Aadd(aItemPC, (cAliasSC7)->(C7_UM     ))
+
+		/** = PRECO UNIT. PIS/COFINS ========================================================================================================== **/
+		nCalcVal  := ((cAliasSC7)->(C7_PRECO  ) * (1 - (cAliasSC7)->(C7_PICM   )/100) )
+		cText     := LTrim( Transform( Round( nCalcVal, 02 )  , PesqPict("SC7", "C7_PRECO")))
+		Aadd(aItemPC, cText)
+
+		/** = PRECO UNIT. C/ ICMS ============================================================================================================= **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_PRECO), PesqPict("SC7", "C7_PRECO")))
+		Aadd(aIt_PRUICM, nCalcVal )
+		Aadd(aItemPC, cText)
+
+		/** = BASE ICMS ======================================================================================================================= **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_BASEICM) , PesqPict("SC7", "C7_BASEICM")))
+		Aadd(aItemPC, cText)
+
+		/** = % ICMS ========================================================================================================================== **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_PICM ), PesqPict("SC7", "C7_PICM")))
+		Aadd(aItemPC, cText)
+
+		/** = VALOR ICMS ====================================================================================================================== **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_VALICM), PesqPict("SC7", "C7_VALICM")))
+		Aadd(aItemPC, cText)
+
+		/** = % IPI =========================================================================================================================== **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_IPI  ), PesqPict("SC7", "C7_IPI")))
+		Aadd(aItemPC, cText)
+
+		/** = VALOR IPI ======================================================================================================================= **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_VALIPI), PesqPict("SC7", "C7_VALIPI")))
+		Aadd(aItemPC, cText)
+
+		/** = BASE ICMSST ===================================================================================================================== **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_BASESOL) , PesqPict("SC7", "C7_BASESOL")))
+		Aadd(aItemPC, cText)
+
+		/** = VALOR ICMSST ==================================================================================================================== **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_VALSOL), PesqPict("SC7", "C7_VALSOL")))
+		Aadd(aItemPC, cText)
+
+		/** = PRECO TOTAL (C/IMPOSTOS) ======================================================================================================== **/
+		cText     := LTrim( Transform((cAliasSC7)->(C7_TOTAL), PesqPict("SC7", "C7_TOTAL")))
+		Aadd(aItemPC, cText)
+
+		/** ========================================================= ITEM - LINHA 02 ========================================================= **/
+		/** = MATERIAL/SERVICO ================================================================================================================ **/
+		If ((cAliasSC7)->(FieldPos("C7_DESCRI")) > 0)
+			Aadd(aItemPC, AllTrim((cAliasSC7)->(C7_DESCRI)))
+		EndIf
 
 		/** ========================================================= ITEM - LINHA 03 ========================================================= **/
 		/** = OBSERVACOES / DESCRICAO LONGA =================================================================================================== **/
 		//  === CAMPO CUSTOMIZADO ==============================  //
 		//  ===== C7_XDESCL1 C 254, 000 Descricao Longa 1 ======  //
 		If ((cAliasSC7)->(FieldPos("C7_XDESCL1")) > 0)
-			Aadd(aItemPC   , AllTrim( (cAliasSC7)->(C7_XDESCL1) )                               )
+			Aadd(aItemPC, AllTrim((cAliasSC7)->(C7_XDESCL1)))
 		EndIf
 
-		/** ========================================================= ITEM - LINHA 04 ========================================================= **/
-		/** = OBSERVACOES / DESCRICAO LONGA =================================================================================================== **/
-		//  === CAMPO CUSTOMIZADO ==============================  //
-		//  ===== C7_XDESCL2 C 254, 000 Descricao Longa 2 ======  //
-		If ((cAliasSC7)->(FieldPos("C7_XDESCL2")) > 0)
-			Aadd(aItemPC   , AllTrim( (cAliasSC7)->(C7_XDESCL2) )                               )
-		EndIf
+		/** ========================================================= ITEM - LINHA 03 ========================================================= **/
+		/** = DATA DE ENTREGA ================================================================================================================= **/
+//		cText      := DtoC((cAliasSC7)->(C7_DATPRF ))
+//		cText      := Replace( cText , "/", ".")
+//		Aadd(aItemPC, "Data de entrega:" + Space(1) + cText              )
 
 		/** ========================================================= ITEM - LINHA 05 ========================================================= **/
 		/** = OBSERVACOES DO ITEM ============================================================================================================= **/
 		//  ===== C7_OBSM    M 050, 000 Observacoes do item ====  //
-		SC7->( DBGoTo( (cAliasSC7)->(SC7RECNO) ) )
-		Aadd(aItemPC   , AllTrim(SC7->C7_OBSM   )                                               )
+
+		cItemObsM  := TrataTexto((cAliasSC7)->(C7_XOBSCTO)) //GAP073 - NICOLAS LIMA
+		nTotLnObs  := MLCount(cItemObsM, nLnTamChar) // TODO LINHA VAZIA RETORNA > 0 (?)
+
+		//-- LINHA 195 CARACTERES
+		For i := 1 To nTotLnObs
+			//-- RETORNA LINHA SEM QUEBRAR PALAVRA
+			cObsLinha  := MemoLine(cItemObsM, nLnTamChar, i)
+			aAdd(aItemPC,cObsLinha)
+		Next i
 
 		/** =================================================================================================================================== **/
 		/** =============================================== ITEM - ESPACO DISPONIVEL NA PAGINA ================================================ **/
@@ -1983,7 +2243,7 @@ STATIC FUNCTION SecItems(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,
 		nLine       := nLine + oFont:nHeight + nSpaceLine
 
 		nRow        := nLine
-		nCol        := oBoxItems[ATT_POSH][02] + (nMargin * (oColumns[02][02] +07))
+		nCol        := oBoxItems[ATT_POSH][02] + (nMargin * (oColumns[02][02]))
 		nHeight     := NIL
 		nWidth      := MAXBOXH - nCol - nMargin
 		nClrText    := NIL
@@ -2007,7 +2267,7 @@ STATIC FUNCTION SecItems(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,
 		nTotLnObs  := 000
 
 		//-- PARAMETROS DO OBJETO DA LINHA DE OBSERVACAO
-		nCol       := aUltComp[ATT_POSH][02]
+		nCol       := oBoxItems[ATT_POSH][02] + (nMargin * (oColumns[02][02]))
 		oFont      := oFontItem
 		nWidth     := oBoxItems[ATT_TAMH][02] - nCol - nMargin
 		nHeight    := NIL
@@ -2057,7 +2317,7 @@ STATIC FUNCTION SecItems(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage,
 
 	EndDo
 
-	aTotals := { aIt_IPI, aIt_ICMSST, aIt_PRUICM, aIt_DESC, aIt_FRETE }
+	aTotals := { aIt_IPI, aIt_ICMSST, aIt_PRUICM, aIt_DESC /*, aIt_FRETE*/ }
 RETURN()
 
 
@@ -2182,14 +2442,10 @@ STATIC FUNCTION SecItemTit(oReport,lEnd,aElements,oColumns,nLine,lNewPage,nPageC
 	// 	Aadd(oColumns, {000, (nCellLeft += 010), 006, (              013), 013, ALIGRIGHT }) // Preço Total c/ ICMS
 	// EndIf
 
-	aItCabL1    := {                                                                                                   ;
-		"Item"	, "Material/Serviço", "NCM / "	, "Quant."	 , "UM"		, "Preço Unit. ", "Preço Unit. ", "Base ICMS", ;
-		"% ICMS", "Valor ICMS"		, "% IPI"	, "Valor IPI", "Base "	, "Valor "		, "Preço Total "               ;
-		}
-	aItCabL2    := {                                                                                                   ;
-		""		, ""				, "ISS"		, ""		 , ""		, "PIS/COFINS"	, "c/ ICMS"		, ""		 , ;
-		""		, ""				, ""		, ""		 , "ICMSST"	, "ICMSST"		, "c/ ICMS"                    ;
-		}
+	aItCabL1    := {"Item"	, "Código" , "NCM"	  , "Dt.Entrega", "Quant.", "UM"		, "Preço Unit. ", "Preço Unit. ", ;
+					"Base ICMS", "% ICMS" , "Valor ICMS" , "% IPI"	, "Valor IPI", "Base "	, "Valor "	 , "Preço Total "  }
+	aItCabL2    := {""		, ""	   , "ISS"		 , ""       , ""		 , ""		, "PIS/COFINS"	, "c/ ICMS"		, ;
+					""		, ""		  , ""			 , ""		, ""		 , "ICMSST"	, "ICMSST"	 , "c/ ICMS"       }
 
     For i := 01 To (Len(oColumns))
         If lEnd
@@ -2264,7 +2520,7 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 	LOCAL nTotICMST  := 0
 	LOCAL nTotItems  := 0
 	LOCAL nTotDesc   := 0
-	LOCAL nTotFrete  := 0
+	//	LOCAL nTotFrete  := 0
 	LOCAL nValTotPC  := 0
 
 	LOCAL nItRef     := 000
@@ -2293,7 +2549,7 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 	LOCAL nClrText
 	LOCAL nAlignH    := ALIGNLEFT
 	LOCAL nAlignV    := VALIGSUP
-	
+
 	LOCAL cMoedaSimb
 
 	LOCAL oSecTotals := {}
@@ -2333,10 +2589,10 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 		If (cAliasSC7)->(EOF())
 			(cAliasSC7)->(DBGoTop())
 		EndIf
- 
+
 		/** MATA120 ** CALCULA TOTAIS E IMPOSTOS **/
 		// MaFisEnd()
-		If ! MaFisFound("NF")  //MaFisFound("IT",N) //  
+		If ! MaFisFound("NF")  //MaFisFound("IT",N) //
 			/** =================================================================================================================================== **/
 			/** =================================== MONTAGEM DO aHeader E aCols ATRAVES DA FUNCAO FillGetDados ==================================== **/
 			/** =================================================================================================================================== **/
@@ -2372,14 +2628,14 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 				/** === MATA120.PRX Executa o Refresh do Folder === */
 				/** === ExpA1 = Array com os valores do Rodape  === */
 				/** =============================================== */
-				A120Refresh(@aValores) 
+				A120Refresh(@aValores)
 			Next nX
 		EndIf
 
-		MaFisEnd() 
+		MaFisEnd()
 
 	EndIf
- 
+
 
     If nPageCount == 000
         nPageCount := ATail(aElements)[ATT_PAGE][02]
@@ -2447,7 +2703,7 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 	AScan(aTotals[04], {|nValDesc  | nTotDesc  := nTotDesc  + nValDesc   })
 
     /* ----------------------- VALOR TOTAL FRETE ----------------------- */
-	AScan(aTotals[05], {|nValFrete | nTotFrete := nTotFrete + nValFrete  })
+	//	AScan(aTotals[05], {|nValFrete | nTotFrete := nTotFrete + nValFrete  })
 
     // ===================== VALOR TOTAL DO PEDIDO ===================== //
 	nValTotPC := nTotItems + nTotIPI + nTotICMST + nTotFrete - nTotDesc
@@ -2528,7 +2784,7 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 			nTotIPI   := nTotIPI + aValores[IMPOSTOS][i][05]
 		EndIf
 	Next i
-	cText     := Transform(nTotIPI, "@E 99,999,999.99")
+	cText     := Transform(nTotIPI, PesqPict("SC7", "C7_VALIPI"  ))
 	// oReport:SayAlign(nRow, nCol, cText, oFont, nTextWidth, nHeight, nClrText, nAlignH, nAlignV)
     cAux      := "TotalsValueSumIPI"
     aUltComp  := AAddComponent(oReport,@aElements,cAux,TYPE_TXT,cText,nRow,nCol,oFont,nWidth,nHeight,nAlignH,nAlignV)
@@ -2584,7 +2840,7 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 	//** aValores[IMPOSTOS] = MaFisRet(,"NF_IMPOSTOS") // TOTAL IMPOSTO ICMS (NAO ST) **/
 	/* nItRef := AScan(aValores[IMPOSTOS], {|aImposto| aImposto[01] == 'ICM'})         */
 	/* nTotICMST := aValores[IMPOSTOS][nItRef][05]                                     */
-	cText     := Transform(nTotICMST, "@E 99,999,999.99")
+	cText     := Transform(nTotICMST, PesqPict("SC7", "C7_BASEICM"  ))
 	// oReport:SayAlign(nRow, nCol, cText, oFont, nTextWidth, nHeight, nClrText, nAlignH, nAlignV)
     cAux      := "TotalsValueSumICMSST"
     aUltComp  := AAddComponent(oReport,@aElements,cAux,TYPE_TXT,cText,nRow,nCol,oFont,nWidth,nHeight,nAlignH,nAlignV)
@@ -2639,7 +2895,7 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 	//-- ALINHAMENTO A DIREITA
 	nAlignH   := ALIGRIGHT
 	nTotItems := aValores[VALMERC]
-	cText     := Transform(nTotItems, "@E 99,999,999.99")
+	cText     := Transform(nTotItems, PesqPict("SC7", "C7_TOTAL"  ))
 	// oReport:SayAlign(nRow, nCol, cText, oFont, nTextWidth, nHeight, nClrText, nAlignH, nAlignV)
     cAux      := "TotalsValueSumProdutos"
     aUltComp  := AAddComponent(oReport,@aElements,cAux,TYPE_TXT,cText,nRow,nCol,oFont,nWidth,nHeight,nAlignH,nAlignV)
@@ -2700,7 +2956,7 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 	//-- ALINHAMENTO A DIREITA
 	nAlignH   := ALIGRIGHT
 	nTotDesc  := aValores[VALDESC]
-	cText     := Transform(nTotDesc, "@E 99,999,999.99")
+	cText     := Transform(nTotDesc, PesqPict("SC7", "C7_VLDESC"  ))
 	// oReport:SayAlign(nRow, nCol, cText, oFont, nTextWidth, nHeight, nClrText, nAlignH, nAlignV)
     cAux      := "TotalsValueSumDesconto"
     aUltComp  := AAddComponent(oReport,@aElements,cAux,TYPE_TXT,cText,nRow,nCol,oFont,nWidth,nHeight,nAlignH,nAlignV)
@@ -2729,7 +2985,7 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 	/** --- TITULO ------------------------------------------------------------------------------------------------------------------------ **/
 	nRow      := nRow + nSpaceLine // nRow = 391 // *1.1 = 430.1 // nRow *1.01 = 394.91
 	nCol      := nCol + nMargin
-	cText     := "Frete:"
+	cText     := "Frete+Despesas:"
 	nHeight   := Nil
 	nWidth    := nWidth - nCol - nMargin
 	// oReport:SayAlign(nRow, nCol, cText, oFont, nTextWidth, nHeight, nClrText, nAlignH, nAlignV)
@@ -2753,8 +3009,8 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
     //** --- VALOR - TOTAL FRETE ----------------------------------------------------------------------------------------------------------- **/
 	//-- ALINHAMENTO A DIREITA
 	nAlignH   := ALIGRIGHT
-	nTotFrete := IIf(SC7->(C7_FRETE ) > 0, SC7->(C7_FRETE ),SC7->(C7_VALFRE)) //SC7->C7_FRETE   //aValores[FRETE]
-	cText     := Transform(nTotFrete, "@E 99,999,999.99")
+	//nTotFrete := aValores[FRETE]
+	cText     := Transform(nTotFrete, PesqPict("SC7", "C7_FRETE"  ))
 	// oReport:SayAlign(nRow, nCol, cText, oFont, nTextWidth, nHeight, nClrText, nAlignH, nAlignV)
     cAux      := "TotalsValueSumFrete"
     aUltComp  := AAddComponent(oReport,@aElements,cAux,TYPE_TXT,cText,nRow,nCol,oFont,nWidth,nHeight,nAlignH,nAlignV)
@@ -2810,13 +3066,12 @@ STATIC FUNCTION SecTotals(oReport,lEnd,aElements,oColumns,aTotals,nLine,lNewPage
 	//-- ALINHAMENTO A DIREITA
 	nAlignH   := ALIGRIGHT
 	oFont     := oFontLabel
-	nTotItems := aValores[TOTPED] + nTotFrete
-	cText     := Transform(nTotItems, "@E 99,999,999.99")
+	nTotItems := aValores[TOTPED]
+	cText     := Transform(nTotItems, PesqPict("SC7", "C7_TOTAL"  ))
 	// oReport:SayAlign(nRow, nCol, cText, oFont, nTextWidth, nHeight, nClrText, nAlignH, nAlignV)
     cAux      := "TotalsValueSumPedido"
     aUltComp  := AAddComponent(oReport,@aElements,cAux,TYPE_TXT,cText,nRow,nCol,oFont,nWidth,nHeight,nAlignH,nAlignV)
     Aadd(oSecTotals, aUltComp)
-
 
 	/** =================================================================================================================================== **/
     /** ===================================================== ITEM - LINHA SEPARADORA ===================================================== **/
@@ -2881,7 +3136,7 @@ STATIC FUNCTION SecObsPC(oReport,lEnd,aElements,nLine,lNewPage,nPageCount)
 	LOCAL nTamVMin
 
 	LOCAL nItRef     := 000
-	
+
 	LOCAL cItemObsM
 	LOCAL nTotLnObs
 	LOCAL cObsLinha
@@ -2920,7 +3175,7 @@ STATIC FUNCTION SecObsPC(oReport,lEnd,aElements,nLine,lNewPage,nPageCount)
         nLine     := NIL
         lNewPage  := .T.
 		oSecObsPC := SecObsPC(@oReport,@lEnd,@aElements,nLine,lNewPage)
-		
+
 		RETURN(oSecObsPC)
     EndIf
 
@@ -2986,10 +3241,31 @@ STATIC FUNCTION SecObsPC(oReport,lEnd,aElements,nLine,lNewPage,nPageCount)
 	nClrText   := NIL
 
 	If !lEnd
-		//cItemObsM  := AllTrim( (cAliasSZV)->OBSGRPC )
-		cItemObsM  := (cAliasSC7)->(C7_XOBSCOM) //GAP073 - NICOLAS LIMA
-		
+		//cItemObsM  := AllTrim((cAliasSZV)->OBSGRPC )
+		cItemObsM  := AllTrim(TrataTexto((cAliasSC7)->(C7_XOBSCOM))) //GAP073 - NICOLAS LIMA
+
+		//INICIO Melhoria 203 - Edson BelLa
+
+		If !Empty(cItemObsM)
+			cItemObsM  += ChR(13) + ChR(10)
+		End
+
+		If !Empty((cAliasSC7)->(C7_INCOTER)) .Or. !Empty((cAliasSC7)->(C7_XOBSINC))
+			cItemObsM  += AllTrim(TrataTexto(" - Incoterm: "+(cAliasSC7)->(C7_INCOTER) + " - Obs. Incoterm: "+(cAliasSC7)->(C7_XOBSINC)))
+		End
+
+		//FIM 203
+
 		nTotLnObs  := MLCount(cItemObsM, nLnTamChar) // TODO LINHA VAZIA RETORNA > 0 (?)
+
+		//A partir de 9 Linhas+ = Fonte 7
+		//De 7 à 8 Linhas = Fonte 9
+		//Acima de 9 linhas haverá truncamento de informações
+		If nTotLnObs > 8
+			oFont := oFont07:oFont
+		ElseIf nTotLnObs > 6
+			oFont := oFont09:oFont
+		EndIf
 
 		//-- LINHA 195 CARACTERES
 		For i := 1 To nTotLnObs
@@ -3009,6 +3285,7 @@ STATIC FUNCTION SecObsPC(oReport,lEnd,aElements,nLine,lNewPage,nPageCount)
 			*/
 			Aadd(oSecObsPC, aUltComp)
 		Next i
+
 	EndIf
 
 RETURN(oSecObsPC)
@@ -3171,17 +3448,17 @@ STATIC FUNCTION AAddComponent(xReportPage,aElements,cCompName,cType,cText,nRow,n
 
 	Aadd(aObjetoRpt , {"componentName" , cCompName  }) // 01
 	Aadd(aObjetoRpt , {"componentType" , cType      }) // 02
-	Aadd(aObjetoRpt , {"cText"         , cText      }) // 03
-	Aadd(aObjetoRpt , {"nRow"          , nRow       }) // 04
-	Aadd(aObjetoRpt , {"nCol"          , nCol       }) // 05
-	Aadd(aObjetoRpt , {"oFont"         , oFont      }) // 06
-	Aadd(aObjetoRpt , {"nWidth"        , nWidth     }) // 07
-	Aadd(aObjetoRpt , {"nHeight"       , nHeight    }) // 08
-	Aadd(aObjetoRpt , {"nClrText"      , nClrText   }) // 09
-	Aadd(aObjetoRpt , {"nAlignHorz"    , nAlignH    }) // 10
-	Aadd(aObjetoRpt , {"nAlignVert"    , nAlignV    }) // 11
-	Aadd(aObjetoRpt , {"nAngle"        , nAngle     }) // 12
-	Aadd(aObjetoRpt , {"nPageCount"    , nPageCount }) // 13
+	Aadd(aObjetoRpt , {"cText"      , cText      }) // 03
+	Aadd(aObjetoRpt , {"nRow"       , nRow       }) // 04
+	Aadd(aObjetoRpt , {"nCol"       , nCol       }) // 05
+	Aadd(aObjetoRpt , {"oFont"      , oFont      }) // 06
+	Aadd(aObjetoRpt , {"nWidth"     , nWidth     }) // 07
+	Aadd(aObjetoRpt , {"nHeight"    , nHeight    }) // 08
+	Aadd(aObjetoRpt , {"nClrText"   , nClrText   }) // 09
+	Aadd(aObjetoRpt , {"nAlignHorz" , nAlignH    }) // 10
+	Aadd(aObjetoRpt , {"nAlignVert" , nAlignV    }) // 11
+	Aadd(aObjetoRpt , {"nAngle"     , nAngle     }) // 12
+	Aadd(aObjetoRpt , {"nPageCount" , nPageCount }) // 13
 
 	Aadd(aElements , aObjetoRpt)
 
@@ -3262,7 +3539,7 @@ STATIC FUNCTION PrtTermsPC(oReport,lEnd,aElements,nPageCount)
 		xAux   := Len(aElements[nItRef][ATT_TEXT][02]) - TamSX3("C7_NUM")[1] + 01
 		cParC7Num := SubStr(aElements[nItRef][ATT_TEXT][02], xAux)
 	EndIf
-	
+
 
     /** =================================================================================================================================== **/
 	/** ======================================== TERMOS E CONDICOES DE COMPRAS - TEXTO CADASTRADO ========================================= **/
@@ -3456,11 +3733,11 @@ STATIC FUNCTION PrtTermsPC(oReport,lEnd,aElements,nPageCount)
 				cText     := Replace(cText, "{{BOLD}}" , "")
 				cText     := Replace(cText, "{{/BOLD}}", "")
 			EndIf
-			
+
 			//-- SUBSTITUIR CHAVES/PARAMETROS ${CODIGO}
 			cText     := Replace(cText, "${CODIGO_PEDIDO}", cParC7Num)
 
-			
+
 			//-- INCLUIR ELEMENTO NA IMPRESSAO
             nCol      := oBoxTerms[ATT_POSH][02] + nMargin
             cAux      := "TermsTextLine" + PadL(nCountLine,2,"0")
@@ -3499,16 +3776,26 @@ Manutencao efetuada:    Criacao
 Descricao:              Cria template de email para envio com PC anexado
 =====================================================================================
 */
-STATIC FUNCTION RptSendMail(aElements,aDest,cArqPedido)
-	LOCAL lEnvia
+STATIC FUNCTION RptSendMail(aElements,aColsMail,aCCopMail,cArqPedido,lShowScr,cFilePrt,oReport)
+
+	LOCAL oDlgLbx
+	Local oFrom
+	LOCAL oMail
+	LOCAL oSubj
+	LOCAL oCopia
+	Local oCourierNw	:= TFont():New("Courier New",,,,.F.,,,,,.F.,.F.)
+	Local oFontClick	:= TFont():New("Courier New",,,,.F.,,,,,.T.,.F.)
+
+	LOCAL lEnvia     := .T.
+	LOCAL cFrom      := ""
 	LOCAL cMailTo    := ""
 	LOCAL cMailCC	 := ""
-	LOCAL cReplyTo
+	LOCAL cReplyTo   := ""
 	LOCAL cSubject
 	LOCAL cHtml      := ""
 	LOCAL aAnexos    := {}
 	LOCAL lMsgErro 	 := .T.
-	LOCAL lMsgOK 	 := .T.
+	LOCAL lMsgOK 	 := IIf(FwIsInCallStack("MATA094"), .F., .T.) //Id 279 - alçada não deve apresentar mensagem
 	LOCAL cMsgTitle  := "CAOA"
 	LOCAL cMsgSending := "Enviando e-mail de notificação. Aguarde!!!"
 	LOCAL nItRef
@@ -3518,15 +3805,16 @@ STATIC FUNCTION RptSendMail(aElements,aDest,cArqPedido)
 	// LOCAL cFornCGC   := ""
 	// LOCAL cCliNom    := ""
 	// LOCAL cCmprNom   := ""
-	LOCAL cCmprMail  := ""
-	LOCAL cPictImg   := "lg_caoa.png"
+	// LOCAL cCmprMail  := ""
+	// LOCAL cPictImg   := ""
 	LOCAL cRotina	 := "ZCOMR001"
 	LOCAL cObsMail	 := ""
 	LOCAL oFile      := FWFileReader():New("/templates/compras/pedido_zcomr001.html")
 	LOCAL aLinhas
 	Local i          := 0
-	
-	DEFAULT aDest      := {}
+
+	DEFAULT aColsMail  := {}
+	DEFAULT aCCopMail  := {}
 	DEFAULT lEnvPrd    := ("_PRD" $ Upper(GetEnvServer())) //-- ENVIAR PARA EMAIL EXTERNO, COMO PRODUCAO
 
 	// ** ************************************************************ ** //
@@ -3545,14 +3833,14 @@ STATIC FUNCTION RptSendMail(aElements,aDest,cArqPedido)
 	If oFile:Open()
 		aLinhas    := oFile:GetAllLines()
 		oFile:Close()
-		Aeval(aLinhas, {|cLinha| cHtml += cLinha + Char(13) + Char(10) }) 
+		Aeval(aLinhas, {|cLinha| cHtml += cLinha + Char(13) + Char(10) })
 	Else
 		// ** ************************************************************ ** //
 		// ** ---------- RPO - CORPO DE EMAIL HTML PEDIDO DE COMPRA ****** ** //
 		// ** ************************************************************ ** //
 		cHtml      := H_ZCOMR001()
 	EndIf
-	
+
 	//  INSERIR NO HTML OS DADOS DE MENSAGEM ADICIONAIS
 	cHtml := Stuff( cHtml, At("${DADOS_ADICIONAIS}", cHtml), Len("${DADOS_ADICIONAIS}"), Alltrim(SC7->C7_XOBSFOR))
 
@@ -3560,9 +3848,9 @@ STATIC FUNCTION RptSendMail(aElements,aDest,cArqPedido)
 	// ** ANEXOS DE EMAIL ******************************************** ** //
 	// ** IMAGENS COM REFERENCIA NO TEMPLATE NAO FICAM ENTRE OS ANEXOS ** //
 	// ** ************************************************************ ** //
-	Aadd(aAnexos, "/templates/compras/" + cPictImg)
-	Aadd(aAnexos, "/templates/compras/" + "Comunicado a Fornecedores e Bancos.pdf")
-	Aadd(aAnexos, "/templates/compras/" + "Instrucao de pagamento - compras indiretas.pdf")
+	Aadd(aAnexos, "/Templates/compras/lg_caoa.png")
+	Aadd(aAnexos, "/Templates/compras/comunicado a fornecedores e bancos.pdf")
+	Aadd(aAnexos, "/templates/compras/Instrução de pagamento - compras indiretas.pdf")
 
 	// ** ************************************************************ ** //
 	// ** DADOS DO PEDIDO ******************************************** ** //
@@ -3578,7 +3866,7 @@ STATIC FUNCTION RptSendMail(aElements,aDest,cArqPedido)
 	If nItRef > 0
 		cAux := AllTrim(ATail(StrTokArr(aElements[nItRef][ATT_TEXT][02],":")))
 		If !Empty(cAux)
-			cCmprMail := cAux
+			cFrom := cAux
 		EndIf
 	EndIf
 
@@ -3588,357 +3876,205 @@ STATIC FUNCTION RptSendMail(aElements,aDest,cArqPedido)
 	// cMailTo := "denis.galvani@caoa.com.br"
 	cMailCC    := "" //NIL
 	cSubject   := "Pedido de Compra:" + Space(1) + cNumPC
+
 	//-- RESPOSTA PARA EMAIL COMPRADOR
-	cReplyTo   := IIF(!Empty(cCmprMail),cCmprMail,NIL)
+
+	//cReplyTo   := IIF(!Empty(cCmprMail),cCmprMail,NIL)
+
 	//-- cMailTo - ERRO 67 - CONTA NAO EXISTE / DIFERENTE DO From: caoa_totvs_protheus_tst@caoa.com.br
 	//** ************************************************************************************* ** //
 	//** BLOQUEAR ENVIO DE EMAILS PARA ENDERECOS DIFERENTES DE ...@CAOA... ******************* ** //
 	//** -- ALTERA ENDERECO DE ...@... PARA ...@TESTE-... PARA INVALIDAR DESTINATARIO EXTERNO. ** //
 	//** ************************************************************************************* ** //
-	For i := 1 To Len(aDest)
-		//-- IMPEDIR ENVIO PARA DOMINIOS NAO CAOA - ALTERAR DOMINIO - AMBIENTE DESENVOLVIMENTO
-		//If !lEnvPrd .AND. At("@CAOA",Upper(aDest[i])) == 0 
-		//	cMailTo += IIF(!Empty(cMailTo),";","") + AllTrim(StrTran(aDest[i],"@","@TESTE-"))
-		//Else
-			If !( AllTrim(UPPER(aDest[i])) $ UPPER(cMailTo) )
-				cMailTo += IIF(!Empty(cMailTo),";","") + AllTrim(aDest[i])
-			EndIf
-		//EndIf
+	For i := 1 To Len(aColsMail)
+		If !( AllTrim(UPPER(aColsMail[i])) $ UPPER(cMailTo) )
+			cMailTo += Iif(!Empty(cMailTo),";","") + AllTrim(aColsMail[i])
+		EndIf
 	Next i
-	
-	i := 0
-	if empty(cMailCC)
-		i := 1
-	Endif
-	
-	if len(cMailTo) >= 300
-		cMailCC += substr(cMailTo,rat(';',substr(cMailTo,1,300)) + i )
-		cMailto := substr(cMailTo,1,rat(';',substr(cMailTo,1,300))-1)
-	endIf
+
+	For i := 1 To Len(aCCopMail)
+		If !( AllTrim(UPPER(aCCopMail[i])) $ (UPPER(cMailCC+";"+cMailTo)) )
+			cMailCC += Iif(!Empty(cMailCC),";","") + AllTrim(aCCopMail[i])
+		EndIf
+	Next i
+
 	//-- REGISTRO DE HISTORICO (TABELA SZU)
 	cObsMail := "ENVIO PEDIDO DE COMPRAS: " + cNumPC
-	
+
 	//-- INCLUIR PEDIDO GERADO COMO ANEXO
-	Aadd(aAnexos, cArqPedido)
+	 //Verifica se o arquivo existe
+    If File(cArqPedido)
 
-	If !Empty(cPathInServer)											
-		U_ZGENMAIL(cMailTo,cMailCC,cSubject,cHtml,aAnexos,.F.,lMsgOK,cRotina,cObsMail,cReplyTo)
+		Aadd(aAnexos, cArqPedido)
+
+	Endif
+
+	If lShowScr
+
+		lEnvia:=.F.
+
+		DEFINE MSDIALOG oDlgLbx FROM 0,0 TO 600,880 TITLE cObsMail OF oMainWnd PIXEL
+
+		oPanelEdit := tPanel():New(087,035, "", oDlgLbx, , , , RGB(000,000,000), RGB(254,254,254), 400, 170)
+		oSimpEdit := TSimpleEditor():Create(oPanelEdit)
+        oSimpEdit:lAutoIndent := .T.
+        oSimpEdit:nWidth := oPanelEdit:nWidth
+        oSimpEdit:nHeight := oPanelEdit:nHeight
+        oSimpEdit:TextFormat(1) //1=Html; 2=Plain Text
+        oSimpEdit:TextSize(11)
+        oSimpEdit:Load(cHtml)
+        oSimpEdit:Refresh()
+
+		@ 014, 005 Say "Anexo: "Size 100,10 Pixel Of oDlgLbx
+
+		@ 030, 005 Say "De: "Size 100,10 Pixel Of oDlgLbx
+		@ 030, 035 Get oFrom VAR cFrom MEMO SIZE 400,10 Valid !Empty(cMailTo) Of oDlgLbx PIXEL FONT oCourierNw
+
+		@ 042, 005 Say "Para: "Size 100,10 Pixel Of oDlgLbx
+		@ 042, 035 Get oMail VAR cMailTo MEMO SIZE 400,14 Valid !Empty(cMailTo) Of oDlgLbx PIXEL FONT oCourierNw
+
+		@ 058, 005 Say "C.C.: "Size 100,10 Pixel Of oDlgLbx
+		@ 058, 035 Get oCopia VAR cMailCC MEMO SIZE 400,14  Of oDlgLbx PIXEL FONT oCourierNw
+
+		@ 074, 005 Say "Assunto: "Size 100,10 Pixel Of oDlgLbx
+		@ 074, 035 Get oSubj VAR cSubject SIZE 400,10  Of oDlgLbx PIXEL FONT oCourierNw
+
+		oSayClick:= TSay():Create(oDlgLbx,{||cFilePrt},14,35,,oFontClick,,,,.T.,CLR_BLUE,CLR_WHITE,100,20)
+		oSayClick:bLClicked := {|o| PC_Click(@oReport,cFilePrt) ,oFontClick:Italic := .T.,oSayClick:refresh(),oDlgLbx:refresh() }
+
+		@ 010, 300 BUTTON '&Cancela' Size 55, 15 Action( oDlgLbx:End()) of oDlgLbx Pixel    //210, 300
+		@ 010, 360 BUTTON '&Envia'   Size 55, 15 Action( lEnvia:=.T.,oDlgLbx:End()) of oDlgLbx Pixel   //210, 360
+
+		Activate MsDialog oDlgLbx
+
+	EndIf
+
+	If lEnvia
+
+		IF lIsBlind
+
+			If !Empty(cPathInServer)
+				U_ZMAILJOB(cMailTo,cMailCC,cSubject,cHtml,aAnexos,.F.,lMsgErro,lMsgOK,cRotina,cObsMail,cReplyTo)
+			EndIf
+
+		Else
+
+			lCpyErr := CpyT2S( oReport:cPathPDF+cFilePrt + ".pdf", cPathInServer, .F. )
+			cFrom := "" //Nao funciona com todas as contas
+
+			If !lCpyErr
+				MESSAGEBOX( "Erro ao copiar arquivo (Client->Server).", "Falha na cópia do arquivo", 0/*MB_OK*/ )
+			Else
+				//Id 885 - Adicionar PDF do pedido no array de anexos após cópia para o servidor
+				//Apenas por garantia verifico se o anexo já existe no array
+				If AScan(aAnexos, {|anexo| anexo == cArqPedido}) == 0
+					Aadd(aAnexos, cArqPedido)
+				EndIf
+
+				If !Empty(cPathInServer)
+					U_ZGENMAIL(cMailTo,cMailCC,cSubject,cHtml,aAnexos,lMsgErro,lMsgOK,cRotina,cObsMail,cReplyTo,cFrom)
+				Else
+					MsgRun(cMsgSending, cMsgTitle, {|| lEnvia := U_ZGENMAIL(cMailTo,cMailCC,cSubject,cHtml,aAnexos,lMsgErro,lMsgOK,cRotina,cObsMail,cReplyTo,cFrom) })
+				EndIf
+			EndIf
+
+			While FERASE( oReport:cPathPDF+cFilePrt + ".pdf") == -1
+				MSgStop("Para enviar o anexo, feche o arquivo "+cFilePrt + ".pdf")
+			EndDo
+
+		Endif
+	EndIf
+
+RETURN()
+
+Static Function PC_Click(oReport,cFilePrt)
+
+ShellExecute( "Open", cPathInLocal+cFilePrt + ".pdf", "","",3)
+
+Return()
+
+/*/{Protheus.doc} TrataTexto
+Realiza tratativa de campos memo.
+
+@type	Static Function
+@author	Rafael Riego
+@since	16/10/2025
+@param	cTexto, character, texto a ser tratado
+@return	character, string já tratada
+/*/
+Static Function TrataTexto(cTexto As Character) As Character
+
+	Local cAtual	As Character
+	Local cProximo	As Character
+	Local cProxDois	As Character
+	Local cRetorno	As Character
+	Local nQtdCarac	As Numeric
+	Local nCaracter As Numeric
+
+	Default cTexto	:= ""
+
+	cRetorno := cTexto
+
+	If !(Empty(cTexto := AllTrim(cTexto))) .And. (nQtdCarac := Len(cTexto)) > 1
+		cRetorno := ""
+		For nCaracter := 1 To nQtdCarac - 1
+			cProxDois	:= SubStr(cTexto, nCaracter, 2)
+			cAtual		:= SubStr(cProxDois, 1, 1) //Primeiro
+			cProximo	:= SubStr(cProxDois, 2, 1) //Segundo
+			//se for quebra de linha Chr(13) + ChR(10) adiciona na nova string
+			If cProxDois == ChR(13) + ChR(10)
+				cRetorno += cProxDois
+				nCaracter+= 1
+			ElseIf cAtual == ChR(10) .And. cProximo != ChR(10)
+				cRetorno += ChR(13) + ChR(10)
+			Else
+				cRetorno += cAtual
+			EndIf
+		Next nCaracter
+		cRetorno += cProximo
+	EndIf
+
+Return cRetorno
+
+/*/{Protheus.doc} RetInfoCom
+Retorna informações do dono ou comprador do pedido.
+
+@type	Static Function
+@author	Rafael Riego
+@since	13/01/2025
+@param	cFilialSC7, character, filial do pedido
+@param	cFilialSC7, character, número do pedido
+@return	array, array com informações do dono/comprador do pedido. 1=Nome; 2=Email; 3=Telefone
+/*/
+Static Function RetInfoCom(cFilialSC7 As Character, cNumPedido As Character) As Array
+
+	Local aArea		As Array
+	Local aRetorno	As Array
+	Local cCodigo	As Character
+	Local nOrdem	As Numeric
+
+	Default nOpcao := 1
+
+	aArea := {SC7->(GetArea()), SY1->(GetArea()), GetArea()}
+
+	SC7->(DbSetOrder(1))
+	SC7->(MsSeek(cFilialSC7 + cNumPedido))
+	If Empty(SC7->C7_XYLELG)
+		cCodigo	:= SC7->C7_COMPRA
+		nOrdem	:= 1
 	Else
-		MsgRun(cMsgSending, cMsgTitle, {|| lEnvia := U_ZGENMAIL(cMailTo,cMailCC,cSubject,cHtml,aAnexos,lMsgErro,lMsgOK,cRotina,cObsMail,cReplyTo) })
+		cCodigo := SC7->C7_XYLELG
+		nOrdem	:= 3
 	EndIf
 
-RETURN()
-
-
-/*
-=====================================================================================
-Programa.:              DlgSendMail
--------------------------------------------------------------------------------------
-Parametros:             ExpA1: Relacao de Elementos com as propriedades de impressao
-						ExpA2: Vetor de dados dos contatos para envio
--------------------------------------------------------------------------------------
-Autor....:              Denis Amaral Galvani
-Data.....:              20/05/19
-Manutencao efetuada:    Criacao
--------------------------------------------------------------------------------------
-Descricao:              Tela de seleção, edição de email para envio PC anexado
-=====================================================================================
-*/
-STATIC FUNCTION DlgSendMail(aElements,aColsMail)
-	LOCAL cTitulo       := "Enviar e-mail - Listagem de destinatários"
-	LOCAL cAux
-	LOCAL lRet
-	LOCAL aACampos  	:= {"CONTATO","EMAIL"} 	// Variável contendo o campo editável no Grid
-	LOCAL aBotoes		:= {}         			// Variável onde será incluido o botão para a legenda
-	PRIVATE oLista                    			// Declarando o objeto do Browser
-	PRIVATE aCabecalho  := {}         			// Variável que montará o aHeader do Grid
-	PRIVATE lIsBlind	:= IsBlind() .OR. Type("__LocalDriver") == "U"
-	PRIVATE cFornMail := ""						// DEFAULT
-	PRIVATE cCmprMail := ""						// DEFAULT
-	PRIVATE cUserMail := AllTrim(UsrRetMail(RetCodUsr()))
-	
-	DEFAULT aColsMail 	:= {}         			// Variável que receberá os dados
-
-	//-- ENDERECO EMAIL DO FORNECEDOR - IMPRESSO NO RELATORIO
-	nItRef  := AScan(aElements, {|aElem| aElem[ATT_NAME][02] == "DetailCellSupplierMail"})
-	If nItRef > 0
-		cAux := AllTrim(ATail(StrTokArr(aElements[nItRef][ATT_TEXT][02],":")))
-		If !Empty(cAux)
-			cFornMail := cAux
-		EndIf
+	SY1->(DbSetOrder(nOrdem))
+	If SY1->(DbSeek(FwXFilial("SY1", SC7->C7_FILIAL) + cCodigo))
+		aRetorno := {SY1->Y1_NOME, SY1->Y1_EMAIL, SY1->Y1_TEL}
+	Else
+		aRetorno := {"", "", ""}
 	EndIf
 
-	//-- ENDERECO EMAIL DO COMPRADOR - IMPRESSO NO RELATORIO
-	nItRef  := AScan(aElements, {|aElem| aElem[ATT_NAME][02] == "DetailCellBillingPurchaserMail"})
-	If nItRef > 0
-		cAux := AllTrim(ATail(StrTokArr(aElements[nItRef][ATT_TEXT][02],":")))
-		If !Empty(cAux)
-			cCmprMail := cAux
-		EndIf
-	EndIf
-	
-	if  lIsBlind
-		CriaCabec()
-		Carregar(@aColsMail)
-		lRet := .t.
-	else
-		DEFINE MSDIALOG oDlg TITLE cTitulo FROM 000, 000  TO 300, 700  PIXEL
-			//-- CRIAR ESTRUTURA aHeader
-			CriaCabec()
+	AEval(aArea, {|area| RestArea(area)})
+	FwFreeArray(aArea)
 
-			//-- BROWSER PARA INCLUSAO, REMOCAO E ATUALIZACAO
-			oLista := MsNewGetDados():New( 053, 078, 415, 775, GD_INSERT+GD_DELETE+GD_UPDATE, "AllwaysTrue", "AllwaysTrue", "AllwaysTrue", aACampos,1, 999, "AllwaysTrue", "", "AllwaysTrue", oDlg, aCabecalho, aColsMail)
-
-			//-- CARGA DOS ITENS DO GRID, ENDERECOS EMAIL PRINCIPAIS
-			Carregar(@aColsMail)
-
-			//-- ALINHAMENTO PARA OCUPACAO DE ESPACO DISPONIVEL
-			oLista:oBrowse:Align := CONTROL_ALIGN_ALLCLIENT
-
-			//-- DEFINIR FOCO NO BROWSER NA ABERTURA
-			oLista:oBrowse:SetFocus()
-
-			//-- BOTAO ACOES RELACIONADAS
-			// Aadd(aBotoes,{"NG_ICO_LEGENDA", {||Legenda()},"Legenda","Legenda"})
-
-			EnchoiceBar(oDlg, {|| lRet:=.T.,oDlg:End() }, {|| lRet:=.F.,oDlg:End() },,aBotoes)
-
-		ACTIVATE MSDIALOG oDlg CENTERED
-
-		//-- ATUALIZAR VALORES DO GRID
-		aColsMail := oLista:aCols
-	endif
-
-RETURN(lRet)
-
-
-/*
-=====================================================================================
-Programa.:              CriaCabec
--------------------------------------------------------------------------------------
-Parametros:             
--------------------------------------------------------------------------------------
-Autor....:              Denis Amaral Galvani
-Data.....:              20/05/19
-Manutencao efetuada:    Criacao
--------------------------------------------------------------------------------------
-Descricao:              Cria config. colunas da grid (MsNewGetDados), aHeader
-=====================================================================================
-*/
-STATIC FUNCTION CriaCabec()
-    Aadd(aCabecalho, {;
-                  "Item",;					// X3Titulo()
-                  "ITEM",;  				// X3_CAMPO
-                  "@!",;					// X3_PICTURE
-                  005,;						// X3_TAMANHO
-                  000,;						// X3_DECIMAL
-                  "",;						// X3_VALID
-                  "",;						// X3_USADO
-                  "C",;						// X3_TIPO
-                  "",; 						// X3_F3
-                  "V",;						// X3_CONTEXT
-                  "",;						//X3_CBOX
-                  "Soma1(StrZero(N,3))",;	//X3_RELACAO
-                  ""})						// X3_WHEN
-
-	Aadd(aCabecalho, {;
-                  "Contato",;				// X3Titulo()
-                  "CONTATO",;  				// X3_CAMPO
-                  "@!",;					// X3_PICTURE
-                  1,;						// X3_TAMANHO
-                  0,;						// X3_DECIMAL
-                  "NaoVazio()",;			// X3_VALID
-                  "",;						// X3_USADO
-                  "C",;						// X3_TIPO
-                  "",;						// X3_F3
-                  "V",;						// X3_CONTEXT
-				  "F=Fornecedor;C=Comprador;R=Requisitante;U=Usuário;X=Cópia",;			//X3_CBOX
-                  "",;						// X3_RELACAO
-				  ""})						// X3_WHEN
-				  
-    Aadd(aCabecalho, {;
-                  "E-mail",;				// X3Titulo()
-                  "EMAIL",;  				// X3_CAMPO
-                  "@!",;					// X3_PICTURE
-                  500,;						// X3_TAMANHO
-                  0,;						// X3_DECIMAL
-                  "IsEmail(M->EMAIL)",;		// X3_VALID
-                  "",;						// X3_USADO
-                  "C",;						// X3_TIPO
-                  "",;						// X3_F3
-                  "V",;						// X3_CONTEXT
-                  "",;						// X3_CBOX
-                  "",;						// X3_RELACAO
-                  ""})						// X3_WHEN
-RETURN()
-
-
-/*
-=====================================================================================
-Programa.:              Carregar
--------------------------------------------------------------------------------------
-Parametros:             ExpA1: Grid de dados dos contatos para envio, aCols
--------------------------------------------------------------------------------------
-Autor....:              Denis Amaral Galvani
-Data.....:              20/05/19
-Manutencao efetuada:    Criacao
--------------------------------------------------------------------------------------
-Descricao:              Constroi grid de destinatários (MsNewGetDados), aCols
-=====================================================================================
-*/
-STATIC FUNCTION Carregar(aColsMail)
-    LOCAL aContatos  := {}
-	LOCAL cMail      := ""
-	LOCAL lSend      := .T.
-	Local i          := 0
-
-	DEFAULT lEnvPrd    := ("_PRD" $ Upper(GetEnvServer())) //-- ENVIAR PARA EMAIL EXTERNO, COMO PRODUCAO
-
-	cUserMail     := Posicione("SY1", 03, xFilial("SY1")+(cAliasSC7)->(C7_USER), "Y1_EMAIL") // 03 - Y1_FILIAL+Y1_USER
-
-    Aadd(aContatos,{"F",cFornMail})
-    Aadd(aContatos,{"C",cCmprMail})
-    Aadd(aContatos,{"R",(cAliasSZV)->ZV_REQMAIL})
-    Aadd(aContatos,{"U",cUserMail})
- 
-    For i := 1 to len(aContatos)
-		cMail := aContatos[i,2]
-		//-- IMPEDIR ENVIO PARA DOMINIOS NAO CAOA - ALTERAR DOMINIO - AMBIENTE DESENVOLVIMENTO
-		//If !lEnvPrd .AND. At("@CAOA",Upper(cMail)) == 0
-		//	cMail := StrTran(cMail,"@","@TESTE-")
-		//	lSend := .F. //-- MARCAR COMO EXCLUIDO
-		//EndIf
-		Aadd(aColsMail,{StrZero(i,3),aContatos[i,1],PadR(cMail,aCabecalho[3,4]),(Empty(cMail).OR.!lSend)})
-		lSend := .T.
-    Next
-	if !lIsBlind
-		//-- SETAR aCols DE DADOS NO OBJETO
-		oLista:SetArray(aColsMail,.T.)
-		//-- ATUALIZAR INFORMACOES PARA EXIBICAO
-		oLista:Refresh()
-	endif
-
-RETURN()
-
-
-
-/*
-=====================================================================================
-Programa.:              DlgSendMa
--------------------------------------------------------------------------------------
-Parametros:             ExpA1: Relacao de Elementos com as propriedades de impressao
-						ExpA2: Vetor de dados dos contatos para envio
--------------------------------------------------------------------------------------
-Autor....:              Denis Amaral Galvani
-Data.....:              20/05/19
-Manutencao efetuada:    Criacao
--------------------------------------------------------------------------------------
-Descricao:              Tela de seleção, edição de email para envio PC anexado
-=====================================================================================
-*/
-STATIC FUNCTION DlgSendMa(aElements,aColsMail)
-//	LOCAL cTitulo       := "Enviar e-mail - Listagem de destinatários"
-	LOCAL cAux
-	LOCAL lRet
-//	LOCAL aACampos  	:= {"CONTATO","EMAIL"} 	// Variável contendo o campo editável no Grid
-//	LOCAL aBotoes		:= {}         			// Variável onde será incluido o botão para a legenda
-	PRIVATE oLista                    			// Declarando o objeto do Browser
-	PRIVATE aCabecalho  := {}         			// Variável que montará o aHeader do Grid
-	DEFAULT aColsMail 	:= {}         			// Variável que receberá os dados
-
-	PRIVATE cFornMail := ""						// DEFAULT
-	PRIVATE cCmprMail := ""						// DEFAULT
-	PRIVATE cUserMail := alltrim(SC1->C1_XREQMAI)
-	//PRIVATE cUserMail := AllTrim(UsrRetMail(RetCodUsr()))
-
-	//-- ENDERECO EMAIL DO FORNECEDOR - IMPRESSO NO RELATORIO
-	nItRef  := AScan(aElements, {|aElem| aElem[ATT_NAME][02] == "DetailCellSupplierMail"})
-	If nItRef > 0
-		cAux := AllTrim(ATail(StrTokArr(aElements[nItRef][ATT_TEXT][02],":")))
-		If !Empty(cAux)
-			cFornMail := cAux
-		EndIf
-	EndIf
-
-	//-- ENDERECO EMAIL DO COMPRADOR - IMPRESSO NO RELATORIO
-	nItRef  := AScan(aElements, {|aElem| aElem[ATT_NAME][02] == "DetailCellBillingPurchaserMail"})
-	If nItRef > 0
-		cAux := AllTrim(ATail(StrTokArr(aElements[nItRef][ATT_TEXT][02],":")))
-		If !Empty(cAux)
-			cCmprMail := cAux
-		EndIf
-	EndIf
-
-	//DEFINE MSDIALOG oDlg TITLE cTitulo FROM 000, 000  TO 300, 700  PIXEL
-		//-- CRIAR ESTRUTURA aHeader
-		CriaCabec()
-
-		//-- BROWSER PARA INCLUSAO, REMOCAO E ATUALIZACAO
-		//oLista := MsNewGetDados():New( 053, 078, 415, 775, GD_INSERT+GD_DELETE+GD_UPDATE, "AllwaysTrue", "AllwaysTrue", "AllwaysTrue", aACampos,1, 999, "AllwaysTrue", "", "AllwaysTrue", oDlg, aCabecalho, aColsMail)
-
-		//-- CARGA DOS ITENS DO GRID, ENDERECOS EMAIL PRINCIPAIS
-		Carrega(@aColsMail)
-
-		//-- ALINHAMENTO PARA OCUPACAO DE ESPACO DISPONIVEL
-		//oLista:oBrowse:Align := CONTROL_ALIGN_ALLCLIENT
-
-		//-- DEFINIR FOCO NO BROWSER NA ABERTURA
-		//oLista:oBrowse:SetFocus()
-
-		//-- BOTAO ACOES RELACIONADAS
-		// Aadd(aBotoes,{"NG_ICO_LEGENDA", {||Legenda()},"Legenda","Legenda"})
-
-		//EnchoiceBar(oDlg, {|| lRet:=.T.,oDlg:End() }, {|| lRet:=.F.,oDlg:End() },,aBotoes)
-
-	//ACTIVATE MSDIALOG oDlg CENTERED
-
-	//-- ATUALIZAR VALORES DO GRID
-	//aColsMail := oLista:aCols
-
-RETURN(lRet)
-
-
-
-/*
-=====================================================================================
-Programa.:              Carregar
--------------------------------------------------------------------------------------
-Parametros:             ExpA1: Grid de dados dos contatos para envio, aCols
--------------------------------------------------------------------------------------
-Autor....:              Denis Amaral Galvani
-Data.....:              20/05/19
-Manutencao efetuada:    Criacao
--------------------------------------------------------------------------------------
-Descricao:              Constroi grid de destinatários (MsNewGetDados), aCols
-=====================================================================================
-*/
-STATIC FUNCTION Carrega(aColsMail)
-    LOCAL aContatos  := {}
-	LOCAL cMail      := ""
-	LOCAL lSend      := .T.
-	Local i          := 0
-
-	DEFAULT lEnvPrd    := ("_PRD" $ Upper(GetEnvServer())) //-- ENVIAR PARA EMAIL EXTERNO, COMO PRODUCAO
- 
-    Aadd(aContatos,{"F",cFornMail})
-    Aadd(aContatos,{"C",cCmprMail})
-    Aadd(aContatos,{"R",(cAliasSZV)->ZV_REQMAIL})
-    Aadd(aContatos,{"U",cUserMail})
- 
-    For i := 1 to len(aContatos)
-		cMail := aContatos[i,2]
-		//-- IMPEDIR ENVIO PARA DOMINIOS NAO CAOA - ALTERAR DOMINIO - AMBIENTE DESENVOLVIMENTO
-		//If !lEnvPrd .AND. At("@CAOA",Upper(cMail)) == 0
-		//	cMail := StrTran(cMail,"@","@TESTE-")
-		//	lSend := .F. //-- MARCAR COMO EXCLUIDO
-		//EndIf
-		Aadd(aColsMail,{StrZero(i,3),aContatos[i,1],PadR(cMail,aCabecalho[3,4]),(Empty(cMail).OR.!lSend)})
-		lSend := .T.
-    Next
- 
-    //-- SETAR aCols DE DADOS NO OBJETO
-    //oLista:SetArray(aColsMail,.T.)
- 
-    //-- ATUALIZAR INFORMACOES PARA EXIBICAO
-    //oLista:Refresh()
-RETURN()
+Return aRetorno

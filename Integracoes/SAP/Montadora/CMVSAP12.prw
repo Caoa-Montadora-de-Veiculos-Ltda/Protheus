@@ -59,7 +59,13 @@ Local cLucro		:= ""
 Local cOrigEst		:= ""//GetMv("CAOAORESTR",,"610-019/610-020/610-046/610-047")
 Local cDoc			:= ""
 Local cOrigRet		:= ""
+// Trecho descontinuado BSO MigCli
+//Local cForma        := "" 
 Local cForma		:= "" 
+Local cMvCaoaOrEstP := GetMv("CAOAORESTP",,"650-004/650-005")
+Local cMvCaoaOrRetP := GetMv("CAOAORRETP",,"650-222/650-223/650-224/650-225")
+Local cMvCaoaOrEstR := GetMv("CAOAORESTR",,"610-019/610-020/610-046/610-047")
+Local cMvCaoaOrRetR := GetMv("CAOAORRETR",,"610-221/610-222")
 Local cQ			:= ""
 Local cSeq			:= ""
 Local cSD1			:= ""
@@ -110,7 +116,8 @@ If !Empty(aParam)
 Endif		 
 
 IF lIsBlind
-	RpcSetType(3)
+// Trecho descontinuado BSO MigCli
+//    RpcSetType(3)
 	RpcSetEnv( cEmpJob , cFilJob )
 
 	IF nRecRep == 0
@@ -146,7 +153,9 @@ VRJ->(dbSetOrder(1))
 
 cQ := "SELECT SZ7.* , SZ7.R_E_C_N_O_ SZ7_RECNO "
 cQ += "	FROM " + RetSqlName("SZ7") + " SZ7 "
-cQ += "	WHERE SZ7.D_E_L_E_T_ <> '*' "
+// Trecho descontinuado BSO MigCli
+//cQ += "    WHERE SZ7.D_E_L_E_T_ <> '*' "
+cQ += "    WHERE SZ7.D_E_L_E_T_ = ' ' "
 cQ += "		AND (  (SZ7.Z7_XTABELA = 'SF2' AND SZ7.Z7_TIPONF NOT IN ('B','D')) "
 cQ += "			OR (SZ7.Z7_XTABELA = 'SF1' AND SZ7.Z7_TIPONF = 'D')) "  
 
@@ -188,12 +197,19 @@ while !(cAliasNF)->(Eof())
 	
 	// verifica se trata-se de nota de devolucao de vendas
 	If (cAliasNF)->Z7_XTABELA == "SF1" .and. (cAliasNF)->Z7_TIPONF == "D"
+// Trecho descontinuado BSO MigCli
+//        lDev := .T.
+//        cOrigEst := GetMv("CAOAORESTP",,"650-004/650-005")
+//        cOrigRet := GetMv("CAOAORRETP",,"650-222/650-223/650-224/650-225")
+//    Else
+//        cOrigEst := GetMv("CAOAORESTR",,"610-019/610-020/610-046/610-047")
+//        cOrigRet := GetMv("CAOAORRETR",,"610-221/610-222")    
 		lDev := .T.
-		cOrigEst := GetMv("CAOAORESTP",,"650-004/650-005")
-		cOrigRet := GetMv("CAOAORRETP",,"650-222/650-223/650-224/650-225")
+        cOrigEst := cMvCaoaOrEstP
+        cOrigRet := cMvCaoaOrRetP
 	Else
-		cOrigEst := GetMv("CAOAORESTR",,"610-019/610-020/610-046/610-047")
-		cOrigRet := GetMv("CAOAORRETR",,"610-221/610-222")	
+        cOrigEst := cMvCaoaOrEstR
+        cOrigRet := cMvCaoaOrRetR
 	Endif	
 
 	/*	
@@ -578,8 +594,11 @@ while !(cAliasNF)->(Eof())
 			cQ += " FROM " + RetSqlName("CT2") + " CT2 " + CRLF
 			cQ += " INNER JOIN " + RetSqlName("CV3") + " CV3 " + CRLF
 			cQ += " ON TRIM(CV3.CV3_RECDES) = TRIM(CT2.R_E_C_N_O_) "
-			cQ += " AND CV3.D_E_L_E_T_ <> '*' "
-			cQ += " AND CT2.D_E_L_E_T_ <> '*' " + CRLF
+// Trecho descontinuado BSO MigCli
+//            cQ += " AND CV3.D_E_L_E_T_ <> '*' "
+//            cQ += " AND CT2.D_E_L_E_T_ <> '*' " + CRLF
+            cQ += " AND CV3.D_E_L_E_T_ = ' ' "
+            cQ += " AND CT2.D_E_L_E_T_ = ' ' " + CRLF
 			cQ += " WHERE " + CRLF
 			//cQ += " CV3.CV3_RECORI='"+ALLTRIM(STR((cAliasTit)->SD2_RECNO))+"' AND CV3.CV3_TABORI='SD2' AND CT2.CT2_AT01DB=' ' AND CT2.CT2_TPSALD = '1' "
 			//cQ += " CV3.CV3_RECORI = '"+ALLTRIM(STR((cAliasTit)->SD2_RECNO))+"' AND CV3.CV3_TABORI = 'SD2' AND CT2.CT2_TPSALD = '1' "
@@ -625,8 +644,11 @@ while !(cAliasNF)->(Eof())
 			cQ += " FROM " + RetSqlName("CT2") + " CT2 " + CRLF
 			cQ += " INNER JOIN " + RetSqlName("CV3") + " CV3 " + CRLF
 			cQ += " ON TRIM(CV3.CV3_RECDES) = TRIM(CT2.R_E_C_N_O_) "
-			cQ += " AND CV3.D_E_L_E_T_ <> '*' "
-			cQ += " AND CT2.D_E_L_E_T_ <> '*' " + CRLF
+// Trecho descontinuado BSO MigCli
+//            cQ += " AND CV3.D_E_L_E_T_ <> '*' "
+//            cQ += " AND CT2.D_E_L_E_T_ <> '*' " + CRLF
+            cQ += " AND CV3.D_E_L_E_T_ = ' ' "
+            cQ += " AND CT2.D_E_L_E_T_ = ' ' " + CRLF
 			cQ += " WHERE " + CRLF
 			//cQ += " CV3.CV3_RECORI='"+ALLTRIM(STR((cAliasTit)->SD2_RECNO))+"' AND CV3.CV3_TABORI='SD2' AND CT2.CT2_AT01DB=' ' AND CT2.CT2_TPSALD = '1' "
 			//cQ += " CV3.CV3_RECORI = '"+ALLTRIM(STR((cAliasTit)->SD2_RECNO))+"' AND CV3.CV3_TABORI = 'SD2' AND CT2.CT2_TPSALD = '1' "

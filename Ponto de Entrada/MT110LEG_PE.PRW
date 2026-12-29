@@ -16,6 +16,12 @@
 */
 
 User Function MT110LEG
-Local aLocLeg := PARAMIXB[1]
-aAdd(aLocLeg,{"BR_AZUL_CLARO","Elim.Gerar C.Parceria"})
+	Local aLocLeg := PARAMIXB[1]
+	aAdd(aLocLeg,{"BR_AZUL_CLARO","Elim.Gerar C.Parceria"})
+    
+    //MIT031 - ID029
+    If FwIsInCallStack("ACTIONITEM") //apenas dentro do ações relacionadas do registro, não exibe nova legenda no Browse
+        AAdd(aLocLeg,{"BR_VERDE", "Item SC em Inclusão"})
+    EndIf
+
 Return (aLocLeg)

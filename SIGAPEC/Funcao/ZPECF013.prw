@@ -23,6 +23,7 @@
 @obs         
 @project
 @history    Seleciona Picking para faturamento.   
+@history    16/12/2026; Joni; Merge dos ajustes de Produção com os do projeto.
 /*/
 User Function ZPECF013(_cFilPicking, _cPicking)
 Local _lConsultaExt := FWIsInCallStack("U_ZPECF030")  //PEC044

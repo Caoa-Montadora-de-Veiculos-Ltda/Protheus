@@ -3,7 +3,6 @@
 #INCLUDE "FWMVCDEF.CH"
 #include "Topconn.ch"
 
-
 /*
 ===========================================================================================
 Programa.:              
@@ -14,13 +13,12 @@ Descricao / Objetivo:
 */
 #Define eol chr(13)+chr(10)
 User Function OM010MNU()
-    
+
     aAdd(aRotina, { "Caoa - Importar Tabela de Preços"  , "U_ZPECF001()"                        ,0 ,3 ,0 , NIL })
     aAdd(aRotina, { "Caoa - Atualizar Preços por UF"    , "U_ZPECF016()"                        ,0 ,3 ,0 , NIL })
     aAdd(aRotina, { "Caoa - Efetivar Tabela Peças"      , "U_OMNORMAL()"                        ,0 ,3 ,0 , NIL })
     aAdd(aRotina, { "Caoa - Efetivar Tabela Garantia"   , "U_OMGARANTIA()"                      ,0 ,3 ,0 , NIL })
     AAdd(aRotina, { "Audit Trail"                       , "U_ZGENAUDIT('DA0',DA0->(Recno()))"   , 0, 0, 0, NIL})
-
 
 Return
 
@@ -38,9 +36,9 @@ User Function OMNORMAL()
 Local aArea      := GetArea()
 Local cParametro := "CMV_PECTPR"
 Local lTabNorma  := FWSX6Util():ExistsParam( cParametro)
-Local _oSay		 := Nil
+Local _oSay         := Nil
 Private cTabPr   := "TN"    
-    
+
     if !lTabNorma
         U_fcriaPar(cParametro) 
     EndIf
@@ -68,21 +66,21 @@ User Function OMGARANTIA()
 Local aArea      := GetArea()
 Local cParametro := "CMV_PECTGA"
 Local lTabGaran  := FWSX6Util():ExistsParam( cParametro )
-Local _oSay		 := Nil
+Local _oSay         := Nil
 
 Private cTabPr := "TG" 
-    
+
     if !lTabGaran
         u_fcriaPar(cParametro) 
     EndIf
-    
+
     if ("GARANTIA" $ UPPER(DA0->DA0_DESCRI))
         //fAtuDA0(cParametro)
         FwMsgRun(,{ |_oSay| fAtuDA0( cParametro, @_oSay ) }, "Preparando Atualizaca da Tabela de Preco de Garantia ", "Aguarde...")
     Else
         MsgInfo("Tabela de Venda não pode ser utlizada para os Orcamentos Garantia," + eol + " Operção será cancelada","Atencao")
     Endif
-    
+
     RestArea(aArea)
 
 Return
@@ -103,7 +101,7 @@ Private nTotal := 0
 Private qTab   := GetNextAlias()
 
     If DA0->DA0_ATIVO == '1' .and. DA0->DA0_DATDE <= Date() .and. DA0->DA0_DATATE >= Date() //, DA0_HORATE
-        
+
         if !Empty(cTabPar) 
             if cTabPar <> cTabela
                 lRet := fQuery( cTabPar )
@@ -111,14 +109,14 @@ Private qTab   := GetNextAlias()
                 lRet := .F.
             EndIf
         EndIf
-        
+
         PUTMV( _cPar , cTabela )
-        
+
         if UpdVS1( cTabPar,cTabela )
             UpdVS3(@_oSay)
             UpdVS1( cTabela," " )
         EndIf
-        
+
         //if lRet    //tratamento futuro
         //EndIf
 
@@ -150,7 +148,7 @@ Local lRet := .F.
     dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),qTab,.T.,.T.)
     dbSelectArea(qTab)    
     (qTab)->(dbGoTop())
-    
+
     If (qTab)->(!Eof()) .and. (qTab)->TOTAL > 0 
         lRet := .T.
     Else
@@ -162,7 +160,7 @@ Return lRet
 static Function UpdVS1(cTabPar,cTabela)
 Local cUpdate := ""
 Local lRet    := .F.
-    
+
     cUpdate := " Update " + RetSqlName("VS1") + "  VS1 "
     if !Empty(cTabela)
         cUpdate += "    Set VS1.VS1_OK      = '" + cTabPr + "' "
@@ -188,14 +186,12 @@ Local lRet    := .F.
 
 Return lRet
 
-
-
 static Function UpdVS3(_oSay)
 Local cQuery  := ""
 Local lRet    := .F.
 Local qTabVs1 := GetNextAlias()    
 Local nOrcAtu := 0
-    
+
     cQuery := " SELECT VS1_NUMORC, R_E_C_N_O_ as NUMREC"
     cQuery += " FROM " + RetSqlName("VS1") + " VS1 "
     cQuery += " WHERE "
@@ -203,35 +199,33 @@ Local nOrcAtu := 0
     cQuery += "     AND VS1.VS1_OK     = '" + cTabPr + "'"
     cQuery += "     AND VS1.VS1_XPICKI = ' ' "
     cQuery += "     AND VS1.D_E_L_E_T_ = ' ' "
-    
+
     dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),qTabVs1,.T.,.T.)
     dbSelectArea(qTabVs1)    
-    
+
     Count To nTotal
-    
+
     (qTabVs1)->(dbGoTop())
-       
+
     DbSelectArea("VS1")
     While (qTabVs1)->(!Eof())
         nOrcAtu++
         VS1->(DbGoTo((qTabVs1)->NUMREC))
         _cNumOrc := VS1->VS1_NUMORC 
-        
+
         Begin Transaction  
             U_XFUNIPOSTO( _cNumOrc )
         End Transaction
-        
+
         _oSay:SetText( StrZero(nTotal,7) + " Orcamentos - Encontrados ..." + StrZero(nOrcAtu,7)+ " Orcamentos Atualzados "  )    
-            
+
         (qTabVs1)->(DbSkip())
 
     EndDo
 
-        
-    MsgInfo("Foram Atualizados "  + StrZero(nOrcAtu,7)+ " orcamentos com a Tabela " + DA0->DA0_CODTAB ,	"Atencao")
+    MsgInfo("Foram Atualizados "  + StrZero(nOrcAtu,7)+ " orcamentos com a Tabela " + DA0->DA0_CODTAB ,    "Atencao")
 Return lRet
 /*
-
 
 /*
 ===========================================================================================
@@ -242,32 +236,31 @@ Descricao / Objetivo:
 ===========================================================================================
 */
 USER Function fcriaPar(cVar)
-    
+
 Local aParametro := {}
     Default cVar := ""
 
     If cVar== "CMV_PECTPR"
-    
+
         aadd(aParametro , {"CMV_PECTPR",;
                             "C",;
                             "Tabela de preço Padrão de venda",;
                             "";
                             })
-    
+
     ElseIf cVar =="CMV_PECTGA"
-    
+
         aadd(aParametro , {"CMV_PECTGA",;
                             "C",;
                             "Tabela de preço para Garantia",;
                             "";
                             })
-    
+
     EndIf
 
     U_zCriaPar(aParametro)
 
 Return
-
 
 /*/{Protheus.doc} zCriaPar
 Função para criação de parâmetros (SX6)
@@ -285,16 +278,18 @@ Função para criação de parâmetros (SX6)
         [03] - Descrição (ex.: "Parâmetro Teste")
         [04] - Conteúdo (ex.: "123;456;789")
 /*/
- 
+
 User Function zCriaPar(aPars)
     Local nAtual    := 0
     Local aArea     := GetArea()
+    // Trecho descontinuado BSO MigCli
+    /*
     Local aAreaX6   := SX6->(GetArea())
     Default aPars   := {}
-     
+
     DbSelectArea("SX6")
     SX6->(DbGoTop())
-     
+
     //Percorrendo os parâmetros e gerando os registros
     For nAtual := 1 To Len(aPars)
         //Se não conseguir posicionar no parâmetro cria
@@ -315,10 +310,20 @@ User Function zCriaPar(aPars)
             SX6->(MsUnlock())
         EndIf
     Next
-     
+
     RestArea(aAreaX6)
+    */
+    Default aPars   := {}
+
+    //Percorrendo os parâmetros e gerando os registros
+    For nAtual := 1 To Len(aPars)
+        //Se não conseguir posicionar no parâmetro cria
+        If !FWSX6Util():ExistsParam(aPars[nAtual][1])
+            PutMv(aPars[nAtual][1], aPars[nAtual][4])
+        EndIf
+    Next
+
     RestArea(aArea)
 Return
-
 
  

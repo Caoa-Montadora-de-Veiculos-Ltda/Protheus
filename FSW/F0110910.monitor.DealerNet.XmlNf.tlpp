@@ -1,0 +1,376 @@
+#include "totvs.ch"
+#include "protheus.ch"
+
+Namespace F0110910.monitor.DealerNet.XmlNf
+Using Namespace F0110910.monitor.Utils
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} codigo
+Codigo da integracao DealerNet Importa XML NF.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Codigo DN_NF
+/*/
+//-------------------------------------------------------------------
+User Function codigo() as character
+Return "DN_NF"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aliasTabela
+Alias SX2 da integracao.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Alias P25
+/*/
+//-------------------------------------------------------------------
+User Function aliasTabela() as character
+Return "P25"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} titulo
+Titulo da integracao para ParamBox e painel.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Titulo
+/*/
+//-------------------------------------------------------------------
+User Function titulo() as character
+Return "DealerNet x Importa XML NF / Livros Fiscais"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} perfil
+Nome do perfil ParamBox.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 1.0.0
+@return character, Perfil F11DNNF
+/*/
+//-------------------------------------------------------------------
+User Function perfil() as character
+Return "F11DNNF"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} parametros
+ParamBox exclusivo DealerNet x Importa XML NF.
+
+@type function
+@author Pedro Oliveira
+@since 14/08/2026
+@version 1.0.0
+@return array, {aPergs, aParam, bOk}
+/*/
+//-------------------------------------------------------------------
+User Function parametros() as array
+    Local aPergs := {} as array
+    Local aParam := {} as array
+    Local aPeriodo := {} as array
+
+    aPeriodo := u_periodoPadrao()
+    aParam := {.T., .T., .T., aPeriodo[1], aPeriodo[2], aPeriodo[1], aPeriodo[2], "", "", "", "", "", "", ""}
+
+    aAdd(aPergs, {4, "Sucesso", aParam[01], "Sucesso", 90, "", .F.})
+    aAdd(aPergs, {4, "Pendente", aParam[02], "Pendente", 90, "", .F.})
+    aAdd(aPergs, {4, "Erro", aParam[03], "Erro", 90, "", .F.})
+    aAdd(aPergs, {1, "Data Emissao de", aParam[04], u_picSx3Campo("P25_DTEMIS", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Emissao ate", aParam[05], u_picSx3Campo("P25_DTEMIS", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Importacao de", aParam[06], u_picSx3Campo("P25_DTIMPO", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {1, "Data Importacao ate", aParam[07], u_picSx3Campo("P25_DTIMPO", "@D"), ".T.", "", ".T.", 70, .F.})
+    aAdd(aPergs, {11, "Empresa ", aParam[08], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Filial ", aParam[09], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Tipo Documento ", aParam[10], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Numero da Nota Fiscal ", aParam[11], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "Serie ", aParam[12], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "CNPJ Emitente ", aParam[13], ".T.", ".T.", .F.})
+    aAdd(aPergs, {11, "CNPJ Destinatario ", aParam[14], ".T.", ".T.", .F.})
+
+Return {aPergs, aParam, {|| u_validarDeAte(aParam, 4, 5, "Data de Emissao") .and. u_validarDeAte(aParam, 6, 7, "Data de Importacao") .and. u_validarPeriodoMax(aParam, {{4, 5, "Data de Emissao"}, {6, 7, "Data de Importacao"}})}}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} consultar
+Filtro DealerNet NF Entrada CSV (P25) com SELECT dos campos browse.
+
+@type function
+@author Pedro Oliveira
+@since 16/06/2026
+@version 2.0.0
+@param aFiltros, array, ParamBox da tela
+@param oSay, object, Mensagem do FWMsgRun
+@param aCampos, array, Campos browse da workarea
+@return character, SELECT da consulta ou vazio
+/*/
+//-------------------------------------------------------------------
+User Function consultar(aFiltros as array, oSay as object, aCampos as array) as character
+    Local cQuery := "" as character
+    Local dEmiDe := CToD("") as date
+    Local dEmiAte := CToD("") as date
+    Local dImpDe := CToD("") as date
+    Local dImpAte := CToD("") as date
+
+    Default oSay := Nil
+    Default aCampos := {}
+
+    dEmiDe := aFiltros[4]
+    dEmiAte := aFiltros[5]
+    dImpDe := aFiltros[6]
+    dImpAte := aFiltros[7]
+    cQuery := "SELECT " + u_montarSelectBrowse("P25", aCampos) + ", " + CRLF
+    cQuery += "       P25.P25_STATUS AS TMP_STAT1, " + CRLF
+    cQuery += "       ' ' AS TMP_STAT2, " + CRLF
+    cQuery += "       'D' AS TMP_FLUXO " + CRLF
+    cQuery += "FROM " + RetSqlName("P25") + " P25 " + CRLF
+    cQuery += "WHERE P25.P25_FILIAL = '" + FWxFilial("P25") + "' " + CRLF
+    if !Empty(dEmiDe)
+        cQuery += " AND P25.P25_DTEMIS >= '" + DToS(dEmiDe) + "' " + CRLF
+    endif
+    if !Empty(dEmiAte)
+        cQuery += " AND P25.P25_DTEMIS <= '" + DToS(dEmiAte) + "' " + CRLF
+    endif
+    if !Empty(dImpDe)
+        cQuery += " AND P25.P25_DTIMPO >= '" + DToS(dImpDe) + "' " + CRLF
+    endif
+    if !Empty(dImpAte)
+        cQuery += " AND P25.P25_DTIMPO <= '" + DToS(dImpAte) + "' " + CRLF
+    endif
+    cQuery += filtroStatusDNNF(aFiltros)
+    If !Empty(AllTrim(cValToChar(aFiltros[8]))) .or. !Empty(AllTrim(cValToChar(aFiltros[9])))
+        cQuery += "AND EXISTS (SELECT 1 FROM SYS_COMPANY SM0 " + CRLF
+        cQuery += " WHERE SM0.M0_CGC = P25.P25_CGCCAO " + CRLF
+        cQuery += " AND SM0.D_E_L_E_T_ = ' ' " + CRLF
+        cQuery += u_filtroListaIn("SM0.M0_CODIGO", aFiltros[8])
+        cQuery += u_filtroListaIn("SM0.M0_CODFIL", aFiltros[9])
+        cQuery += ") " + CRLF
+    EndIf
+    cQuery += u_filtroListaIn("P25.P25_TPDOC", aFiltros[10])
+    cQuery += u_filtroListaIn("P25.P25_NUMDOC", aFiltros[11])
+    cQuery += u_filtroListaIn("P25.P25_SERIE", aFiltros[12])
+    cQuery += u_filtroListaIn("P25.P25_CGC", aFiltros[13])
+    cQuery += u_filtroListaIn("P25.P25_CGCCAO", aFiltros[14])
+    cQuery += "AND P25.D_E_L_E_T_ = ' ' " + CRLF
+
+    MemoWrite("\query\F0110910.monitor.DealerNet.XmlNf.TXT",cQuery)
+Return cQuery
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} acao
+Despacha reprocessar/reenviar DealerNet Importa XML NF.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 2.0.0
+@param cAcao, character, REPROC ou REENVI
+@param aMarcados, array, RecNos P25 marcados
+@return logical, .T. se executou
+/*/
+//-------------------------------------------------------------------
+User Function acao(cAcao as character, aMarcados as array) as logical
+    Local lOk := .F. as logical
+
+    Default cAcao := ""
+    Default aMarcados := {}
+
+    If cAcao == "REPROC"
+        lOk := reprocessarDNNF(aMarcados)
+    ElseIf cAcao == "REENVI"
+        lOk := reenviarDNNF()
+    Else
+        lOk := u_acaoNaoImplementada()
+    EndIf
+
+Return lOk
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} aplicarLegendas
+Legendas de entrada da P25. XML sem retorno ao Dealernet.
+
+@type function
+@author Pedro Oliveira
+@since 24/08/2026
+@version 2.0.0
+@param oBrowse, object, FWMBrowse da workarea
+@return logical, .T.
+/*/
+//-------------------------------------------------------------------
+User Function aplicarLegendas(oBrowse as object) as logical
+Return u_aplicarLegendaDealernet(oBrowse, "XML")
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} filtroStatusDNNF
+Monta filtro de status de integracao da P25.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@param aFiltros, array, ParamBox da tela
+@return character, Clausula AND ou vazio
+/*/
+//-------------------------------------------------------------------
+Static Function filtroStatusDNNF(aFiltros as array) as character
+    Local cRet := "" as character
+    Local cIn := "" as character
+    Local nQtd := 0 as numeric
+
+    If aFiltros[1]
+        cIn += "'S'"
+        nQtd := nQtd + 1
+    EndIf
+    If aFiltros[2]
+        If !Empty(cIn)
+            cIn += ","
+        EndIf
+        cIn += "'P'"
+        nQtd := nQtd + 1
+    EndIf
+    If aFiltros[3]
+        If !Empty(cIn)
+            cIn += ","
+        EndIf
+        cIn += "'E'"
+        nQtd := nQtd + 1
+    EndIf
+
+    If nQtd > 0 .and. nQtd < 3
+        cRet := " AND P25.P25_STATUS IN (" + cIn + ") " + CRLF
+    EndIf
+
+Return cRet
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reprocessarDNNF
+Reprocessa In-Bound Dealernet NF (P25/P26) nos registros marcados.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@param aMarcados, array, RecNos P25 marcados
+@return logical, .T. se processou
+/*/
+//-------------------------------------------------------------------
+Static Function reprocessarDNNF(aMarcados as array) as logical
+    Local aResumo := {} as array
+
+    Default aMarcados := {}
+
+    If !MsgYesNo("Confirma o reprocessamento dos " + cValToChar(Len(aMarcados)) + " registro(s) marcado(s)?", "Monitor de Integracoes")
+        Return .F.
+    EndIf
+
+    ConOut("[F0110910 REPROC] - Inicio: " + DToC(dDataBase) + " " + Time())
+
+    FWMsgRun(Nil, {|oSay| aResumo := execReprocNF(oSay, aMarcados)}, "Aguarde", "Reprocessando Importa XML NF")
+
+    If Len(aResumo) < 4
+        aResumo := {0, 0, 0, ""}
+    EndIf
+
+    ConOut("[F0110910 REPROC] - Final: " + DToC(dDataBase) + " " + Time() + " Ok=" + cValToChar(aResumo[1]) + " Erro=" + cValToChar(aResumo[2]) + " Skip=" + cValToChar(aResumo[3]))
+
+    Aviso("Reprocessamento", ;
+        "Processados com sucesso: " + cValToChar(aResumo[1]) + CRLF + ;
+        "Ignorados: " + cValToChar(aResumo[3]) + CRLF + ;
+        "Com erro: " + cValToChar(aResumo[2]) + CRLF + CRLF + aResumo[4], {"Ok"})
+
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} execReprocNF
+Executa o loop de reprocessamento In-Bound dos P25 marcados.
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@param oSay, object, Mensagem do FWMsgRun
+@param aMarcados, array, RecNos P25
+@return array, {nOk, nErro, nSkip, cMsg}
+/*/
+//-------------------------------------------------------------------
+Static Function execReprocNF(oSay as object, aMarcados as array) as array
+    Local aArea := {} as array
+    Local aRet := {} as array
+    Local cMsg := "" as character
+    Local cStatus := "" as character
+    Local nI := 0 as numeric
+    Local nOk := 0 as numeric
+    Local nErro := 0 as numeric
+    Local nSkip := 0 as numeric
+    Local oError as object
+
+    Default oSay := Nil
+    Default aMarcados := {}
+
+    aArea := FWGetArea()
+
+    For nI := 1 To Len(aMarcados)
+        If oSay <> Nil
+            oSay:cCaption := "Reprocessando " + cValToChar(nI) + "/" + cValToChar(Len(aMarcados))
+            ProcessMessages()
+        EndIf
+
+        DbSelectArea("P25")
+        P25->(DbGoTo(aMarcados[nI][1]))
+
+        If P25->(Eof()) .or. P25->(RecNo()) <> aMarcados[nI][1]
+            nSkip := nSkip + 1
+            cMsg += "RecNo " + cValToChar(aMarcados[nI][1]) + " nao localizado." + CRLF
+            Loop
+        EndIf
+
+        cStatus := AllTrim(P25->P25_STATUS)
+
+        If !(cStatus $ "P|E")
+            nSkip := nSkip + 1
+            cMsg += AllTrim(P25->P25_NUMDOC) + " - " + IIf(cStatus == "S", "ja integrado com sucesso.", "status nao permitido para reprocessar.") + CRLF
+            Loop
+        EndIf
+
+        TRY
+            aRet := U_xPrcP25(aMarcados[nI][1])
+        CATCH oError
+            aRet := {.F., oError:Description}
+            ConOut("[F0110910 REPROC] - Erro: " + oError:Description)
+        ENDTRY
+
+        If ValType(aRet) == "A" .and. Len(aRet) >= 2 .and. aRet[1]
+            nOk := nOk + 1
+        Else
+            nErro := nErro + 1
+            If ValType(aRet) == "A" .and. Len(aRet) >= 2
+                cMsg += AllTrim(P25->P25_NUMDOC) + " - " + aRet[2] + CRLF
+            Else
+                cMsg += AllTrim(P25->P25_NUMDOC) + " - falha no reprocessamento." + CRLF
+            EndIf
+        EndIf
+    Next
+
+    FWRestArea(aArea)
+
+Return {nOk, nErro, nSkip, cMsg}
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} reenviarDNNF
+Reenvio nao se aplica: integracao apenas In-Bound (CSV -> SF1).
+
+@type function
+@author Pedro Oliveira
+@since 01/09/2026
+@version 1.0.0
+@return logical, .F.
+/*/
+//-------------------------------------------------------------------
+Static Function reenviarDNNF() as logical
+    MsgAlert("A integracao DealerNet x Importa XML NF e apenas In-Bound (CSV -> Documento de Entrada). Nao ha retorno Out-Bound para reenviar.", "Monitor de Integracoes")
+Return .F.

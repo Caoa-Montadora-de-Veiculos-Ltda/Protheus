@@ -76,7 +76,7 @@ User Function ZGFEF005()
 
 
                     If VS1->VS1_XMARCA = "CHA"
-                        cCusto := "53430509MA"    
+                        cCusto := "53430509MA"
                         Exit        
                     EndIf
 
@@ -116,7 +116,7 @@ User Function ZGFEF005()
                                         If VS1->VS1_XMARCA = "CHA"
                                             //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                             lAchou  := .T.
-                                            cCusto    := "53430509MA"    
+                                            cCusto    := "53430509MA"
                                             Exit        
                                         EndIf
 
@@ -181,7 +181,6 @@ User Function ZGFEF005()
                                             If SBM->( MsSeek( FWxFilial("SBM") + SB1->B1_GRUPO ) )
 
                                                 If SBM->BM_CODMAR = "SBR"
-                                                    
                                                     //--Se encontrou Subaru continua procurando para ver se não tem Hyundai no mesmo doc frete
                                                     lAchou  := .T.
                                                     cCusto := "53110509MA"
@@ -208,6 +207,20 @@ User Function ZGFEF005()
                                                     //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                                     lAchou  := .T.
                                                     cCusto  := "53430509MA"    
+                                                    Exit
+
+                                                //Merge 16/12/2026: produto cadastrado sem o prefixo R-, regra do projeto
+                                                ElseIf SBM->BM_CODMAR = "HYU"
+                                                    lAchou  := .T.
+                                                    cCusto  := "53020509MA"
+                                                    Exit
+                                                ElseIf SBM->BM_CODMAR = "SBR"
+                                                    lAchou  := .T.
+                                                    cCusto  := "53110509MA"
+                                                    Exit
+                                                ElseIf SBM->BM_CODMAR = "CHE"
+                                                    lAchou  := .T.
+                                                    cCusto  := "53290509MA"
                                                     Exit
 
                                                 EndIf
@@ -267,6 +280,12 @@ User Function ZGFEF005()
                                                 //--Se encontrou Chery pode sair, pois Chery não sai com outras marcas
                                                 lAchou  := .T.
                                                 cCusto    := "53290509MA"    
+                                                Exit
+
+                                            //Merge 16/12/2026: Hyundai na busca por produto, regra do projeto
+                                            ElseIf SBM->BM_CODMAR = "HYU"
+                                                lAchou  := .T.
+                                                cCusto    := "53020509MA"
                                                 Exit
 
                                             EndIf          

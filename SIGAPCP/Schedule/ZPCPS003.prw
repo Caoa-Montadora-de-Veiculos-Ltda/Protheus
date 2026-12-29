@@ -32,7 +32,7 @@ Local _nPos
 			CONOUT("----------- [ ZPCPS003 - ETAPA 000003 ] INICIANDO FILIAL  "+_cFilial)
 
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "FAT"
 
@@ -45,7 +45,7 @@ Local _nPos
 			CONOUT("----------- [ ZPCPS003 - ETAPA 000003 ] - INICIANDO FILIAL  "+_cFilial)
 
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "FAT"
 

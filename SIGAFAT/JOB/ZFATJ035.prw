@@ -42,7 +42,7 @@ Begin Sequence
 			U_ZGenConOut("INICIANDO EMPRESA " + _cEmpresa)
 			U_ZGenConOut("INICIANDO FILIAL "  + _cFilial)
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "FAT"
 			_lAbre		:= .T.
 
@@ -53,7 +53,7 @@ Begin Sequence
 			U_ZGenConOut("INICIANDO EMPRESA "+_cEmpresa)
 			U_ZGenConOut("INICIANDO FILIAL "+_cFilial)
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "FAT"
 			_lAbre		:= .T.
 

@@ -64,7 +64,7 @@ user function ZSAPF008( aParam )
 	Endif		 
 	
 	IF lIsBlind
-		RpcSetType(3) 
+		//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 		RpcSetEnv( cEmpJob , cFilJob )
 
 		IF nRecRep == 0

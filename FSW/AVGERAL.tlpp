@@ -1,0 +1,158 @@
+#include "tlpp-core.th"
+#include "totvs.ch"
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} AVGERAL
+Ponto de entrada generico do Easy. No evento CPOUSER filtra os
+campos de usuario da SWB (COMEX-EIC01) para a Enchoice/browse do
+EICAP100, evitando que aparecam em outras rotinas.
+
+PARAMIXB:
+  [1] character/array — evento (CPOUSER, ALTERA_FILIAL, etc.)
+  [2] character — ProcName() do chamador (somente CPOUSER)
+
+@type user function
+@author Pedro Henrique
+@since 11/09/2026
+@version 1.0.0
+@return variant, sem efeito nos demais eventos do padrao
+@obs Nao adicionar prefixo U_ na declaracao. Se ja existir AVGERAL
+no RPO, mesclar este CPOUSER no fonte de producao.
+@see AddCpoUser
+@see EICAP100
+/*/
+//-------------------------------------------------------------------
+User Function AVGERAL() as Variant
+	Local cEvento := "" as character
+	Local cCaller := "" as character
+
+	If Type("PARAMIXB") == "U"
+		Return Nil
+	EndIf
+
+	Try
+		If ValType(PARAMIXB) == "A"
+			If Len(PARAMIXB) >= 1 .And. ValType(PARAMIXB[1]) == "C"
+				cEvento := Upper(AllTrim(PARAMIXB[1]))
+			EndIf
+			If Len(PARAMIXB) >= 2 .And. ValType(PARAMIXB[2]) == "C"
+				cCaller := Upper(AllTrim(PARAMIXB[2]))
+			EndIf
+		ElseIf ValType(PARAMIXB) == "C"
+			cEvento := Upper(AllTrim(PARAMIXB))
+		EndIf
+
+		If cEvento == "CPOUSER"
+			AV01CpoUser(cCaller)
+		EndIf
+	Catch oError
+		FWLogMsg("ERROR", , "EP", "AVGERAL", , "01", oError:Description, 0, 0, {})
+	EndTry
+
+Return Nil
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} AV01CpoUser
+Ajusta aCpos (Private de AddCpoUser) para os campos COMEX-EIC01.
+
+@type static function
+@author Pedro Henrique
+@since 11/09/2026
+@version 1.0.0
+@param cCaller, character, ProcName do chamador
+@return void
+/*/
+//-------------------------------------------------------------------
+Static Function AV01CpoUser(cCaller as character) 
+	Local aManut := {2, 3, 4, 6, 8} as Array
+	Local aTodos := {"WB_XOBSERV", "WB_XHISSE1"} as Array
+	Local aBrowse := {"WB_XHISSE1"} as Array
+	Local nOpcMan := 0 as Numeric
+	Local lKeep := .F. as Logical
+
+	If Type("aCpos") <> "A"
+		Return
+	EndIf
+
+	If Type("nManut") == "N"
+		nOpcMan := nManut
+	EndIf
+
+	If cCaller == "APEMANSWA"
+		AV01Filtra(aBrowse)
+		Return
+	EndIf
+
+	If cCaller == "APEMANUTSWB"
+		If aScan(aManut, nOpcMan) > 0
+			lKeep := .T.
+		EndIf
+	EndIf
+
+	If lKeep
+		AV01Filtra({"WB_XHISSE1"})
+		Return
+	EndIf
+
+	AV01Filtra(aTodos)
+
+Return
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} AV01Filtra
+Remove da Private aCpos os campos informados (Enchoice string ou MsSelect array).
+
+@type static function
+@author Pedro Henrique
+@since 11/09/2026
+@version 1.0.0
+@param aRemover, array, nomes SX3 a retirar
+@return void
+/*/
+//-------------------------------------------------------------------
+Static Function AV01Filtra(aRemover as Array) 
+	Local nI := 0 as Numeric
+	Local nPos := 0 as Numeric
+	Local cCampo := "" as character
+
+	For nI := 1 To Len(aRemover)
+		cCampo := aRemover[nI]
+		nPos := AV01PosCpo(cCampo)
+		While nPos > 0
+			aDel(aCpos, nPos)
+			aSize(aCpos, Len(aCpos) - 1)
+			nPos := AV01PosCpo(cCampo)
+		EndDo
+	Next
+
+Return
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} AV01PosCpo
+Localiza o campo na Private aCpos.
+
+@type static function
+@author Pedro Henrique
+@since 11/09/2026
+@version 1.0.0
+@param cCampo, character, nome do campo SX3
+@return numeric, posicao ou 0
+/*/
+//-------------------------------------------------------------------
+Static Function AV01PosCpo(cCampo as character) as Numeric
+	Local nPos := 0 as Numeric
+
+	If Len(aCpos) == 0
+		Return 0
+	EndIf
+
+	If ValType(aCpos[1]) == "C"
+		nPos := aScan(aCpos, {|x| AllTrim(x) == cCampo})
+	ElseIf ValType(aCpos[1]) == "A"
+		nPos := aScan(aCpos, {|x| ValType(x[1]) == "C" .And. AllTrim(x[1]) == cCampo})
+		If nPos == 0
+			nPos := aScan(aCpos, {|x| Len(x) >= 2 .And. ValType(x[2]) == "C" .And. AllTrim(x[2]) == cCampo})
+		EndIf
+	EndIf
+
+Return nPos

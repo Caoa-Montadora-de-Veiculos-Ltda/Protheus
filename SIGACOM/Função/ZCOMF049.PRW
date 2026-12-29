@@ -1,7 +1,7 @@
 #include "protheus.ch"
 #include "topconn.ch"
 #include "fwbrowse.ch"
-#include 'fwmvcdef.ch'  
+#include 'fwmvcdef.ch'
 
 #DEFINE CRLF chr(13) + chr(10)
 /*
@@ -16,33 +16,35 @@ Obs......:
 =====================================================================================
 */
 User Function ZCOMF049()
-Local aSeek         := {}
-Local aFieFilter    := {}
-Local aRet		    := {}
-Local aParambox	    := {}
+	Local aSeek         := {}
+	Local aFieFilter    := {}
+	Local aRet		    := {}
+	Local aParambox	    := {}
 
-private aArea       := SC1->(GetArea())
-private aRotina     := MenuDef()
-private aOldRot     := iif(Type("aRotina")<>"U",aRotina,{})
-private cCadastro   := "SLA - Solicitação de Compras - CAOA"
-private oFWLayer	:= nil
-private oDadosBrw	:= nil
-private oDespesBrw	:= nil
-private oHistorBrw	:= nil
-Private bSair       := .F.
-Private oGetMemo       
-Private cErroInt    := ''
-private cPend       := ''
-Private oDetBrow
-Private aExcel      := {}
-Private aExcel2     := {}
-Private aErros      := {}
+	Private oTmpTab1
 
-Private aDados	    := {}
-Private aItens      := {}
-Private aDetalhes   := {}
-Private aButtons    := {{"Exporta Excel"   , {|| GeraExcel(1,aExcel)}, "Exporta Excel","Exporta Excel",{|| .T.}}} 
-Private dDtAlt      := ctod("  /  /  ")
+	private aArea       := SC1->(GetArea())
+	private aRotina     := MenuDef()
+	private aOldRot     := iif(Type("aRotina")<>"U",aRotina,{})
+	private cCadastro   := "SLA - Solicitação de Compras - CAOA"
+	private oFWLayer	:= nil
+	private oDadosBrw	:= nil
+	private oDespesBrw	:= nil
+	private oHistorBrw	:= nil
+	Private bSair       := .F.
+	Private oGetMemo
+	Private cErroInt    := ''
+	private cPend       := ''
+	Private oDetBrow
+	Private aExcel      := {}
+	Private aExcel2     := {}
+	Private aErros      := {}
+
+	Private aDados	    := {}
+	Private aItens      := {}
+	Private aDetalhes   := {}
+	Private aButtons    := {{"Exporta Excel"   , {|| GeraExcel(1,aExcel)}, "Exporta Excel","Exporta Excel",{|| .T.}}}
+	Private dDtAlt      := ctod("  /  /  ")
 
 //Usuario = solicitante, cadastrado na tabela - DbSeek( xFilial("SZX") + cUser + UPPER(Alltrim(cRotina)) ), para não acessar
 /*IF U_ZGENUSER( RetCodUsr() ,"ZCOMF049" ,.T.) = .F. 
@@ -76,7 +78,7 @@ If ParamBox(aParambox, "Filtro SLA - SC"	, @aRet, , , .T. /*lCentered*/, 0, 0, ,
 	TRB->(DbGoTop())
 	If TRB->(Eof())
 		MsgAlert('Não há dados para consulta !!')
-		Return
+//		Return
 	Else
 		//Irei criar a pesquisa que será apresentada na tela
 		aAdd(aSeek,{"SC",{{ "" , "C" , 006 , 000 , "SOLICITACAO", "@!" }} } )
@@ -137,8 +139,9 @@ If ParamBox(aParambox, "Filtro SLA - SC"	, @aRet, , , .T. /*lCentered*/, 0, 0, ,
 
     EndIf
 
-		//enchoiceBar(oDlgPCP, bOk , bClose,, aButtons)
-	//ACTIVATE MSDIALOG oDlgPCP CENTER
+	If ValType(oTmpTab1)	==	"O"
+		oTmpTab1:Delete() //Exclui a temporária
+	Endif
 
 Endif
 	
@@ -188,44 +191,22 @@ AAdd(aCampos,{"TR_PEDIDO"      ,"C",006,0})
 AAdd(aCampos,{"TR_COMPRA"      ,"C",006,0})
 AAdd(aCampos,{"TR_NCOMPRA"     ,"C",030,0})
 AAdd(aCampos,{"TR_Status"      ,"C",050,0})	
-
-//Se o alias estiver aberto, fechar para evitar erros com alias aberto
-If (Select("TRB") <> 0)
-	dbSelectArea("TRB")
-	TRB->(dbCloseArea())
-Endif
-
-cArqTrb  := CriaTrab(aCampos,.T.)
-cIndice1 := Alltrim(CriaTrab(,.F.))
-cIndice1 := Left(cIndice1,5) + Right(cIndice1,2) + "A"
-
-If File(cIndice1+OrdBagExt())
-	FErase(cIndice1+OrdBagExt())
-EndIf
-			
-dbUseArea(.T.,,cArqTrb,"TRB",Nil,.F.)
-IndRegua("TRB", cIndice1, "TR_SC+TR_ITEM" ,,, "Indice Produto...")
-
-//Fecha todos os índices da área de trabalho corrente.
-dbClearIndex()
-
-//Acrescenta uma ou mais ordens de determinado índice de ordens ativas da área de trabalho.
-dbSetIndex(cIndice1+OrdBagExt())
+U_CriaTabelaTemp(@oTmpTab1, "TRB", aCampos, {{"TR_SC","TR_ITEM"}})
 
 //Geração de dados via query
-aExcel := {}
-cQuery := " SELECT C1_NUM,C1_ITEM,C1_PRODUTO,C1_DESCRI,C1_XTPREQ,C1_CODCOMP,C1_XNUMCTP,C1_XCPARCE,C1_PEDIDO,C1_SOLICIT,C1_EMISSAO,C1_CC,SY1.Y1_NOME,ZA4.ZA4_UTEIS,ZA4.ZA4_CORRID CORRID"
-cQuery += " , C1_QUJE , C1_COTACAO , C1_APROV , C1_RESIDUO , C1_IMPORT "
-cQuery += " FROM "+ RetSQLname("SC1") + " a"
-cQuery += " LEFT JOIN " + RetSQLName('ZA4') + " ZA4 "              
-cQuery += "     ON  ZA4.ZA4_FILIAL = '" + xFilial("SC1") + "'"
-cQuery += "     AND ZA4.ZA4_TPDOC = a.C1_XTPREQ            "
-cQuery += "     AND ZA4.D_E_L_E_T_ = ' '                   "
-cQuery += "     AND ZA4.ZA4_PROCES = 'CS'                  "
-cQuery += " LEFT JOIN " + RetSQLName('SY1') + " SY1 "              
-cQuery += "     ON  SUBSTR(a.C1_FILIAL,1,6) = SUBSTR(SY1.Y1_FILIAL,1,6) " 
-cQuery += "     AND a.C1_CODCOMP = SY1.Y1_COD              "
-cQuery += "     AND SY1.D_E_L_E_T_ = ' '                   "
+	aExcel := {}
+	cQuery := " SELECT C1_NUM,C1_ITEM,C1_PRODUTO,C1_DESCRI,C1_XTPREQ,C1_CODCOMP,C1_XNUMCTP,C1_XCPARCE,C1_PEDIDO,C1_SOLICIT,C1_EMISSAO,C1_CC,SY1.Y1_NOME,ZA4.ZA4_UTEIS,ZA4.ZA4_CORRID CORRID"
+	cQuery += " , C1_QUJE , C1_COTACAO , C1_APROV , C1_RESIDUO , C1_IMPORT "
+	cQuery += " FROM "+ RetSQLname("SC1") + " a"
+	cQuery += " LEFT JOIN " + RetSQLName('ZA4') + " ZA4 "
+	cQuery += "     ON  ZA4.ZA4_FILIAL = '" + xFilial("SC1") + "'"
+	cQuery += "     AND ZA4.ZA4_TPDOC = a.C1_XTPREQ            "
+	cQuery += "     AND ZA4.D_E_L_E_T_ = ' '                   "
+	cQuery += "     AND ZA4.ZA4_PROCES = 'CS'                  "
+	cQuery += " LEFT JOIN " + RetSQLName('SY1') + " SY1 "
+	cQuery += "     ON  SUBSTR(a.C1_FILIAL,1,6) = SUBSTR(SY1.Y1_FILIAL,1,6) "
+	cQuery += "     AND a.C1_CODCOMP = SY1.Y1_COD              "
+	cQuery += "     AND SY1.D_E_L_E_T_ = ' '                   "
 
 /*cQuery += " LEFT JOIN " + RetSQLName('SCR') + " SCR "              
 cQuery += "     ON  a.C1_FILIAL = SCR.CR_FILIAL            " 
@@ -449,17 +430,17 @@ Obs......:
 =====================================================================================
 */
 Static Function ZCOMF049T(cCampo,cTitulo,nArrData,cPicture,nAlign,nSize,nDecimal)
-Local aColumn
-Local bData      := {||}
-Default nAlign   := 1
-Default nSize    := 20
-Default nDecimal := 0
-Default nArrData := 0  
-        
-If nArrData > 0
-    bData := &("{||" + cCampo +"}")   //&("{||oBrowse:DataArray[oBrowse:At(),"+STR(nArrData)+"]}")
-EndIf
-    
+	Local aColumn
+	Local bData      := {||}
+	Default nAlign   := 1
+	Default nSize    := 20
+	Default nDecimal := 0
+	Default nArrData := 0
+
+	If nArrData > 0
+		bData := &("{||" + cCampo +"}")   //&("{||oBrowse:DataArray[oBrowse:At(),"+STR(nArrData)+"]}")
+	EndIf
+
 /* Array da coluna
 [n][01] Título da coluna
 [n][02] Code-Block de carga dos dados
@@ -478,7 +459,7 @@ EndIf
 [n][15] Indica se a coluna será exibida nos detalhes do Browse
 [n][16] Opções de carga dos dados (Ex: 1=Sim, 2=Não)
 */
-aColumn := {cTitulo,bData,,cPicture,nAlign,nSize,nDecimal,.F.,{||.T.},.F.,{||.T.},NIL,{||.T.},.F.,.F.,{}}
+	aColumn := {cTitulo,bData,,cPicture,nAlign,nSize,nDecimal,.F.,{||.T.},.F.,{||.T.},NIL,{||.T.},.F.,.F.,{}}
 
 Return {aColumn}
 
@@ -491,12 +472,12 @@ Return {aColumn}
 @type function
 /*/
 Static Function MenuDef()
-Local aRotina := {}
+	Local aRotina := {}
 
 	aAdd(aRotina,{'Sair' , 'Encerrar()' , 0 , 4 , 0 , NIL})
 	//AAdd(aRotina,{"&Pesquisar", "U_JAxPesqui()", 0, 3})
 	//aAdd(aRotina,{'Desmarcar','U_Desmarc' ,0,4,0,NIL})
-   
+
 Return aRotina
 
 
@@ -513,7 +494,7 @@ Static Function ZCOMF049S()
 		aRotina := aOldRot
 	EndIf
 
-    CloseBrowse()
+	CloseBrowse()
 
 	SC1->(RestArea(aArea))
 

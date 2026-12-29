@@ -15,24 +15,24 @@ Uso.................: CAOA
 */
 user function CMVINT99()
 
-    Local aStruSZ7	:= {} //Estrutura da tabela de Aprovacao SZ7
-    Local cTmp		:= GetNextAlias()
+    Local aStruSZ7    := {} //Estrutura da tabela de Aprovacao SZ7
+    Local cTmp        := GetNextAlias()
     Local cAliasTmp
-    Local aColumns	:= {}
+    Local aColumns    := {}
 
-    Local aFieFilter	:= {}
-    Local aFldSeek		:= {}
-    Local aSeek			:= {}
+    Local aFieFilter    := {}
+    Local aFldSeek        := {}
+    Local aSeek            := {}
     Local nX
-	Local nI
-	Local aBrw := {}
+    Local nI
+    Local aBrw := {}
 
-	Private aRetParam := {}
+    Private aRetParam := {}
     Private aParamBox := {}
     Private oBrowse
     Private cInsert
-    Private cCampos	:= "" //Pega campos que serao de contexto Real
-    private cQry	:= ""
+    Private cCampos    := "" //Pega campos que serao de contexto Real
+    private cQry    := ""
     Private cDelete := ""
     Private cTable  := ""
     Private oMark
@@ -50,12 +50,12 @@ user function CMVINT99()
     //If Pergunte("CMVINT099",.T.)
     If ParamBox(aParamBox,"Parâmetros Monitor de Integração SAP",@aRetParam)
 
-        aStruSZ7	:= SZ7->(DBSTRUCT()) //Estrutura da tabela de LOG de Integração SZ7
-        cCampos		:= getCposSx3( "SZ7" , .F. ) //Pega campos que serao de contexto Real
+        aStruSZ7    := SZ7->(DBSTRUCT()) //Estrutura da tabela de LOG de Integração SZ7
+        cCampos        := getCposSx3( "SZ7" , .F. ) //Pega campos que serao de contexto Real
 
-        cQry 		:= xQryDads(cCampos)//Query para selecionar os dados
+        cQry         := xQryDads(cCampos)//Query para selecionar os dados
 
-        aIndices	:= xIndQry("SZ7") //Indices para montagem do pesquisar
+        aIndices    := xIndQry("SZ7") //Indices para montagem do pesquisar
         cFieldBrw   := getCposSx3( "SZ7" , .T. ) + " , Z7_FILIAL" //campo que serao apresentados no browse
 
         aAdd(aStruSZ7, {'RECSZ7','N',10,0})
@@ -69,12 +69,12 @@ user function CMVINT99()
         //Adiciono o indice da tabela temporaria
         For nX := 1 To Len(aIndices)
 
-            aChave	:= StrToKarr(Alltrim(aindices[nX,2]),"+")
+            aChave    := StrToKarr(Alltrim(aindices[nX,2]),"+")
             cTmpIdx := "Tmp_Idx_" + StrZero(nX,2)
 
             oTmp:AddIndex(cTmpIdx,aChave)
 
-            aFldSeek	:= {}
+            aFldSeek    := {}
 
             For nI := 1 to Len(aChave)
                 nPosFld  := aScan( aStruSZ7, { |x| Alltrim(x[1]) == aChave[nI] })
@@ -106,19 +106,19 @@ user function CMVINT99()
             If aStruSZ7[nI,1] $ cCampos
                 Aadd(aFieFilter,{aStruSZ7[nI,1],RetTitle(aStruSZ7[nI,1]), aStruSZ7[nI,2], aStruSZ7[nI,3] , aStruSZ7[nI,4],PesqPict("SZ7",aStruSZ7[ni,1])})
             Endif
-		Next nI
+        Next nI
 
-		// array para tratar a ordenacao dos campos no browse, pois o array astrusz7 nao eh ordenado pelo campo x3_ordem
-		aBrw := aClone(aStruSZ7)
-		For nX := 1 To Len(aBrw)
-			//aAdd(aBrw[nX],X3Ordem(aBrw[nX][1]))
-			aAdd(aBrw[nX],GetSX3Cache(aBrw[nX][1],"X3_ORDEM"))
-		Next
-		aBrw := aSort(aBrw,,,{|x,y| x[5] < y[5]}) // ordena pelo x3_ordem
+        // array para tratar a ordenacao dos campos no browse, pois o array astrusz7 nao eh ordenado pelo campo x3_ordem
+        aBrw := aClone(aStruSZ7)
+        For nX := 1 To Len(aBrw)
+            //aAdd(aBrw[nX],X3Ordem(aBrw[nX][1]))
+            aAdd(aBrw[nX],GetSX3Cache(aBrw[nX][1],"X3_ORDEM"))
+        Next
+        aBrw := aSort(aBrw,,,{|x,y| x[5] < y[5]}) // ordena pelo x3_ordem
 
         //Browse
         For nX := 1 To Len(aBrw)
-            If	aBrw[nX][1] $ cFieldBrw
+            If    aBrw[nX][1] $ cFieldBrw
                 AAdd(aColumns,FWBrwColumn():New())
 
                 aColumns[Len(aColumns)]:SetData( &("{||"+aBrw[nX][1]+"}") )
@@ -143,8 +143,8 @@ user function CMVINT99()
         oBrowse:SetDescription( 'Log de Integração de Envio SAP' )
         //oBrowse:SetFieldMark( 'Z7_OK' )
         //oBrowse:SetAllMark( { || oBrowse:AllMark() } )
-		oBrowse:AddMarkColumns({|| If(Empty((cAliasTmp)->Z7_OK), 'LBNO', 'LBOK') }, {|| ZDupColClick() } , {||CMVMARC(oBrowse:Mark(),lMarcar := !lMarcar )})     
-        //oBrowse:bAllMark := { || FwMsgRun(,{ ||CMVMARC(oBrowse:Mark(),_lMarcar := !_lMarcar )}, "Aguarde...", "Processando atualizando registros ..."), _oBrowse:Refresh(.T.)  }	
+        oBrowse:AddMarkColumns({|| If(Empty((cAliasTmp)->Z7_OK), 'LBNO', 'LBOK') }, {|| ZDupColClick() } , {||CMVMARC(oBrowse:Mark(),lMarcar := !lMarcar )})     
+        //oBrowse:bAllMark := { || FwMsgRun(,{ ||CMVMARC(oBrowse:Mark(),_lMarcar := !_lMarcar )}, "Aguarde...", "Processando atualizando registros ..."), _oBrowse:Refresh(.T.)  }    
         oBrowse:SetSeek(.T.,aSeek)
         oBrowse:SetTemporary(.T.)
         oBrowse:SetLocate()
@@ -155,12 +155,12 @@ user function CMVINT99()
         oBrowse:DisableDetails()
 
         // Definicao da legenda
-        oBrowse:AddLegend( "Z7_XSTATUS=='P'", "BR_AMARELO"  , "Envio Pendente" 				)
-        oBrowse:AddLegend( "Z7_XSTATUS=='A'", "BR_AZUL"   	, "Aguardando Retorno SAP"     	)
-        oBrowse:AddLegend( "Z7_XSTATUS=='O'", "ENABLE"    	, "Processado com Sucesso"     	)
-        oBrowse:AddLegend( "Z7_XSTATUS=='E'", "DISABLE"  	, "Erro"   	 					)
-        oBrowse:AddLegend( "Z7_XSTATUS=='N'", "GRAY"  		, "Nao Sera Enviado"  			)
-        oBrowse:AddLegend( "Z7_XSTATUS=='M'", "PINK"	    , "Acerto Manual"    			)
+        oBrowse:AddLegend( "Z7_XSTATUS=='P'", "BR_AMARELO"  , "Envio Pendente"                 )
+        oBrowse:AddLegend( "Z7_XSTATUS=='A'", "BR_AZUL"       , "Aguardando Retorno SAP"         )
+        oBrowse:AddLegend( "Z7_XSTATUS=='O'", "ENABLE"        , "Processado com Sucesso"         )
+        oBrowse:AddLegend( "Z7_XSTATUS=='E'", "DISABLE"      , "Erro"                            )
+        oBrowse:AddLegend( "Z7_XSTATUS=='N'", "GRAY"          , "Nao Sera Enviado"              )
+        oBrowse:AddLegend( "Z7_XSTATUS=='M'", "PINK"        , "Acerto Manual"                )
 
         oBrowse:SetColumns(aColumns)
 
@@ -215,7 +215,8 @@ Static Function xIndQry(cxAlias)
     Local cNextAlias := GetNextAlias()
 
     BeginSql Alias cNextAlias
-
+    // Trecho descontinuado BSO MigCli
+    /*
         SELECT
         ORDEM,
         CHAVE,
@@ -230,6 +231,23 @@ Static Function xIndQry(cxAlias)
 
     While (cNextAlias)->(!EOF())
         AADD(aRet,{(cNextAlias)->ORDEM,(cNextAlias)->CHAVE,(cNextAlias)->DESCRICAO})
+        (cNextAlias)->(dbSkip())
+    EndDo
+    */
+        SELECT
+        ORDEM AS ORDSIX,
+        CHAVE AS CHVSIX,
+        DESCRICAO AS DESCSIX
+        FROM SIX010 IX
+        WHERE
+        IX.%NotDel%
+        AND IX.INDICE = %Exp:cxAlias%
+        ORDER BY ORDSIX
+
+    EndSql
+
+    While (cNextAlias)->(!EOF())
+        AADD(aRet,{(cNextAlias)->ORDSIX,(cNextAlias)->CHVSIX,(cNextAlias)->DESCSIX})
         (cNextAlias)->(dbSkip())
     EndDo
 
@@ -255,7 +273,7 @@ Static Function xQryDads(cCampos)
 
     cQry := "SELECT " + cCampos
     cQry +=  " R_E_C_N_O_ RECSZ7 "
-    cQry +=  " FROM "+	RetSqlName("SZ7") + " SZ7 "
+    cQry +=  " FROM "+    RetSqlName("SZ7") + " SZ7 "
     cQry +=  " WHERE "
 
     //Filtrar apenas a filial Logada
@@ -295,8 +313,8 @@ Uso.................: CAOA
 
 Static Function ModelDef()
 
-    Local oModel	:= Nil
-    Local oStrSZ7 	:= FWFormStruct(1,"SZ7")
+    Local oModel    := Nil
+    Local oStrSZ7     := FWFormStruct(1,"SZ7")
 
     oModel := MPFormModel():New("XCMVINT99",/*bPreValidacao*/,/*bPosValid*/,/*bCommit*/,/*bCancel*/ )
     oModel:AddFields("SZ7MASTER",/*cOwner*/,oStrSZ7, /*bPreValid*/, /*bPosValid*/, /*bCarga*/ )
@@ -321,9 +339,9 @@ Uso.................: CAOA
 Static Function ViewDef()
 
     Local oView
-    Local oModel  	:= FWLoadModel('CMVINT99')
+    Local oModel      := FWLoadModel('CMVINT99')
 
-    Local oStrSZ7 	:= FWFormStruct( 2, "SZ7",nil)
+    Local oStrSZ7     := FWFormStruct( 2, "SZ7",nil)
 
     oView := FWFormView():New()
     oView:SetModel(oModel)
@@ -351,13 +369,22 @@ Static Function MenuDef()
 
     Local aRotina := {}
 
-    //ADD OPTION aRotina Title "Pesquisar"			Action 'PesqBrw'  		  						OPERATION 1 ACCESS 0
-    ADD OPTION aRotina Title "Visualizar"       	    Action 'U_xCMI99Vw()'  							OPERATION 4 ACCESS 0
-    ADD OPTION aRotina Title "Atualização tela"		    Action 'U_xCM99ATe()'							OPERATION 3 ACCESS 0
-    ADD OPTION aRotina Title "Rastrear"				    Action 'U_xCMVRast()'							OPERATION 2 ACCESS 0
-    ADD OPTION aRotina Title "Reprocessar"			    Action 'U_xCMVREP()'							OPERATION 6 ACCESS 0
-    ADD OPTION aRotina Title "Acerto Manual"		    Action 'U_xCM99AcM()'							OPERATION 2 ACCESS 0
-    ADD OPTION aRotina Title "Gerar integração Contas a Pagar"	Action 'U_xCMCPGerInt()'				OPERATION 6 ACCESS 0
+    //ADD OPTION aRotina Title "Pesquisar"            Action 'PesqBrw'                                    OPERATION 1 ACCESS 0
+    // Trecho descontinuado BSO MigCli
+    /*
+    ADD OPTION aRotina Title "Visualizar"               Action 'U_xCMI99Vw()'                              OPERATION 4 ACCESS 0
+    ADD OPTION aRotina Title "Atualização tela"            Action 'U_xCM99ATe()'                            OPERATION 3 ACCESS 0
+    ADD OPTION aRotina Title "Rastrear"                    Action 'U_xCMVRast()'                            OPERATION 2 ACCESS 0
+    ADD OPTION aRotina Title "Reprocessar"                Action 'U_xCMVREP()'                            OPERATION 6 ACCESS 0
+    ADD OPTION aRotina Title "Acerto Manual"            Action 'U_xCM99AcM()'                            OPERATION 2 ACCESS 0
+    ADD OPTION aRotina Title "Gerar integração Contas a Pagar"    Action 'U_xCMCPGerInt()'                OPERATION 6 ACCESS 0
+    */
+    aAdd(aRotina, {"Visualizar"                     , "U_xCMI99Vw()"   , 0, 4, 0, .F.})
+    aAdd(aRotina, {"Atualização tela"               , "U_xCM99ATe()"   , 0, 3, 0, .F.})
+    aAdd(aRotina, {"Rastrear"                       , "U_xCMVRast()"   , 0, 2, 0, .F.})
+    aAdd(aRotina, {"Reprocessar"                    , "U_xCMVREP()"    , 0, 6, 0, .F.})
+    aAdd(aRotina, {"Acerto Manual"                  , "U_xCM99AcM()"   , 0, 2, 0, .F.})
+    aAdd(aRotina, {"Gerar integração Contas a Pagar", "U_xCMCPGerInt()", 0, 6, 0, .F.})
 
 return aRotina
 
@@ -376,7 +403,7 @@ Uso.................: CAOA
 User Function xCM99ATe()
 
     If ParamBox(aParamBox,"Parâmetros Monitor de Integração SAP",@aRetParam)
-        cQry	:= xQryDads(cCampos)
+        cQry    := xQryDads(cCampos)
         //Preparo o comando para alimentar a tabela temporaria
         cInsert := "INSERT INTO " + cTable + " (" + cCampos + " RECSZ7 ) " + cQry
         xCMIAtu()
@@ -399,13 +426,13 @@ Uso.................: CAOA
 Static Function xCMIAtu()
 
     Local cAlias := oBrowse:Alias()
-    
+
     Processa({|| TcSQLExec(cDelete)})
 
     Processa({|| TcSQLExec(cInsert)})
 
     (cAlias)->(dbGoTop())
-   
+
     oBrowse:GoTo(1,.T.)
     oBrowse:Refresh()
 
@@ -456,26 +483,26 @@ Uso.................: CAOA
 
 User Function xCMVRast()
 
-    Local cAlias 		:= oBrowse:Alias()
+    Local cAlias         := oBrowse:Alias()
 
-    //If Alltrim((cAlias)->Z7_ORIGEM) $ "CTBA102|MATA240" 			//Lancto Contabil
-    If (cAlias)->Z7_XTABELA == "CT2" 			//Lancto Contabil
+    //If Alltrim((cAlias)->Z7_ORIGEM) $ "CTBA102|MATA240"             //Lancto Contabil
+    If (cAlias)->Z7_XTABELA == "CT2"             //Lancto Contabil
         xCMVVLcto()
     ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "MATA460|CTBANFS" //Documento de Saida
         xCMVVSai()
     ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "CTBANFE|MATA103|GFEA065" //Documento de Entrada
         xCMVVEnt()
-    ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "MATA030" 		//Clientes
+    ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "MATA030"         //Clientes
         xCMVVCli()
-    ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "MATA020" 		//Fornecedor
+    ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "MATA020"         //Fornecedor
         xCMVVFor()
-    ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "FINA050|FINA370|CTBAFIN" 		//Contas a Pagar
+    ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "FINA050|FINA370|CTBAFIN"         //Contas a Pagar
         xCMVVSE2()
-    ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "FINA040/VEIA060" 		//Contas a Receber ( adiantamento )
+    ElseIf Alltrim((cAlias)->Z7_ORIGEM) $ "FINA040/VEIA060"         //Contas a Receber ( adiantamento )
         xCMVVSE1()
-    ElseIf ( Alltrim((cAlias)->Z7_ORIGEM) $ "CMVSAP06" .Or. Alltrim((cAlias)->Z7_ORIGEM) $ "ZSAPF006" ) .and. (cAlias)->Z7_XTABELA == "SE1"  		//Contas a Receber - baixas
+    ElseIf ( Alltrim((cAlias)->Z7_ORIGEM) $ "CMVSAP06" .Or. Alltrim((cAlias)->Z7_ORIGEM) $ "ZSAPF006" ) .and. (cAlias)->Z7_XTABELA == "SE1"          //Contas a Receber - baixas
         xCMVVSE1()
-    ElseIf ( Alltrim((cAlias)->Z7_ORIGEM) $ "CMVSAP06" .Or. Alltrim((cAlias)->Z7_ORIGEM) $ "ZSAPF006" ) .and. (cAlias)->Z7_XTABELA == "SE2"  		//Contas a pagar - baixas
+    ElseIf ( Alltrim((cAlias)->Z7_ORIGEM) $ "CMVSAP06" .Or. Alltrim((cAlias)->Z7_ORIGEM) $ "ZSAPF006" ) .and. (cAlias)->Z7_XTABELA == "SE2"          //Contas a pagar - baixas
         xCMVVSE2()
     ElseIf Empty((cAlias)->Z7_ORIGEM)
         If (cAlias)->Z7_XTABELA == "SE1"
@@ -501,12 +528,12 @@ Uso.................: CAOA
 
 Static Function xCMVVLcto()
 
-    Local aArea 		:= GetArea()
-    Local aAreaCT2 		:= CT2->(GetArea())
-    //local aOldRotina 	:= aRotina
-    Local cAlias 		:= oBrowse:Alias()
-    //Local cFilBkp 		:= cFilAnt
-    Local nReg	  		:= 0
+    Local aArea         := GetArea()
+    Local aAreaCT2         := CT2->(GetArea())
+    //local aOldRotina     := aRotina
+    Local cAlias         := oBrowse:Alias()
+    //Local cFilBkp         := cFilAnt
+    Local nReg              := 0
 
     //cFilAnt := (cAlias)->Z7_FILIAL
 
@@ -514,22 +541,22 @@ Static Function xCMVVLcto()
     CT2->(DbSetOrder(1))//CT2_FILIAL+DTOS(CT2_DATA)+CT2_LOTE+CT2_SBLOTE+CT2_DOC+CT2_LINHA+CT2_TPSALD+CT2_EMPORI+CT2_FILORI+CT2_MOEDLC
 
     //If !Empty((cAlias)->Z7_RECORI)
-    //	CT2->(dbGoTo((cAlias)->Z7_RECORI))
+    //    CT2->(dbGoTo((cAlias)->Z7_RECORI))
     //Else
     CT2->(dbSeek(xFilial("CT2") + Alltrim((cAlias)->Z7_XCHAVE) ))
     //EndIf
 
-    dDataLanc	:= CT2->CT2_DATA
-    cLote		:= CT2->CT2_LOTE
-    cSubLote	:= CT2->CT2_SBLOTE
-    cDoc		:= CT2->CT2_DOC
-    cPadrao		:= CT2->CT2_LP
+    dDataLanc    := CT2->CT2_DATA
+    cLote        := CT2->CT2_LOTE
+    cSubLote    := CT2->CT2_SBLOTE
+    cDoc        := CT2->CT2_DOC
+    cPadrao        := CT2->CT2_LP
 
-    lSubLote 	:= Empty(cSubLote)
-    cLoteSub 	:= GetMv("MV_SUBLOTE")
-    cCadastro 	:= "Visualização"
+    lSubLote     := Empty(cSubLote)
+    cLoteSub     := GetMv("MV_SUBLOTE")
+    cCadastro     := "Visualização"
 
-    aRotina := {	{"Pesquisar"    ,"AxPesqui"   , 0 , 1,,.F.},; // "Pesquisar"
+    aRotina := {    {"Pesquisar"    ,"AxPesqui"   , 0 , 1,,.F.},; // "Pesquisar"
                     {"Visualizar"   ,"Ctba102Cal" , 0 , 2     },; // "Visualizar"
                     {"Incluir"      ,"Ctba102Cal" , 0 , 3, 191},; // "Incluir"
                     {"Alterar"      ,"Ctba102Cal" , 0 , 4     },; // "Alterar"
@@ -564,11 +591,11 @@ Uso.................: CAOA
 
 Static Function xCMVVSai()
 
-    Local aArea 		:= GetArea()
-    Local aAreaSF2 		:= SF2->(GetArea())
-    Local cAlias 		:= oBrowse:Alias()
-    //Local cFilBkp 		:= cFilAnt
-    Local nReg	  		:= 0
+    Local aArea         := GetArea()
+    Local aAreaSF2         := SF2->(GetArea())
+    Local cAlias         := oBrowse:Alias()
+    //Local cFilBkp         := cFilAnt
+    Local nReg              := 0
 
     //cFilAnt := (cAlias)->Z7_FILIAL
 
@@ -601,21 +628,21 @@ Uso.................: CAOA
 
 Static Function xCMVVEnt()
 
-    Local aArea 		:= GetArea()
-    Local aAreaSF1 		:= SF1->(GetArea())
-    Local cAlias 		:= oBrowse:Alias()
-    //Local cFilBkp 		:= cFilAnt
-    Local nReg	  		:= 0
+    Local aArea         := GetArea()
+    Local aAreaSF1         := SF1->(GetArea())
+    Local cAlias         := oBrowse:Alias()
+    //Local cFilBkp         := cFilAnt
+    Local nReg              := 0
 
     aRotina := {}
 
-    aAdd(aRotina,{OemToAnsi("Pesquisar")		, "AxPesqui"   , 0 , 1, 0, .F.}) 		//"Pesquisar"
-    aAdd(aRotina,{OemToAnsi("Visualizar")		, "A103NFiscal", 0 , 2, 0, nil}) 		//"Visualizar"
-    aAdd(aRotina,{OemToAnsi("Incluir")			, "A103NFiscal", 0 , 3, 0, nil}) 		//"Incluir"
-    aAdd(aRotina,{OemToAnsi("Classificar")		, "A103NFiscal", 0 , 4, 0, nil}) 		//"Classificar"
-    aAdd(aRotina,{OemToAnsi("Excluir")			, "A103NFiscal", 3 , 5, 0, nil})		//"Excluir"
-    aAdd(aRotina,{OemToAnsi("Tracker Contábil")	, "CTBC662"    , 0 , 7, 0, .F.})	    //"Tracker Contabil"
-    aAdd(aRotina,{OemToAnsi("Legenda")			, "A103Legenda", 0 , 2, 0, .F.})		//"Legenda"
+    aAdd(aRotina,{OemToAnsi("Pesquisar")        , "AxPesqui"   , 0 , 1, 0, .F.})         //"Pesquisar"
+    aAdd(aRotina,{OemToAnsi("Visualizar")        , "A103NFiscal", 0 , 2, 0, nil})         //"Visualizar"
+    aAdd(aRotina,{OemToAnsi("Incluir")            , "A103NFiscal", 0 , 3, 0, nil})         //"Incluir"
+    aAdd(aRotina,{OemToAnsi("Classificar")        , "A103NFiscal", 0 , 4, 0, nil})         //"Classificar"
+    aAdd(aRotina,{OemToAnsi("Excluir")            , "A103NFiscal", 3 , 5, 0, nil})        //"Excluir"
+    aAdd(aRotina,{OemToAnsi("Tracker Contábil")    , "CTBC662"    , 0 , 7, 0, .F.})        //"Tracker Contabil"
+    aAdd(aRotina,{OemToAnsi("Legenda")            , "A103Legenda", 0 , 2, 0, .F.})        //"Legenda"
 
     //cFilAnt := (cAlias)->Z7_FILIAL
 
@@ -648,11 +675,11 @@ Uso.................: CAOA
 
 Static Function xCMVVCli()
 
-    Local aArea 		:= GetArea()
-    Local aAreaSA1 		:= SA1->(GetArea())
-    Local cAlias 		:= oBrowse:Alias()
-    //Local cFilBkp 		:= cFilAnt
-    Local nReg	  		:= 0
+    Local aArea         := GetArea()
+    Local aAreaSA1         := SA1->(GetArea())
+    Local cAlias         := oBrowse:Alias()
+    //Local cFilBkp         := cFilAnt
+    Local nReg              := 0
 
     Private cCadastro  := "Clientes"
     Private aMemos     := {}
@@ -663,7 +690,7 @@ Static Function xCMVVCli()
     Private aCpoSA1    := {} // Vetor usado na gravacao do historico de alteracoes
     Private lCGCValido := .F. // Variavel usada na validacao do CNPJ/CPF (utilizando o Mashup)
     Private l030Auto   := .F. // Variavel usada para saber se é rotina automatica
-    Private cFilAux	  := cFilAnt // Variavel utilizada no FINC010
+    Private cFilAux      := cFilAnt // Variavel utilizada no FINC010
 
     //cFilAnt := (cAlias)->Z7_FILIAL
 
@@ -696,41 +723,41 @@ Uso.................: CAOA
 
 Static Function xCMVVFor()
 
-    Local aArea 		:= GetArea()
-    Local aAreaSA2 		:= SA2->(GetArea())
-    Local cAlias 		:= oBrowse:Alias()
-    //Local cFilBkp 		:= cFilAnt
-    Local nReg	  		:= 0
+    Local aArea         := GetArea()
+    Local aAreaSA2         := SA2->(GetArea())
+    Local cAlias         := oBrowse:Alias()
+    //Local cFilBkp         := cFilAnt
+    Local nReg              := 0
 
-    Local bPre			:= {|nOpc| If(nOpc == 5,RegToMemory("SA2",.F.,.F.),),aFornNovo[1]:=M->A2_COD}
-    Local bOK         	:= {|nOpc| IIF(fCanAvalSA2(nOpc-2),(aFornNovo[2]:=M->A2_COD,Iif(aFornNovo[2]!=aFornNovo[1] .And. __lSx8 .And. !(nOpc == 3 .And. l020Auto),RollBackSx8(),.T.),.T.),.F.)}
-    Local bTTS			:= {|nOpc| FAvalSa2(nOpc-2), aFornNovo[2]:=M->A2_COD}
-    Local bNoTTS		:= {|nOpc| fVariavel(nOpc-2) .And. fPosIncFor(nOpc)}
+    Local bPre            := {|nOpc| If(nOpc == 5,RegToMemory("SA2",.F.,.F.),),aFornNovo[1]:=M->A2_COD}
+    Local bOK             := {|nOpc| IIF(fCanAvalSA2(nOpc-2),(aFornNovo[2]:=M->A2_COD,Iif(aFornNovo[2]!=aFornNovo[1] .And. __lSx8 .And. !(nOpc == 3 .And. l020Auto),RollBackSx8(),.T.),.T.),.F.)}
+    Local bTTS            := {|nOpc| FAvalSa2(nOpc-2), aFornNovo[2]:=M->A2_COD}
+    Local bNoTTS        := {|nOpc| fVariavel(nOpc-2) .And. fPosIncFor(nOpc)}
 
-    Private cCadastro		:= OemtoAnsi("Fornecedores")
-    Private aRotina			:= {}//MenuDef(.T.)
-    Private aRotAuto		:= Nil
-    Private lTMSOPdg		:= AliasInDic('DEG') .And. SuperGetMV('MV_TMSOPDG',,'0') == '2'
-    Private lPyme			:= Iif(Type("__lPyme") <> "U",__lPyme,.F.)
-    Private aMemos			:= {}
-    Private lIntLox			:= GetMV("MV_QALOGIX") == "1"
-    Private aCpoAltSA2		:= {}	// vetor usado na gravacao do historico de alteracoes
-    Private lCGCValido		:= .F.	// Variavel usada na validacao do CNPJ/CPF (utilizando o Mashup)
-    Private aCmps			:= {}
-    Private aPreCols		:= {}
-    Private aCols			:= {}
-    Private aHeader			:= {}
-    Private cCodFor			:= ""
-    Private cCodLoj			:= ""
-    Private l020Auto		:= .F.//ValType(xRotAuto) == "A"
-    Private aParam			:= {bPre,bOK,bTTS,bNoTTS}
-    Private aFornNovo		:={"",""}
+    Private cCadastro        := OemtoAnsi("Fornecedores")
+    Private aRotina            := {}//MenuDef(.T.)
+    Private aRotAuto        := Nil
+    Private lTMSOPdg        := AliasInDic('DEG') .And. SuperGetMV('MV_TMSOPDG',,'0') == '2'
+    Private lPyme            := Iif(Type("__lPyme") <> "U",__lPyme,.F.)
+    Private aMemos            := {}
+    Private lIntLox            := GetMV("MV_QALOGIX") == "1"
+    Private aCpoAltSA2        := {}    // vetor usado na gravacao do historico de alteracoes
+    Private lCGCValido        := .F.    // Variavel usada na validacao do CNPJ/CPF (utilizando o Mashup)
+    Private aCmps            := {}
+    Private aPreCols        := {}
+    Private aCols            := {}
+    Private aHeader            := {}
+    Private cCodFor            := ""
+    Private cCodLoj            := ""
+    Private l020Auto        := .F.//ValType(xRotAuto) == "A"
+    Private aParam            := {bPre,bOK,bTTS,bNoTTS}
+    Private aFornNovo        :={"",""}
 
-    aadd(aRotina,{ "Pesquisar"	, "AxPesqui"	, 0, 1}) //Pesquisar
-    aadd(aRotina,{ "Visualizar"	, "A020Visual"	, 0, 2}) //Visualizar
-    aadd(aRotina,{ "Incluir"	, "A020Inclui"	, 0, 3}) //Incluir
-    aadd(aRotina,{ "Alterar"	, "A020Altera"	, 0, 4}) //Alterar
-    aadd(aRotina,{ "Excluir"	, "A020Deleta"	, 0, 5}) //Excluir
+    aadd(aRotina,{ "Pesquisar"    , "AxPesqui"    , 0, 1}) //Pesquisar
+    aadd(aRotina,{ "Visualizar"    , "A020Visual"    , 0, 2}) //Visualizar
+    aadd(aRotina,{ "Incluir"    , "A020Inclui"    , 0, 3}) //Incluir
+    aadd(aRotina,{ "Alterar"    , "A020Altera"    , 0, 4}) //Alterar
+    aadd(aRotina,{ "Excluir"    , "A020Deleta"    , 0, 5}) //Excluir
 
     dbSelectArea("SA2")
     SA2->(DbSetOrder(0))
@@ -761,18 +788,18 @@ Uso.................: CAOA
 
 Static Function xCMVVSE1()
 
-    Local aArea 		:= GetArea()
-    Local aAreaSE1 		:= SE1->(GetArea())
-    Local cAlias 		:= oBrowse:Alias()
-    //Local cFilBkp 		:= cFilAnt
-    Local nReg	  		:= 0
+    Local aArea         := GetArea()
+    Local aAreaSE1         := SE1->(GetArea())
+    Local cAlias         := oBrowse:Alias()
+    //Local cFilBkp         := cFilAnt
+    Local nReg              := 0
 
     dbSelectArea("SE1")
 
     //If (cAlias)->Z7_RECORI <> 0 // nao habilitar este techo, pois ha casos de registros na sz7 com a tabela SE1, mas os dados de origem sao o da SF2
-    //	SE1->(DbSetOrder(0))
-    //	SE1->(dbGoTo((cAlias)->Z7_RECORI))
-    //	nReg := SE1->(Recno())
+    //    SE1->(DbSetOrder(0))
+    //    SE1->(dbGoTo((cAlias)->Z7_RECORI))
+    //    nReg := SE1->(Recno())
     //Else
     SE1->(DbSetOrder(2))//E1_FILIAL+E1_CLIENTE+E1_LOJA+E1_PREFIXO+E1_NUM+E1_PARCELA+E1_TIPO
     //SE1->(dbSeek((cAlias)->(Z7_FILIAL + Z7_XCHAVE)))
@@ -804,11 +831,11 @@ Uso.................: CAOA
 
 Static Function xCMVVSE2()
 
-    Local aArea 		:= GetArea()
-    Local aAreaSE2 		:= SE2->(GetArea())
-    Local cAlias 		:= oBrowse:Alias()
-    Local cFilBkp 		:= cFilAnt
-    Local nReg	  		:= 0
+    Local aArea         := GetArea()
+    Local aAreaSE2         := SE2->(GetArea())
+    Local cAlias         := oBrowse:Alias()
+    Local cFilBkp         := cFilAnt
+    Local nReg              := 0
 
     dbSelectArea("SE2")
 
@@ -845,8 +872,8 @@ Uso.................: CAOA
 */
 
 User Function xCMVREP()
-Local cAlias 		:= oBrowse:Alias()
-Local nRec			:= (cAlias)->RECSZ7
+Local cAlias         := oBrowse:Alias()
+Local nRec            := (cAlias)->RECSZ7
 Local _cGrpMot      := AllTrim(SuperGetMV("CMP_GRPMOT",,"2010022001"))
 Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
 
@@ -865,7 +892,7 @@ Local _cGrpPec      := AllTrim(SuperGetMV("CMP_GRPPEC",,"2010033001"))
                 EndIf
 
                 RecLock( cAlias , .F. )
-                (cAlias)->(Z7_OK)	:= iIf( Empty((cAlias)->Z7_OK ) , oBrowse:Mark() , " ")
+                (cAlias)->(Z7_OK)    := iIf( Empty((cAlias)->Z7_OK ) , oBrowse:Mark() , " ")
                 (cAlias)->(MsUnlock())
 
                 //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
@@ -1029,15 +1056,15 @@ Endif
 
 While x == 1
     cObs := ""
-	DEFINE MSDIALOG oDlg TITLE "Acerto Manual" FROM 200,001 TO 350,350 OF oMainWnd PIXEL STYLE DS_MODALFRAME STATUS
+    DEFINE MSDIALOG oDlg TITLE "Acerto Manual" FROM 200,001 TO 350,350 OF oMainWnd PIXEL STYLE DS_MODALFRAME STATUS
 
-    @ 05,05	SAY OemToAnsi("Observação do Acerto Manual :") OF oDlg SIZE 80,10 PIXEL
+    @ 05,05    SAY OemToAnsi("Observação do Acerto Manual :") OF oDlg SIZE 80,10 PIXEL
     oMGet := TMultiGet():New(15,05,{|u| If(PCount()>0,cObs:=u,cObs)},oDlg,165,40,,.F.,,,,.T.,,.F.,,.F.,.F.,.F.,&(cBlkVld),,.F.,.F.,.T.)
 
     DEFINE SBUTTON oBut1 FROM 60,100 TYPE 1 ACTION (nOpcA := 1,x := 0,oDlg:End()) ENABLE OF oDlg
     DEFINE SBUTTON oBut1 FROM 60,140 TYPE 2 ACTION (IIf(MsgYesNo("Deseja mesmo cancelar o Acerto Manual ?"),(x := 0,oDlg:End()),Nil)) ENABLE OF oDlg
 
-	ACTIVATE MSDIALOG oDlg CENTERED VALID {|| x <> 0 }
+    ACTIVATE MSDIALOG oDlg CENTERED VALID {|| x <> 0 }
 Enddo
 
 If !Empty(cObs)
@@ -1094,10 +1121,10 @@ Solicitante.........:
 Uso.................: CAOA
 ==============================================================================================================================
 */
- 
+
 Static Function Int99RegAltBrow(cFilx,nRecSZ7,cStatus,dDataEnv,cHoraEnv,cLote,nOperSAP,cLoteInc)
 
-Local aArea	:= {SZ7->(GetArea()),GetArea()}
+Local aArea    := {SZ7->(GetArea()),GetArea()}
 Local cRecCan := ""
 
 Int99EfetAlt(cFilx,nRecSZ7,cStatus,dDataEnv,cHoraEnv,cLote)
@@ -1140,7 +1167,7 @@ Uso.................: CAOA
 
 Static Function Int99EfetAlt(cFilx,nRecSZ7,cStatus,dDataEnv,cHoraEnv,cLote)
 
-Local aArea	:= {GetArea()}
+Local aArea    := {GetArea()}
 Local cAltera := ""
 
 cAltera := "UPDATE "
@@ -1172,7 +1199,7 @@ Uso.................: CAOA
 
 Static Function Int99RegCanMarc(cxFil,cLote,nRecInc)
 
-Local aArea	:= {SZ7->(GetArea()),GetArea()}
+Local aArea    := {SZ7->(GetArea()),GetArea()}
 local cRet := ""
 Local cNextAlias := GetNextAlias()
 
@@ -1218,7 +1245,6 @@ U_xCM99ATe()
 
 return nil
 
-
 /*
 ==============================================================================================================================
 Programa............: getCposSx3
@@ -1232,29 +1258,29 @@ Uso.................: CAOA
 */
 
 static function getCposSx3( cTabela , lBrowse )
-	local cRet			:= ""
-	local aSX3			:= ""
-	local nI			:= 0
-	local nPosCpo		:= 0
-	local nPosContex	:= 0
-	local nPosBrowse	:= 0
+    local cRet            := ""
+    local aSX3            := ""
+    local nI            := 0
+    local nPosCpo        := 0
+    local nPosContex    := 0
+    local nPosBrowse    := 0
 
-	aSX3 := U_GetSx3( cTabela ) // Chama OpenSXs de forma que não de erro no code analysis
+    aSX3 := U_GetSx3( cTabela ) // Chama OpenSXs de forma que não de erro no code analysis
 
-	// Procuro a posição dos campos que serão usados
-	nPosCpo 	:= AScan( aSX3[1] , {|x| x ==  "X3_CAMPO"	})
-	nPosContex 	:= AScan( aSX3[1] , {|x| x ==  "X3_CONTEXT"	})
-	nPosBrowse 	:= AScan( aSX3[1] , {|x| x ==  "X3_BROWSE"	})
+    // Procuro a posição dos campos que serão usados
+    nPosCpo     := AScan( aSX3[1] , {|x| x ==  "X3_CAMPO"    })
+    nPosContex     := AScan( aSX3[1] , {|x| x ==  "X3_CONTEXT"    })
+    nPosBrowse     := AScan( aSX3[1] , {|x| x ==  "X3_BROWSE"    })
 
-	for nI := 1 to len( aSX3[ 2 ] )
-		if aSX3[ 2 , nI , nPosContex ] == "R" .or. aSX3[ 2 , nI , nPosContex ] == " "
-			if lBrowse .and. aSX3[ 2 , nI , nPosBrowse ] == "S"
-				cRet += aSX3[ 2 , nI , nPosCpo ] + ", "
-			else
-				cRet += aSX3[ 2 , nI , nPosCpo ] + ", "
-			endif
-		endif
-	next
+    for nI := 1 to len( aSX3[ 2 ] )
+        if aSX3[ 2 , nI , nPosContex ] == "R" .or. aSX3[ 2 , nI , nPosContex ] == " "
+            if lBrowse .and. aSX3[ 2 , nI , nPosBrowse ] == "S"
+                cRet += aSX3[ 2 , nI , nPosCpo ] + ", "
+            else
+                cRet += aSX3[ 2 , nI , nPosCpo ] + ", "
+            endif
+        endif
+    next
 return cRet
 
 /*
@@ -1275,14 +1301,14 @@ Local cAlias  := oBrowse:Alias()
 Begin Sequence
     (cAlias)->( dbGoTop() )
     While !(cAlias)->( Eof() )
-    	RecLock( cAlias, .F. )
+        RecLock( cAlias, .F. )
         (cAlias)->Z7_OK := IIf( (cAlias)->Z7_OK=" ", cMarca, '  ' ) //IIf( lMarcar, cMarca, '  ' )
         (cAlias)->(MsUnlock())
         (cAlias)->( DbSkip() )
     EndDo
-	//(cAlias)->(DbGoto(_nRecNo))
+    //(cAlias)->(DbGoto(_nRecNo))
     //oBrowse:GoTo(_nRecNo,.T.)
-    
+
     (cAlias)->( dbGoTop() )
     oBrowse:GoTop()
     oBrowse:Refresh()
@@ -1303,20 +1329,20 @@ Uso.................: CAOA
 */
 
 Static Function ZDupColClick()
-	Local cAliasBRW	:= oBrowse:Alias()
+    Local cAliasBRW    := oBrowse:Alias()
     //Local cMarca    := oBrowse:Mark()
-	Local aAliasBRW	:= (cAliasBRW)->(GetArea())
-	DEFAULT lAll	:= .F.
+    Local aAliasBRW    := (cAliasBRW)->(GetArea())
+    DEFAULT lAll    := .F.
 
-	RecLock( cAliasBRW , .F. )
-	(cAliasBRW)->(Z7_OK)	:= iIf( Empty((cAliasBRW)->Z7_OK ) , oBrowse:Mark() , " ")
-	(cAliasBRW)->(MsUnlock())
+    RecLock( cAliasBRW , .F. )
+    (cAliasBRW)->(Z7_OK)    := iIf( Empty((cAliasBRW)->Z7_OK ) , oBrowse:Mark() , " ")
+    (cAliasBRW)->(MsUnlock())
 
-	If !( lAll )
-		oBrowse:Refresh()
-	EndIf
+    If !( lAll )
+        oBrowse:Refresh()
+    EndIf
 
-	RestArea(aAliasBRW)
+    RestArea(aAliasBRW)
 
 Return(.T.)
 

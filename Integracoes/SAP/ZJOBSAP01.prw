@@ -40,7 +40,7 @@ User Function ZJOBSAP01(aParam as array)
 	ConOut(Replicate("*",80))
 	ConOut("[ZJOBSAP01] Iniciando Job:" + DTOC(Date()) + " - " + TIME())
 
-	RpcSetType(3)
+	//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 	If !RpcSetEnv(cEmpJob , cFilJob)
 		Conout("[ZJOBSAP01] Erro na abertura da filial(" + cFilJob + ") e grupo de empresa(" + cEmpJob + ") : " + DTOC(Date()) + " - " + TIME() )
 		RpcClearEnv()
@@ -291,7 +291,7 @@ User Function fProcTab(_cTabela, _cEmpresa, _cFilial, _nRecNo )
 	Default _nRecNo   := 0
 
 	If !(Select("SM0") > 0)
-		RpcSetType(3)
+		//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 		If !RpcSetEnv(_cEmpresa , _cFilial)
 			Conout("[ZJOBSAP01] Erro na abertura da filial(" + _cFilial + ") e grupo de empresa(" + _cEmpresa + ") : " + DTOC(Date()) + " - " + TIME() )
 			RpcClearEnv()

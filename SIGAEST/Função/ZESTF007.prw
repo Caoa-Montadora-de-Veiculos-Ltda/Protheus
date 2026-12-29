@@ -54,7 +54,7 @@ Private	lGeraExcel := .F.
 			CONOUT("INICIANDO EMPRESA " + _cEmpresa)
 			CONOUT("INICIANDO FILIAL "  + _cFilial)
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "EST"
 			_lAbre		:= .T.
 		ElseIf Type("cFilAnt") <> "C"
@@ -63,7 +63,7 @@ Private	lGeraExcel := .F.
 			CONOUT("INICIANDO EMPRESA "+_cEmpresa)
 			CONOUT("INICIANDO FILIAL "+_cFilial)
 			RpcClearEnv()
-			RpcSetType(3)
+			//RpcSetType(3) ==> PCCRFO - 13/11/2026 - Chamado 000963
 			Prepare Environment Empresa _cEmpresa Filial _cFilial Modulo "EST"
 			_lAbre		:= .T.
 		EndIf

@@ -22,56 +22,57 @@ User Function CMVAUT02()
 
     Default oSay      := Nil
     Default lJob      := .T.
-		
-	Private _aMatriz  := {"01","2010022001"}
-	Private lIsBlind  := IsBlind() .OR. Type("__LocalDriver") == "U"
-	Private oWsdl
 
-	IF lIsBlind
-		RpcSetType(3)
-		RpcSetEnv(_aMatriz[1],_aMatriz[2])
-			
-		If !LockByName("CMVAUT02")
-			Conout("JOB ja em Execucao : CMVAUT02 " + DTOC(dDATABASE) + " - " + TIME() )
-			RpcClearEnv()
-			Return
-		EndIf	
-	EndIF
+    Private _aMatriz  := {"01","2010022001"}
+    Private lIsBlind  := IsBlind() .OR. Type("__LocalDriver") == "U"
+    Private oWsdl
 
-	cQuery :=        " SELECT F2.*, F2.R_E_C_N_O_ RECF2, A1.A1_CGC, VRJ_PEDCOM, VRJ_TIPVEN, VRK_FILIAL, VRK_PEDIDO " 
-	cQuery += CRLF + "   FROM "+ RetSQLname("SF2") + " F2 "
-	cQuery += CRLF + "   JOIN "+ RetSQLname("SA1") + " A1 "
-	cQuery += CRLF + "     ON  A1.A1_COD     = F2.F2_CLIENTE "
-	cQuery += CRLF + "    AND A1.A1_LOJA    = F2.F2_LOJA 
-	cQuery += CRLF + "    AND A1.D_E_L_E_T_ = ' '  "
-	cQuery += CRLF + "    AND A1.A1_FILIAL  = '" + xFilial('SA1') + "'
-	cQuery += CRLF + "   LEFT JOIN "+ RetSQLname("VV0") + "  VV0 "
-	cQuery += CRLF + "     ON  VV0.VV0_FILIAL = '" + xFilial('VV0') + "' "
-	cQuery += CRLF + "    AND VV0.VV0_CODCLI = F2.F2_CLIENTE "
-	cQuery += CRLF + "    AND VV0.VV0_LOJA   = F2.F2_LOJA  "
-	cQuery += CRLF + "    AND VV0.VV0_NUMNFI = F2.F2_DOC  "
-	cQuery += CRLF + "    AND VV0.VV0_SERNFI = F2.F2_SERIE "
-	cQuery += CRLF + "    AND VV0.D_E_L_E_T_ = ' '  "
+    IF lIsBlind
+// Trecho descontinuado BSO MigCli
+//        RpcSetType(3)
+        RpcSetEnv(_aMatriz[1],_aMatriz[2])
 
-	cQuery += CRLF + "      JOIN " + RetSQLname("VRK") + " VRK  
-	cQuery += CRLF + "					ON    VRK.VRK_FILIAL  = '" + xFilial('VRK') + "'  "
-	cQuery += CRLF + "                 AND ( VRK.VRK_NUMTRA  = VV0.VV0_NUMTRA OR SUBSTR(VRK.VRK_NUMTRA,2,9) = F2.F2_DOC) "
-	cQuery += CRLF + "                 AND   VRK.D_E_L_E_T_  =' '  "
+        If !LockByName("CMVAUT02")
+            Conout("JOB ja em Execucao : CMVAUT02 " + DTOC(dDATABASE) + " - " + TIME() )
+            RpcClearEnv()
+            Return
+        EndIf    
+    EndIF
 
-	cQuery += CRLF + "      JOIN " + RetSQLname("VRJ") + " VRJ 
-	cQuery += CRLF + "					ON  VRJ.VRJ_FILIAL    = '" + xFilial('VRJ') + "'  "
-	cQuery += CRLF + "                 AND VRJ.VRJ_PEDIDO    = VRK.VRK_PEDIDO "
-	cQuery += CRLF + "                 AND VRJ.D_E_L_E_T_=' '  "
+    cQuery :=        " SELECT F2.*, F2.R_E_C_N_O_ RECF2, A1.A1_CGC, VRJ_PEDCOM, VRJ_TIPVEN, VRK_FILIAL, VRK_PEDIDO " 
+    cQuery += CRLF + "   FROM "+ RetSQLname("SF2") + " F2 "
+    cQuery += CRLF + "   JOIN "+ RetSQLname("SA1") + " A1 "
+    cQuery += CRLF + "     ON  A1.A1_COD     = F2.F2_CLIENTE "
+    cQuery += CRLF + "    AND A1.A1_LOJA    = F2.F2_LOJA 
+    cQuery += CRLF + "    AND A1.D_E_L_E_T_ = ' '  "
+    cQuery += CRLF + "    AND A1.A1_FILIAL  = '" + xFilial('SA1') + "'
+    cQuery += CRLF + "   LEFT JOIN "+ RetSQLname("VV0") + "  VV0 "
+    cQuery += CRLF + "     ON  VV0.VV0_FILIAL = '" + xFilial('VV0') + "' "
+    cQuery += CRLF + "    AND VV0.VV0_CODCLI = F2.F2_CLIENTE "
+    cQuery += CRLF + "    AND VV0.VV0_LOJA   = F2.F2_LOJA  "
+    cQuery += CRLF + "    AND VV0.VV0_NUMNFI = F2.F2_DOC  "
+    cQuery += CRLF + "    AND VV0.VV0_SERNFI = F2.F2_SERIE "
+    cQuery += CRLF + "    AND VV0.D_E_L_E_T_ = ' '  "
 
-	cQuery += CRLF + " 	WHERE   F2.D_E_L_E_T_  = ' '   "
-	cQuery += CRLF + "			AND F2.F2_FILIAL   = '" + xFilial('SF2') + "' "
-	cQuery += CRLF + "			AND F2.F2_XINTEG   = ' '   "
-	cQuery += CRLF + "			AND F2.F2_CHVNFE   <> ' ' "
-	cQuery += CRLF + "			AND F2.F2_FIMP     = 'S' "
-	cQuery += CRLF + "          AND F2.D_E_L_E_T_  = ' '"                
- 
-	cQuery += CRLF + " ORDER BY F2.F2_EMISSAO DESC " 
-    
+    cQuery += CRLF + "      JOIN " + RetSQLname("VRK") + " VRK  
+    cQuery += CRLF + "                    ON    VRK.VRK_FILIAL  = '" + xFilial('VRK') + "'  "
+    cQuery += CRLF + "                 AND ( VRK.VRK_NUMTRA  = VV0.VV0_NUMTRA OR SUBSTR(VRK.VRK_NUMTRA,2,9) = F2.F2_DOC) "
+    cQuery += CRLF + "                 AND   VRK.D_E_L_E_T_  =' '  "
+
+    cQuery += CRLF + "      JOIN " + RetSQLname("VRJ") + " VRJ 
+    cQuery += CRLF + "                    ON  VRJ.VRJ_FILIAL    = '" + xFilial('VRJ') + "'  "
+    cQuery += CRLF + "                 AND VRJ.VRJ_PEDIDO    = VRK.VRK_PEDIDO "
+    cQuery += CRLF + "                 AND VRJ.D_E_L_E_T_=' '  "
+
+    cQuery += CRLF + "     WHERE   F2.D_E_L_E_T_  = ' '   "
+    cQuery += CRLF + "            AND F2.F2_FILIAL   = '" + xFilial('SF2') + "' "
+    cQuery += CRLF + "            AND F2.F2_XINTEG   = ' '   "
+    cQuery += CRLF + "            AND F2.F2_CHVNFE   <> ' ' "
+    cQuery += CRLF + "            AND F2.F2_FIMP     = 'S' "
+    cQuery += CRLF + "          AND F2.D_E_L_E_T_  = ' '"                
+
+    cQuery += CRLF + " ORDER BY F2.F2_EMISSAO DESC " 
+
     cQuery := ChangeQuery(cQuery) 
     dbUseArea(.T.,"TOPCONN",TcGenQry(,,cQuery),"qryNF",.T.,.T.)
     dbSelectArea("qryNF")
@@ -86,7 +87,7 @@ User Function CMVAUT02()
     qryNF->(DbEval( {|| nTotReg++ }))
 
     DBSelectArea("SF2")
-    
+
     qryNF->(dbGoTop())
 
     If qryNF->(!EOF())
@@ -130,11 +131,11 @@ User Function CMVAUT02()
             nRrgistr++
 
             cFilAnt := qryNF->F2_FILIAL
-    
-            SF2->(dbGoto( qryNF->RECF2 ))	
-            
+
+            SF2->(dbGoto( qryNF->RECF2 ))    
+
             cXmlNf:= "" 
-            
+
             //IF qryNF->F2_EMISSAO <= '20241129'  // UsaColaboracao("1" )
                 //cXmlNf:= XML_COL( qryNF->RECF2 )
             //EndIf
@@ -166,7 +167,7 @@ User Function CMVAUT02()
                 cSoap += "        </Enviar>                                                               "
                 cSoap += "    </x:Body>                                                            "
                 cSoap += "</x:Envelope>                                                            "
-                
+
                 lRet := oWsdl:SendSoapMsg(cSoap)
                 IF !lRet
                     cRet  := '2'
@@ -205,12 +206,12 @@ User Function CMVAUT02()
                 cErro := 'Nao foi possivel gerar o  XML !'
                 nEnvErro++
             EndIF
-            
+
             U_CAOA_MONITOR( cFilant  ,cRet,'001','004',cErro, Alltrim(qryNF->F2_DOC+qryNF->F2_SERIE) ,'0',cSoap ,qryNF->RECF2)
 
             qryNF->(dbSkip())
         EndDo
-        
+
         freeObj(oWsdl)               
         oWsdl := nil
 
@@ -239,30 +240,29 @@ Return cRet
 
 Return(cXml)
 
-
 /*
 Static Function XML_COL(RECF2)
 
     Local _cQCol := ' '
     Local cqxml  := GetNextAlias()
-    
-    SF2->(dbGoto(RECF2))					
+
+    SF2->(dbGoto(RECF2))                    
 
     _cQCol := "SELECT CKOCOL.R_E_C_N_O_ RECCKO " + CRLF 
     _cQCol += "FROM "+ RetSQLname("CKOCOL") + " CKOCOL " + CRLF 
     _cQCol += "    INNER JOIN " + RetSQLname("CKQ") + " CKQ "         + CRLF 
     _cQCol += "        ON CKQ.CKQ_FILIAL  = '" + SF2->F2_FILIAL + "'" + CRLF   
-    _cQCol += "		   AND CKQ.CKQ_NUMERO = '" + SF2->F2_DOC    + "'" + CRLF          
-    _cQCol += "		   AND RTRIM(LTRIM(CKQ.CKQ_SERIE,'0')) = '" + RTRIM(LTRIM(SF2->F2_SERIE)) + "'"  + CRLF
-    _cQCol += "		   AND CKQ.CKQ_TP_MOV = '1'   "    + CRLF
-    _cQCol += "		   AND CKQ.CKQ_CODEDI = '170' "    + CRLF
-    _cQCol += "		   AND CKQ.CKQ_STATUS = '2'   "    + CRLF 
-    _cQCol += "		   AND CKQ.D_E_L_E_T_ = ' '   "    + CRLF
+    _cQCol += "           AND CKQ.CKQ_NUMERO = '" + SF2->F2_DOC    + "'" + CRLF          
+    _cQCol += "           AND RTRIM(LTRIM(CKQ.CKQ_SERIE,'0')) = '" + RTRIM(LTRIM(SF2->F2_SERIE)) + "'"  + CRLF
+    _cQCol += "           AND CKQ.CKQ_TP_MOV = '1'   "    + CRLF
+    _cQCol += "           AND CKQ.CKQ_CODEDI = '170' "    + CRLF
+    _cQCol += "           AND CKQ.CKQ_STATUS = '2'   "    + CRLF 
+    _cQCol += "           AND CKQ.D_E_L_E_T_ = ' '   "    + CRLF
     _cQCol += "WHERE "  + CRLF
-    _cQCol += "		CKOCOL.CKO_FILIAL = '" + xFilial("CKOCOL")  + "'" + CRLF
-    _cQCol += "		AND CKOCOL.CKO_ARQUIV = CKQ.CKQ_ARQUIV "    + CRLF
-    _cQCol += "		AND CKOCOL.CKO_STATUS = CKQ.CKQ_STATUS "    + CRLF 
-    _cQCol += "		AND CKOCOL.D_E_L_E_T_ = ' ' "               + CRLF
+    _cQCol += "        CKOCOL.CKO_FILIAL = '" + xFilial("CKOCOL")  + "'" + CRLF
+    _cQCol += "        AND CKOCOL.CKO_ARQUIV = CKQ.CKQ_ARQUIV "    + CRLF
+    _cQCol += "        AND CKOCOL.CKO_STATUS = CKQ.CKQ_STATUS "    + CRLF 
+    _cQCol += "        AND CKOCOL.D_E_L_E_T_ = ' ' "               + CRLF
 
     _cQCol := ChangeQuery(_cQCol)
     dbUseArea(.T.,"TOPCONN",TcGenQry(,,_cQCol),cqxml,.T.,.T.)

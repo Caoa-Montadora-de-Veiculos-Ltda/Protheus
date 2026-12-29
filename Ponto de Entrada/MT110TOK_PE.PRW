@@ -59,14 +59,60 @@ User Function MT110TOK()
 		//	_lRet := U_ZCOMF015( "SC" /*Doc*/,_nOpc, /*indica se devve mostrar somente a tela*/)
 		//Endif
 
+		If _lRet
+			_lRet := VldAcols()
+		EndIf
+
 	RestArea(_aArea)
 
 Return _lRet
 
+/*/{Protheus.doc} VldAcols
+Validação completa do Acols. Passa em todas as linhas não deletadas.
 
+@author		Rafael Riego
+@since		21/10/2025
+@return		logical, verdadeiro caso seja totalmente validado
+@type		Static Function
+/*/
+Static Function VldAcols() As Logical
+
+	Local aArea			As Array
+	Local lOk			As Logical
+	Local nLinha		As Numeric
+	Local nPosCC		As Numeric
+	Local nPosRateio	As Numeric
+
+    aArea 		:= {SC1->(GetArea()), GetArea()}
+	lOk			:= .T.
+	nPosCC		:= AScan(aHeader, {|cabecalho| AllTrim(cabecalho[2]) == "C1_CC"})
+	nPosRateio	:= AScan(aHeader, {|cabecalho| AllTrim(cabecalho[2]) == "C1_RATEIO"})
+
+	For nLinha := 1 To Len(aCols)
+		//ignora linhas deletadas
+		If GdDeleted(nLinha)
+			Loop
+		EndIf
+
+		//Valida todos os centros de custo linha a linha
+		If aCols[nLinha][nPosRateio] != "1" .And. !(lOk := U_CMVDCOM02(aCols[nLinha][nPosCC], .T.))
+			Exit
+		EndIf
+		//ATENÇÃO: Não adiciona código "solto" nessa função!
+		//Adicionar validações abaixo seguindo a seguinte estrutura:
+		/*
+		If !(lOK := SuaFuncao())
+			Exit
+		EndIf
+		*/
+	Next nLinha
+
+	AEval(aArea, {|area| RestArea(area)})
+
+Return lOk
 
 //Funcao para validação
-Static Function	VLDI110TOK()
+/*Static Function	VLDI110TOK()
 
 	Local lRet    := .T.
 	Local nPosCI  := aScan(aHeader,{|x| AllTrim(x[2]) == 'C1_CORINT'})
@@ -128,4 +174,4 @@ Static Function	VLDI110TOK()
 
 	Next i
 
-Return lRet
+Return lRet*/

@@ -11,17 +11,17 @@
 #INCLUDE "FWFILTER.CH"
 #INCLUDE "FWMVCDEF.CH"
 
-#define CMD_OPENWORKBOOK			1
-#define CMD_CLOSEWORKBOOK			2
-#define CMD_ACTIVEWORKSHEET			3
-#define CMD_READCELL				4
+#define CMD_OPENWORKBOOK            1
+#define CMD_CLOSEWORKBOOK            2
+#define CMD_ACTIVEWORKSHEET            3
+#define CMD_READCELL                4
 /*/{Protheus.doc} ZCOMF036
 Importacao de planilha e geracao de CTE
-@param  	Numero Origem e Município Destino
-@author 	A. Oliveira
-@version  	P12.1.25
-@since  	30/01/2020
-@return  	NIL
+@param      Numero Origem e Município Destino
+@author     A. Oliveira
+@version      P12.1.25
+@since      30/01/2020
+@return      NIL
 @obs
 @project
 @history
@@ -29,7 +29,7 @@ Importacao de planilha e geracao de CTE
 User Function ZCOMF036()
 LOCAL oDlg
 LOCAL nOpca       := 0
-Local aPergs 	  := {}
+Local aPergs       := {}
 Local cCaminho    := Space(60)
 Local _cFilAnapolis  := AllTrim(SuperGetMV("CMP_FIL201",,"2010022001"))
 
@@ -37,7 +37,10 @@ Private cArq      := ""
 Private cExt      := "Arquivo CSV | *.CSV"
 Private lRet      := .T.
 Private _cLocal   := ""
-Public aRetP 	  := {}
+
+Private oTmpTab1
+
+Public aRetP       := {}
 Public cCusto     := Space(15)
 Public cTes       := Space(03)
 Public cCondP     := Space(03)
@@ -50,20 +53,20 @@ Public _cMunDes   := GetMv("MV_XMUNDES",.F.,"01108")
 Public _cSerie    := GetMv("CMV_SERCTE",.F.,"1  "  )
 
     //If ( AllTrim(FwCodEmp()) == "2010" .And. AllTrim(FwFilial()) == "2001" ) //Empresa Anapolis
-	If ( AllTrim(FWCodFil()) $ _cFilAnapolis ) //ANAPOLIS  GAP474	
+    If ( AllTrim(FWCodFil()) $ _cFilAnapolis ) //ANAPOLIS  GAP474    
         _cLocal := "PRD"
     else
         _cLocal := "55"
     EndIf
     aAdd( aPergs ,{6,"Diretorio do Arquivo ",cCaminho     ,"@!" ,     ,'.T.' ,80,.T.,cExt })
-    aAdd( aPergs ,{1,"Fornecedor           ",cFor	      ,"@!"	,'.T.',"SA2A",'.T.',03,.T.})
-    aAdd( aPergs ,{1,"Loja                 ",cLoja	      ,"@!"	,'.T.'," "   ,'.T.',03,.T.})
-    //aAdd( aPergs ,{1,"Nome                 ",cNome	      ,"@!"	,'.T.'," "   ,'.T.',80,.F.})
-    aAdd( aPergs ,{1,"Tes                  ",cTes	      ,"@!"	,'.T.',"SF4" ,'.T.',03,.T.})
-    aAdd( aPergs ,{1,"Cond.Pgto            ",cCondP	      ,"@!"	,'.T.',"SE4" ,'.T.',03,.T.})
-    aAdd( aPergs ,{1,"Produto              ",cProd	      ,"@!"	,'.T.',"SB1" ,'.T.',80,.T.})
-    aAdd( aPergs ,{1,"Centro de Custo      ",cCusto	      ,"@!"	,'.T.',"CTT" ,'.T.',80,.T.})
-    aAdd( aPergs ,{1,"Fatura               ",cFatura      ,"@!"	,'.T.'," "   ,'.T.',80,.T.})
+    aAdd( aPergs ,{1,"Fornecedor           ",cFor          ,"@!"    ,'.T.',"SA2A",'.T.',03,.T.})
+    aAdd( aPergs ,{1,"Loja                 ",cLoja          ,"@!"    ,'.T.'," "   ,'.T.',03,.T.})
+    //aAdd( aPergs ,{1,"Nome                 ",cNome          ,"@!"    ,'.T.'," "   ,'.T.',80,.F.})
+    aAdd( aPergs ,{1,"Tes                  ",cTes          ,"@!"    ,'.T.',"SF4" ,'.T.',03,.T.})
+    aAdd( aPergs ,{1,"Cond.Pgto            ",cCondP          ,"@!"    ,'.T.',"SE4" ,'.T.',03,.T.})
+    aAdd( aPergs ,{1,"Produto              ",cProd          ,"@!"    ,'.T.',"SB1" ,'.T.',80,.T.})
+    aAdd( aPergs ,{1,"Centro de Custo      ",cCusto          ,"@!"    ,'.T.',"CTT" ,'.T.',80,.T.})
+    aAdd( aPergs ,{1,"Fatura               ",cFatura      ,"@!"    ,'.T.'," "   ,'.T.',80,.T.})
 
     If ParamBox(aPergs, "Parametros ", aRetP, , , , , , , , ,.T.) 
 
@@ -77,6 +80,9 @@ Public _cSerie    := GetMv("CMV_SERCTE",.F.,"1  "  )
         ACTIVATE MSDIALOG oDlg CENTER
         If nOpca == 1
             Processa ({|| FImpDTA()},"Aguarde! Efetuando Importação da Planilha "+"[ZCOMF036]")
+			If ValType(oTmpTab1)	==	"O"
+				oTmpTab1:Delete() //Exclui a temporária
+			Endif
         Endif
 
     Endif
@@ -85,21 +91,21 @@ Ferase(cArq)
 
 Return()
 
-
 /*/{Protheus.doc} ZCOMF036
 Importacao de planilha e geracao de CTE
-@param  	Numero Origem e Município Destino
-@author 	A. Oliveira
-@version  	P12.1.25
-@since  	30/01/2020
-@return  	NIL
+@param      Numero Origem e Município Destino
+@author     A. Oliveira
+@version      P12.1.25
+@since      30/01/2020
+@return      NIL
 @obs
 @project
 @history
 /*/
 Static Function FImpDTA()
-    Local nHdl 		   := 0       //ExecInDLLOpen ('readexcel.dll')//('C:\TEMP\readexcel.dll')//('readexcel.dll')   //Esse arquivo precisa estar dentro da smartclient do usuario
+    Local nHdl            := 0       //ExecInDLLOpen ('readexcel.dll')//('C:\TEMP\readexcel.dll')//('readexcel.dll')   //Esse arquivo precisa estar dentro da smartclient do usuario
     Local cDir         := Alltrim(MV_PAR01)  
+    
     Private cLinha     := ""
     Private cSeparador := ";"
     Private aDados     := {}
@@ -109,7 +115,7 @@ Static Function FImpDTA()
     Private _lExtrai   := .F.
     Private _aStruLog  := {}
     Private _aErro     := {}
-    Private _cLog 	   := ""
+    Private _cLog        := ""
     Private _aCelulas  := {}
     Private aCab       := {}
     Private aIteNFE    := {}
@@ -140,36 +146,20 @@ Static Function FImpDTA()
     AADD(_aStruLog,{"LOG","C",280,0})
     AADD(_aStruLog,{"NOTA","C",009,0}) 
     AADD(_aStruLog,{"EMISSAO","D",008,0}) 
+ 	U_CriaTabelaTemp(@oTmpTab1, "TRB1", _aStruLog, {{"NOTA"}})
 
-    _cArqTRB   := Criatrab(_aStruLog,.T.)
-	_cIndice   := CriaTrab(Nil,.F.)
-    _cChaveInd := "NOTA"
-
-	If Select("TRB1") > 0
-		dbSelectArea("TRB1")
-		dbCloseArea()
-        TCDelFile(_cArqTRB)
-	EndIf
-
-    dbCreate( _cArqTRB , _aStruLog , "TOPCONN" )
-	dbUseArea( .T., __LocalDriver, _cArqTRB , "TRB1", .F., .F. )
-    dbCreateIndex( _cArqTRB ,_cChaveInd )
-
-    dbSelectArea( "TRB1" )
-	dbSetOrder(1)
-  
     dbSelectArea("SA2")
     dbSetOrder(1)
     If !dbSeek(xFilial("SA2") + aRetP[2] + aRetP[3])
-	   MsgStop("Fornecedor ou loja não cadastrado!   Abortando Importação...   "+"[ZCOMF036]")
+       MsgStop("Fornecedor ou loja não cadastrado!   Abortando Importação...   "+"[ZCOMF036]")
        lRet := .F.
-	   Return .F.
+       Return .F.
     EndIf
 
     // Verifica se Conseguiu efetuar a Abertura do Arquivo
     If !File(AllTrim(cDir))
-   	   MsgStop("[ZCOMF036] - "+"Arquivo não existe! ")
-	   lRet := .F.
+          MsgStop("[ZCOMF036] - "+"Arquivo não existe! ")
+       lRet := .F.
        Return()
     Endif
 
@@ -185,19 +175,18 @@ Static Function FImpDTA()
     Else
 
     Endif
-    
+
     FCLOSE(nHdl)
 
 Return()
 
-
 /*/{Protheus.doc} ZCOMF036
 Importacao de planilha e geracao de CTE
-@param  	
-@author 	A. Oliveira
-@version  	P12.1.25
-@since  	30/01/2020
-@return  	NIL
+@param      
+@author     A. Oliveira
+@version      P12.1.25
+@since      30/01/2020
+@return      NIL
 @obs        Retorna o Conteudo de Uma planilha CSV para o Protheus
 @project
 @history
@@ -207,12 +196,12 @@ Local _cNota     := "000000000"
 Local _cCaract   := "R$"
 Local _cCarp     := "."
 Local _cCarv     := ","
-Local _cCont	 := ""
+Local _cCont     := ""
 Local _nValTot   := 0
-Local _cChave	 := ""
-Local _cUfOri	 := ""
+Local _cChave     := ""
+Local _cUfOri     := ""
 Local _cMunOri   := ""
-Local _cUfDes	 := ""
+Local _cUfDes     := ""
 Local _cMunDes   := ""
 Local _nLoop     := 0
 
@@ -244,19 +233,19 @@ Local _nLoop     := 0
         cLogWrite := ''
 
         IncProc("Registro " + cValToChar(nAtual) + " de " + cValToChar(nTotal) + "...")
-        
+
         _cVal  := StrTran(aDadosLI[_nLoop][13],_cCaract," ") 
         _cVal  := StrTran(_cVal,_cCarp," ")
         _cVal  := StrTran(_cVal,_cCarv,".") 
         _cVal  := StrTran(_cVal, " ", "")
-        
-        cFor      := 	aRetP[2]
-        cLoja     :=	aRetP[3]
-        cTes      := 	aRetP[4]
-        cCondP    := 	aRetP[5]
-        cProd     := 	aRetP[6]
-        cCusto    := 	aRetP[7]
-        cFatura   := 	aRetP[8]
+
+        cFor      :=     aRetP[2]
+        cLoja     :=    aRetP[3]
+        cTes      :=     aRetP[4]
+        cCondP    :=     aRetP[5]
+        cProd     :=     aRetP[6]
+        cCusto    :=     aRetP[7]
+        cFatura   :=     aRetP[8]
         cItens    :=    '0000'
 
         _cNota   := PadL( AllTrim( aDadosLI[_nLoop][01] ) , TamSX3( "F1_DOC"     )[1],"0")
@@ -284,18 +273,18 @@ Local _nLoop     := 0
 
         Begin Transaction
             If Len(aCab) == 0
-                aAdd(aCab,{"F1_FILIAL"	,xFilial("SF1")          ,Nil})
-                aAdd(aCab,{"F1_TIPO"	,"N"	                 ,Nil})
-                aAdd(aCab,{"F1_FORMUL"	,"N"                     ,Nil})
-                aAdd(aCab,{"F1_DOC"		,_cNota                  ,Nil})//_cNota
-                aAdd(aCab,{"F1_SERIE"	,_cSerie                 ,Nil})// coloca no layout
-                aAdd(aCab,{"F1_EMISSAO"	,_dData                  ,Nil})
-                aAdd(aCab,{"F1_DTDIGIT"	,dDataBase		   	     ,Nil})
-                aAdd(aCab,{"F1_FORNECE"	,cFor                    ,Nil})//cFor
-                aAdd(aCab,{"F1_LOJA"	,cLoja   	             ,Nil})//cLoja
-                aAdd(aCab,{"F1_ESPECIE"	,"CTE"                   ,NIL})
-                aAdd(aCab,{"F1_COND"	,cCondP			         ,Nil})//cCondP
-                aAdd(aCab,{"F1_CHVNFE"	,_cChave                 ,NIL})
+                aAdd(aCab,{"F1_FILIAL"    ,xFilial("SF1")          ,Nil})
+                aAdd(aCab,{"F1_TIPO"    ,"N"                     ,Nil})
+                aAdd(aCab,{"F1_FORMUL"    ,"N"                     ,Nil})
+                aAdd(aCab,{"F1_DOC"        ,_cNota                  ,Nil})//_cNota
+                aAdd(aCab,{"F1_SERIE"    ,_cSerie                 ,Nil})// coloca no layout
+                aAdd(aCab,{"F1_EMISSAO"    ,_dData                  ,Nil})
+                aAdd(aCab,{"F1_DTDIGIT"    ,dDataBase                    ,Nil})
+                aAdd(aCab,{"F1_FORNECE"    ,cFor                    ,Nil})//cFor
+                aAdd(aCab,{"F1_LOJA"    ,cLoja                    ,Nil})//cLoja
+                aAdd(aCab,{"F1_ESPECIE"    ,"CTE"                   ,NIL})
+                aAdd(aCab,{"F1_COND"    ,cCondP                     ,Nil})//cCondP
+                aAdd(aCab,{"F1_CHVNFE"    ,_cChave                 ,NIL})
                 aAdd(aCab,{"F1_TPCTE"   ,"N"                     ,NIL})
                 aAdd(aCab,{"F1_XFATURA" ,cFatura                 ,NIL})
                 aAdd(aCab,{"F1_UFORITR" ,_cUfOri                 ,NIL})
@@ -304,24 +293,24 @@ Local _nLoop     := 0
                 aAdd(aCab,{"F1_MUDESTR" ,_cMunDes                ,NIL})//_cMunDes
             Endif
 
-            aAdd(aTemp,{"D1_FILIAL"   ,xFilial("SF1")    			            ,Nil})
-            aAdd(aTemp,{"D1_TIPO"     ,"N"						                ,Nil})
-            aAdd(aTemp,{"D1_COD"      ,cProd      				            	,Nil})
-            aAdd(aTemp,{"D1_ITEM"     ,cItens						            ,Nil})
-            aAdd(aTemp,{"D1_UM"       ,"UN"         			                ,Nil})
-            aAdd(aTemp,{"D1_CC"       ,cCusto					                ,Nil})
-            aAdd(aTemp,{"D1_LOCAL"    ,_cLocal 						            ,Nil})
-            aAdd(aTemp,{"D1_QUANT"    , 1									    ,Nil})
-            aAdd(aTemp,{"D1_VUNIT"    ,_nValTot                            		,Nil})
-            aAdd(aTemp,{"D1_TOTAL"    ,_nValTot                            		,Nil})
-            aAdd(aTemp,{"D1_TES"      ,cTes                     				,Nil})
-            aAdd(aTemp,{"D1_DOC"      ,_cNota					                ,Nil})
-            aAdd(aTemp,{"D1_SERIE"    ,_cSerie   	         		    		,Nil})
-            aAdd(aTemp,{"D1_FORNECE"  ,cFor		         			            ,Nil})
-            aAdd(aTemp,{"D1_LOJA"     ,cLoja			         	     	    ,Nil})
-            aAdd(aTemp,{"D1_EMISSAO"  ,_dData   						        ,Nil})
-            aAdd(aTemp,{"D1_DTDIGIT"  ,dDataBase						        ,Nil})
-            aAdd(aTemp,{"D1_XCONT"    ,_cCont						            ,Nil})
+            aAdd(aTemp,{"D1_FILIAL"   ,xFilial("SF1")                            ,Nil})
+            aAdd(aTemp,{"D1_TIPO"     ,"N"                                        ,Nil})
+            aAdd(aTemp,{"D1_COD"      ,cProd                                      ,Nil})
+            aAdd(aTemp,{"D1_ITEM"     ,cItens                                    ,Nil})
+            aAdd(aTemp,{"D1_UM"       ,"UN"                                     ,Nil})
+            aAdd(aTemp,{"D1_CC"       ,cCusto                                    ,Nil})
+            aAdd(aTemp,{"D1_LOCAL"    ,_cLocal                                     ,Nil})
+            aAdd(aTemp,{"D1_QUANT"    , 1                                        ,Nil})
+            aAdd(aTemp,{"D1_VUNIT"    ,_nValTot                                    ,Nil})
+            aAdd(aTemp,{"D1_TOTAL"    ,_nValTot                                    ,Nil})
+            aAdd(aTemp,{"D1_TES"      ,cTes                                     ,Nil})
+            aAdd(aTemp,{"D1_DOC"      ,_cNota                                    ,Nil})
+            aAdd(aTemp,{"D1_SERIE"    ,_cSerie                                    ,Nil})
+            aAdd(aTemp,{"D1_FORNECE"  ,cFor                                         ,Nil})
+            aAdd(aTemp,{"D1_LOJA"     ,cLoja                                      ,Nil})
+            aAdd(aTemp,{"D1_EMISSAO"  ,_dData                                   ,Nil})
+            aAdd(aTemp,{"D1_DTDIGIT"  ,dDataBase                                ,Nil})
+            aAdd(aTemp,{"D1_XCONT"    ,_cCont                                    ,Nil})
 
             aAdd(aIteNFE,aclone(aTemp))
 
@@ -334,8 +323,18 @@ Local _nLoop     := 0
                 SF1->(DbSetOrder(1))
                 If (!SF1->(DbSeek(xFilial("SF1") + _cNota + _cSerie + cFor + cLoja )) .AND. lMsErroAuto = .T.)
 
+                    // Trecho descontinuado BSO MigCli
+                    /*
                     MostraErro()
-                
+                    */                
+                    If (!IsBlind()) 
+                        MostraErro() 
+                    Else   
+                        cError:= MostraErro("/dirdoc", "error.log")    
+                        ConOut(PadC("Automatic routine ended with error", 80))
+                        ConOut("Error: "+ cError)
+                    EndIf
+
                     aErro := GetAutoGRLog() //Retorna erro em array
                     _cLog := Alltrim(AllToChar( aErro[1] )) + Alltrim(_cNota)
                     GERALOG()
@@ -359,14 +358,13 @@ Local _nLoop     := 0
 
 RETURN()
 
-
 /*/{Protheus.doc} ZCOMF036
 Importacao de planilha e geracao de CTE
-@param  	Numero Origem e Município Destino
-@author 	A. Oliveira
-@version  	P12.1.25
-@since  	30/01/2020
-@return  	NIL
+@param      Numero Origem e Município Destino
+@author     A. Oliveira
+@version      P12.1.25
+@since      30/01/2020
+@return      NIL
 @obs        Grava log das inconsistencias encontradas
 @project
 @history
@@ -392,14 +390,13 @@ Static Function GERALOG()
 
 Return()
 
-
 /*/{Protheus.doc} ZCOMF036
 Importacao de planilha e geracao de CTE
-@param  	
-@author 	A. Oliveira
-@version  	P12.1.25
-@since  	30/01/2020
-@return  	NIL
+@param      
+@author     A. Oliveira
+@version      P12.1.25
+@since      30/01/2020
+@return      NIL
 @obs        Imprime Log das Inconsistencias encontradas
 @project
 @history
@@ -408,7 +405,7 @@ Static Function IMPEXC()
     Local oReport
     Private _cQuebra := " "
 
-    If TRepInUse()	//verifica se relatorios personalizaveis esta disponivel
+    If TRepInUse()    //verifica se relatorios personalizaveis esta disponivel
         oReport := ReportDef()
         oReport:SetTotalInLine(.F.)
         oReport:PrintDialog()
@@ -416,14 +413,13 @@ Static Function IMPEXC()
 
 Return()
 
-
 /*/{Protheus.doc} ZCOMF036
 Importacao de planilha e geracao de CTE
-@param  	Numero Origem e Município Destino
-@author 	A. Oliveira
-@version  	P12.1.25
-@since  	30/01/2020
-@return  	NIL
+@param      Numero Origem e Município Destino
+@author     A. Oliveira
+@version      P12.1.25
+@since      30/01/2020
+@return      NIL
 @obs        Impressão Log das Inconsistencias encontradas
 @project
 @history
@@ -441,17 +437,16 @@ Static Function ReportDef()
 
     oSection1:Cell("LOG")     :SetHeaderAlign("RIGHT")
     oSection1:Cell("EMISSAO") :SetHeaderAlign("RIGHT")
-    	
-Return oReport
 
+Return oReport
 
 /*/{Protheus.doc} ZCOMF036
 Importacao de planilha e geracao de CTE
-@param  	Numero Origem e Município Destino
-@author 	A. Oliveira
-@version  	P12.1.25
-@since  	30/01/2020
-@return  	NIL
+@param      Numero Origem e Município Destino
+@author     A. Oliveira
+@version      P12.1.25
+@since      30/01/2020
+@return      NIL
 @obs        Processo de Impressão Log das Inconsistencias encontradas
 @project
 @history

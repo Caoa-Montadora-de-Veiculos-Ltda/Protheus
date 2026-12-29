@@ -1,0 +1,270 @@
+#INCLUDE "PROTHEUS.CH"
+#INCLUDE "TOPCONN.CH"
+#INCLUDE "RWMAKE.CH"
+#INCLUDE "FILEIO.CH"
+#INCLUDE "TBICONN.CH"
+#INCLUDE "FWMVCDEF.CH"
+
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} EIC08D
+Função para exibir a tela de despesas usando DbTree
+/*/
+//-------------------------------------------------------------------
+User Function EICTRACK()
+    Local aArea := GetArea()
+    Local nJanLarg := 800
+    Local nJanAltu := 500
+    Private oTreePad
+    Private oGetObs, cGetObs := ""
+    Private cNumC := FWFldGet("Z14_NUMC")
+    
+    //Criando a janela
+    DEFINE MSDIALOG oDlgDesp TITLE "Despesas da Carta de Crédito" FROM 000, 000 TO nJanAltu, nJanLarg COLORS 0, 16777215 PIXEL
+         
+        @ 001, 001 Say "Carta de Crédito: "+cNumC of oDlgDesp Pixel 
+         
+        //Criando o DbTree
+        oTreePad := dbTree():New(011,003,(nJanAltu/2)-79,(nJanLarg/2)-1,oDlgDesp,{|| fAtuObs()},,.T.)
+         
+        //Monta os dados da Tree
+        fMntTree()
+         
+        //Observação
+        @ (nJanAltu/2)-76, 003 GROUP oGrpObs TO (nJanAltu/2)-26, (nJanLarg/2-003)-86 PROMPT "Observação: " OF oDlgDesp COLOR 0, 16777215 PIXEL
+            @ (nJanAltu/2)-70, 006  GET oGetObs VAR cGetObs SIZE (nJanLarg/2-003)-86-9, 040 OF oDlgDesp MULTILINE COLORS 0, 16777215 HSCROLL PIXEL
+            oGetObs:lReadOnly := .T.
+             
+        //Botões de ação
+        @ (nJanAltu/2)-23, 3 GROUP oGrpAco TO (nJanAltu/2)-3, (nJanLarg/2)-1 PROMPT "Ações: " OF oDlgDesp COLOR 0, 16777215 PIXEL
+            @ (nJanAltu/2)-17,(nJanLarg/2-003)-(0042*04) BUTTON "&Incluir"    Size 040, 012 Action fOperacao(3) Object oBtnInc
+            @ (nJanAltu/2)-17,(nJanLarg/2-003)-(0042*03) BUTTON "&Alterar"    Size 040, 012 Action fOperacao(4) Object oBtnAlt
+            @ (nJanAltu/2)-17,(nJanLarg/2-003)-(0042*02) BUTTON "&Visualizar" Size 040, 012 Action fOperacao(2) Object oBtnVis
+            @ (nJanAltu/2)-17,(nJanLarg/2-003)-(0042*01) BUTTON "&Sair"       Size 040, 012 Action (oDlgDesp:End()) Object oBtnSai
+         
+    ACTIVATE MSDIALOG oDlgDesp CENTERED
+     
+    RestArea(aArea)
+Return
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} fMntTree
+Função para montar a árvore de despesas
+/*/
+//-------------------------------------------------------------------
+Static Function fMntTree()
+    Local aArea := GetArea()
+    Local nRaiz := 1
+    Local nItem := 0
+    Local cCargoAtu := ""
+    Local cSubCargo := ""
+    Local cFolder01 := "FOLDER5"
+    Local cFolder02 := "FOLDER6"
+    
+    DbSelectArea("Z15")
+    Z15->(DbSetOrder(1)) // Z15_FILIAL+Z15_NUMC+Z15_DESP
+    
+    //Retirando todos os nós
+    oTreePad:Reset()
+    
+    //Se conseguir posicionar na filial e número da carta
+    If Z15->(DbSeek(xFilial("Z15")+cNumC))
+        //Enquanto houver registros, adiciona no TREE
+        While !Z15->(EOF()) .And. Z15->Z15_FILIAL == xFilial("Z15") .And. Z15->Z15_NUMC == cNumC
+            nItem := 0
+            cCargoAtu := StrZero(nRaiz, 6)
+            cSubCargo := StrZero(nItem, 3)
+            
+            //Cria a pasta da despesa
+            oTreePad:AddTree("Despesa - "+Z15->Z15_DESP+", Valor: "+Transform(Z15->Z15_VDESP,"@E 999,999,999.99")+Space(50), .T., cFolder01, cFolder02, , , cCargoAtu+"."+cSubCargo)
+            
+            oTreePad:EndTree()
+            nRaiz++
+            Z15->(DbSkip())
+        EndDo
+    EndIf
+    
+    oTreePad:Refresh()
+    RestArea(aArea)
+Return
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} fAtuObs
+Função para atualizar a observação
+/*/
+//-------------------------------------------------------------------
+Static Function fAtuObs()
+    Local aArea := GetArea()
+    Local cCargo := oTreePad:GetCargo()
+    
+    cGetObs := ""
+    
+    //Se tiver cargo
+    If !Empty(cCargo)
+        //Posiciona no registro
+        Z15->(DbGoTo(Val(cCargo)))
+        cGetObs := Z15->Z15_OBS
+    EndIf
+    
+    oGetObs:Refresh()
+    RestArea(aArea)
+Return
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} fOperacao
+Função para realizar operações na despesa
+/*/
+//-------------------------------------------------------------------
+Static Function fOperacao(nOpc)
+    Local aArea := GetArea()
+    //Local oModel
+    Local aCabec := {}
+    //Local aItens := {}
+    //Local aLinha := {}
+    Private lMsErroAuto := .F.
+    
+    //Se for inclusão
+    If nOpc == 3
+        aadd(aCabec, {"Z15_FILIAL", xFilial("Z15"), Nil})
+        aadd(aCabec, {"Z15_NUMC", cNumC, Nil})
+        aadd(aCabec, {"Z15_DATA", dDataBase, Nil})
+        aadd(aCabec, {"Z15_MOEDA", "01", Nil})
+        aadd(aCabec, {"Z15_TXCON", 1, Nil})
+        aadd(aCabec, {"Z15_VORP", 0, Nil})
+        aadd(aCabec, {"Z15_MOESTR", "USD", Nil})
+        aadd(aCabec, {"Z15_PERC", 0, Nil})
+        aadd(aCabec, {"Z15_VDESP", 0, Nil})
+        aadd(aCabec, {"Z15_DOC", Space(10), Nil})
+        aadd(aCabec, {"Z15_FORN", Space(6), Nil})
+        aadd(aCabec, {"Z15_LOJAF", Space(2), Nil})
+        aadd(aCabec, {"Z15_DTVENC", dDataBase, Nil})
+        aadd(aCabec, {"Z15_OBS", "", Nil})
+        
+    //Senão, preenche as variáveis
+    Else
+        cCargo := oTreePad:GetCargo()
+        Z15->(DbGoTo(Val(cCargo)))
+        
+        aadd(aCabec, {"Z15_FILIAL", Z15->Z15_FILIAL, Nil})
+        aadd(aCabec, {"Z15_NUMC", Z15->Z15_NUMC, Nil})
+        aadd(aCabec, {"Z15_DESP", Z15->Z15_DESP, Nil})
+        aadd(aCabec, {"Z15_DATA", Z15->Z15_DATA, Nil})
+        aadd(aCabec, {"Z15_MOEDA", Z15->Z15_MOEDA, Nil})
+        aadd(aCabec, {"Z15_TXCON", Z15->Z15_TXCON, Nil})
+        aadd(aCabec, {"Z15_VORP", Z15->Z15_VORP, Nil})
+        aadd(aCabec, {"Z15_MOESTR", Z15->Z15_MOESTR, Nil})
+        aadd(aCabec, {"Z15_PERC", Z15->Z15_PERC, Nil})
+        aadd(aCabec, {"Z15_VDESP", Z15->Z15_VDESP, Nil})
+        aadd(aCabec, {"Z15_DOC", Z15->Z15_DOC, Nil})
+        aadd(aCabec, {"Z15_FORN", Z15->Z15_FORN, Nil})
+        aadd(aCabec, {"Z15_LOJAF", Z15->Z15_LOJAF, Nil})
+        aadd(aCabec, {"Z15_DTVENC", Z15->Z15_DTVENC, Nil})
+        aadd(aCabec, {"Z15_OBS", Z15->Z15_OBS, Nil})
+    EndIf
+    
+    //Chama a rotina automática
+    FWMVCRotAuto(ModelDef(), "Z15", nOpc, {{"EIC08DMASTER", aCabec}})
+    
+    //Se não houver erro, atualiza a árvore
+    If !lMsErroAuto
+        fMntTree()
+    EndIf
+    
+    RestArea(aArea)
+Return
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} ModelDef
+Função para definir o modelo de dados
+/*/
+//-------------------------------------------------------------------
+Static Function ModelDef()
+    Local oStruct := FWFormStruct(1, "Z15")
+    Local oModel
+    Local bPre := {|oModel| PreModel(oModel)}
+    Local bPos := {|oModel| PosModel(oModel)}
+    Local bCancel := {|oModel| CancelModel(oModel)}
+
+    //Cria o modelo de dados para cadastro
+    oModel := MPFormModel():New("EIC08DM", bPre, bPos, /*bCommit*/, bCancel)
+    oModel:AddFields("EIC08DMASTER", /*cOwner*/, oStruct)
+    oModel:SetDescription("Modelo de dados - Despesas")
+    oModel:GetModel("EIC08DMASTER"):SetDescription("Dados de Despesas")
+    oModel:SetPrimaryKey({"Z15_FILIAL", "Z15_NUMC", "Z15_DESP"})
+
+Return oModel
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} PreModel
+Função executada antes do modelo carregar
+/*/
+//-------------------------------------------------------------------
+Static Function PreModel(oModel)
+    Local aArea := GetArea()
+    
+    //Se for inclusão
+    If oModel:GetOperation() == 3
+        oModel:GetModel("EIC08DMASTER"):SetValue("Z15_FILIAL", xFilial("Z15"))
+        oModel:GetModel("EIC08DMASTER"):SetValue("Z15_NUMC", cNumC)
+        oModel:GetModel("EIC08DMASTER"):SetValue("Z15_DATA", dDataBase)
+        oModel:GetModel("EIC08DMASTER"):SetValue("Z15_MOEDA", "01")
+        oModel:GetModel("EIC08DMASTER"):SetValue("Z15_TXCON", 1)
+        oModel:GetModel("EIC08DMASTER"):SetValue("Z15_VORP", 0)
+        oModel:GetModel("EIC08DMASTER"):SetValue("Z15_MOESTR", "USD")
+        oModel:GetModel("EIC08DMASTER"):SetValue("Z15_PERC", 0)
+        oModel:GetModel("EIC08DMASTER"):SetValue("Z15_VDESP", 0)
+    EndIf
+    
+    RestArea(aArea)
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} PosModel
+Função executada após o modelo carregar
+/*/
+//-------------------------------------------------------------------
+Static Function PosModel(oModel)
+    Local aArea := GetArea()
+    
+    //Se for inclusão ou alteração
+    If oModel:GetOperation() == 3 .Or. oModel:GetOperation() == 4
+        //Validações
+        If Empty(oModel:GetModel("EIC08DMASTER"):GetValue("Z15_DATA"))
+            MsgAlert("Informe a data da despesa!", "Atenção")
+            Return .F.
+        EndIf
+        
+        If Empty(oModel:GetModel("EIC08DMASTER"):GetValue("Z15_DESP"))
+            MsgAlert("Informe o código da despesa!", "Atenção")
+            Return .F.
+        EndIf
+        
+        If oModel:GetModel("EIC08DMASTER"):GetValue("Z15_VDESP") <= 0
+            MsgAlert("Informe um valor válido para a despesa!", "Atenção")
+            Return .F.
+        EndIf
+    EndIf
+    
+    RestArea(aArea)
+Return .T.
+
+//-------------------------------------------------------------------
+/*/{Protheus.doc} CancelModel
+Função executada ao cancelar o modelo
+/*/
+//-------------------------------------------------------------------
+Static Function CancelModel(oModel)
+    Local aArea := GetArea()
+    
+    //Se for inclusão ou alteração
+    If oModel:GetOperation() == 3 .Or. oModel:GetOperation() == 4
+        If !MsgYesNo("Deseja cancelar a operação?", "Atenção")
+            RestArea(aArea)
+            Return .F.
+        EndIf
+    EndIf
+    
+    RestArea(aArea)
+Return .T.
